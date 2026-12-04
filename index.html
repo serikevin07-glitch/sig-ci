@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SIG Côte d'Ivoire</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    body{margin:0}
+    #map{height:100vh}
+    #gps{position:absolute;bottom:40px;left:50%;transform:translateX(-50%);z-index:1000;padding:14px 20px;font-size:16px;border:none;border-radius:10px;background:#1a73e8;color:#fff}
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <button id="gps">📍 Ma position</button>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const map = L.map('map').setView([7.54, -5.55], 7);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap'
+    }).addTo(map);
+    map.on('click', e => L.marker(e.latlng).addTo(map));
+
+    document.getElementById('gps').onclick = () => {
+      map.locate({setView: true, maxZoom: 17, enableHighAccuracy: true});
+    };
+    map.on('locationfound', e => {
+      L.marker(e.latlng).addTo(map)
+        .bindPopup('Vous êtes ici (précision : ' + Math.round(e.accuracy) + ' m)')
+        .openPopup();
+      L.circle(e.latlng, {radius: e.accuracy}).addTo(map);
+    });
+    map.on('locationerror', e => alert('Position impossible : ' + e.message));
+  </script>
+</body>
+</html>
