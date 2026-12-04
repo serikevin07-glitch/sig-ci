@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIG Côte d'Ivoire</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+body{margin:0;font-family:sans-serif}
+#map{height:100vh}
+.btn{position:absolute;z-index:1000;bottom:30px;padding:12px 16px;font-size:15px;border:none;border-radius:10px;color:#fff}
+#gps{left:12px;background:#1a73e8}
+#export{right:12px;background:#188038}
+#form{display:none;position:absolute;z-index:2000;left:12px;right:12px;bottom:12px;max-height:85vh;overflow-y:auto;background:#fff;padding:16px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+#form input,#form select,#form textarea{width:100%;box-sizing:border-box;margin:6px 0 12px;padding:10px;font-size:16px;border:1px solid #ccc;border-radius:8px}
+#apercu{display:none;max-width:100%;max-height:150px;border-radius:8px;margin-bottom:12px}
+.row{display:flex;gap:10px}
+.row button{flex:1;padding:12px;font-size:16px;border:none;border-radius:8px}
+.popup-photo{width:200px;max-width:100%;border-radius:6px;margin-top:6px}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<button id="gps" class="btn">📍 Ma position</button>
+<button id="export" class="btn">⬇ Exporter</button>
+<div id="form">
+  <b>Nouveau point</b>
+  <div id="coords" style="font-size:13px;color:#666"></div>
+  <label>Nom du lieu</label>
+  <input id="nom" placeholder="Ex : Marché central">
+  <label>Catégorie</label>
+  <select id="cat">
+    <option>École</option><option>Marché</option><option>Point d'eau</option>
+    <option>Centre de santé</option><option>Lieu de culte</option><option>Autre</option>
+  </select>
+  <label>Description</label>
+  <textarea id="desc" rows="2"></textarea>
+  <label>Photo (facultatif)</label>
+  <input id="photo" type="file" accept="image/*">
+  <img id="apercu" alt="">
+  <div class="row">
+    <button id="annuler" style="background:#eee">Annuler</button>
+    <button id="enregistrer" style="background:#1a73e8;color:#fff">Enregistrer</button>
+  </div>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map = L.map('map').setView([7.54, -5.55], 7);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution: '© OpenStreetMap'}).addTo(map);
+
+const $ = id => document.getElementById(id);
+let points = [];
+try { points = JSON.parse(localStorage.getItem('points')) || []; } catch (e) {}
+const couche = L.layerGroup().addTo(map);
+let posEnCours = null, cercle = null, photoEnCours = '';
+
+function esc(t) {
+  return String(t || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function sauver() {
+  try { localStorage.setItem('points', JSON.stringify(points)); return true; }
+  catch (e) { alert('Mémoire pleine : exporte tes points, puis supprime les anciens.'); return false; }
+}
+function afficher() {
+  couche.clearLayers();
+  points.forEach((p, i) => {
+    let html = '<b>' + esc(p.nom) + '</b><br>' + esc(p.cat) + '<br>' + esc(p.desc) +
+      '<br><small>' + esc(p.date) + '</small>';
+    if (p.photo && p.photo.startsWith('data:image/')) html += '<br><img class="popup-photo" src="' + p.photo + '">';
+    html += '<br><button onclick="supprimer(' + i + ')">Supprimer</button>';
+    L.marker([p.lat, p.lng]).addTo(couche).bindPopup(html);
+  });
+}
+function supprimer(i) {
+  if (confirm('Supprimer ce point ?')) { points.splice(i, 1); sauver(); afficher(); }
+}
+function ouvrirFormulaire(latlng) {
+  posEnCours = latlng;
+  photoEnCours = '';
+  $('coords').textContent = 'Lat ' + latlng.lat.toFixed(5) + ' , Lng ' + latlng.lng.toFixed(5);
+  $('nom').value = ''; $('desc').value = ''; $('photo').value = '';
+  $('apercu').style.display = 'none';
+  $('form').style.display = 'block';
+}
+$('photo').onchange = () => {
+  const fichier = $('photo').files[0];
+  if (!fichier) return;
+  const img = new Image();
+  img.onload = () => {
+    const r = Math.min(1, 800 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    photoEnCours = c.toDataURL('image/jpeg', 0.6);
+    $('apercu').src = photoEnCours;
+    $('apercu').style.display = 'block';
+    URL.revokeObjectURL(img.src);
+  };
+  img.onerror = () => alert('Impossible de lire cette photo.');
+  img.src = URL.createObjectURL(fichier);
+};
+$('annuler').onclick = () => $('form').style.display = 'none';
+$('enregistrer').onclick = () => {
+  const nom = $('nom').value.trim();
+  if (!nom) { alert('Donne un nom au lieu.'); return; }
+  points.push({nom, cat: $('cat').value, desc: $('desc').value.trim(), photo: photoEnCours,
+    lat: posEnCours.lat, lng: posEnCours.lng, date: new Date().toLocaleString('fr-FR')});
+  if (!sauver()) { points.pop(); return; }
+  afficher();
+  $('form').style.display = 'none';
+};
+map.on('click', e => ouvrirFormulaire(e.latlng));
+$('gps').onclick = () => map.locate({setView: true, maxZoom: 17, enableHighAccuracy: true});
+map.on('locationfound', e => {
+  if (cercle) map.removeLayer(cercle);
+  cercle = L.circle(e.latlng, {radius: e.accuracy}).addTo(map);
+  ouvrirFormulaire(e.latlng);
+});
+map.on('locationerror', e => alert('Position impossible : ' + e.message));
+$('export').onclick = () => {
+  if (!points.length) { alert('Aucun point à exporter.'); return; }
+  const geo = {type: 'FeatureCollection', features: points.map(p => ({type: 'Feature',
+    geometry: {type: 'Point', coordinates: [p.lng, p.lat]},
+    properties: {nom: p.nom, categorie: p.cat, description: p.desc, date: p.date, photo: p.photo || ''}}))};
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(geo, null, 2)], {type: 'application/geo+json'}));
+  a.download = 'points-sig-ci.geojson';
+  a.click();
+};
+afficher();
+</script>
+</body>
+</html>
