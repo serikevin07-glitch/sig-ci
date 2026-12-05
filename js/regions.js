@@ -72,6 +72,13 @@ function departementDeElement(el) {
 const estAutonome = p => p.nom.startsWith('District autonome');
 // Par exemple « Gbêkê (Vallée du Bandama) » ou « District autonome d'Abidjan ».
 const texteRegion = p => estAutonome(p) ? p.nom : p.nom + ' (' + p.district + ')';
+// « Ici : région Gbêkê, département Béoumi » : le lieu touché, dans les bulles des cours d'eau et des fichiers importés.
+function htmlIci(latlng) {
+  const r = regionA(latlng.lat, latlng.lng), d = departementA(latlng.lat, latlng.lng);
+  if (!r) return '';
+  return '<div class="ici">Ici : ' + (estAutonome(r.properties) ? '' : 'région ') + esc(r.properties.nom) +
+    (d ? ', département ' + esc(d.properties.nom) : '') + '</div>';
+}
 
 // ---------- Le mode Info : toucher la carte pour connaître la région ----------
 function ouvrirInfo(latlng) { // appelée par dessin.js

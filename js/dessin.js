@@ -58,6 +58,17 @@ function clicElement(el, e) {
   ouvrirBulle(el, e.latlng);
 }
 
+// Un toucher sur une couche de référence (cours d'eau, fichier importé) : en mode Info, sa bulle d'information,
+// et l'élément touché passe en orange tant que la bulle est ouverte (calque : l'élément, groupe : sa couche).
+// Dans les autres modes, il compte comme un toucher sur la carte : on peut ajouter un point ou un sommet par-dessus.
+function toucherReference(e, contenu, ancre, calque, groupe) {
+  if (mode !== 'info') { map.fire('click', {latlng: e.latlng, layerPoint: e.layerPoint, containerPoint: e.containerPoint, originalEvent: e.originalEvent}); return; }
+  const lieu = ancre || e.latlng;
+  const bulle = L.popup({maxHeight: 300}).setLatLng(lieu).setContent(contenu(lieu)).openOn(map);
+  calque.setStyle({color: '#ff6d00', weight: 5, opacity: 1});
+  bulle.once('remove', () => groupe.resetStyle(calque));
+}
+
 document.querySelectorAll('#modes button').forEach(b => { b.onclick = () => choisirMode(b.dataset.mode); });
 $('retirer').onclick = () => { sommets.pop(); dessinerBrouillon(); };
 $('annuler-dessin').onclick = () => choisirMode('point');

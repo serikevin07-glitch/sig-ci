@@ -64,3 +64,11 @@ body.analyse .btn{display:none}
 
 /* La carte de chaleur laisse passer les touchers vers les éléments en dessous */
 .leaflet-heatmap-layer{pointer-events:none}
+
+/* Le bouton 📂 (importer un fichier) et le tableau des informations d'un élément importé */
+.controle-import a{font-size:16px;text-decoration:none}
+.attributs{border-collapse:collapse;margin:6px 0;font-size:13px}
+.attributs td{border-top:1px solid #eee;padding:3px 8px 3px 0;vertical-align:top;word-break:break-word}
+.attributs td:first-child{color:#666}
+.ici{font-size:12px;color:#555;margin-top:6px}
+.bouton-bulle{margin-top:6px}
