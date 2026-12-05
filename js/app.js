@@ -53,6 +53,8 @@ function esc(t) {
 }
 function htmlBulle(el) {
   let html = '<b>' + esc(el.nom) + '</b><br>' + esc(el.cat);
+  const region = typeof regionDeElement === 'function' ? regionDeElement(el) : null; // dans regions.js
+  if (region) html += '<br>Région : ' + esc(texteRegion(region));
   if (el.desc) html += '<br>' + esc(el.desc);
   if (typeDe(el) === 'ligne') html += '<br>Longueur : ' + texteLongueur(el.longueur);
   if (typeDe(el) === 'zone') html += '<br>Surface : ' + texteSurface(el.surface) + '<br>Périmètre : ' + texteLongueur(el.perimetre);
@@ -81,6 +83,7 @@ function afficher() {
     calque.on('click', e => clicElement(el, e)); // clicElement est dans dessin.js
     calque.addTo(coucheDe[type]);
   });
+  map.fire('elementschange'); // prévient regions.js : les comptages par région sont à refaire
 }
 async function supprimer(id) {
   if (!confirm('Supprimer cet élément ?')) return;
@@ -128,6 +131,8 @@ function ouvrirFormulaire(type, geom) {
   if (type === 'point') $('coords').textContent = 'Lat ' + geom.lat.toFixed(5) + ' , Lng ' + geom.lng.toFixed(5);
   else if (type === 'ligne') $('coords').textContent = 'Longueur : ' + texteLongueur(longueurM(geom));
   else $('coords').textContent = 'Surface : ' + texteSurface(surfaceM2(geom)) + ' · Périmètre : ' + texteLongueur(perimetreM(geom));
+  const region = typeof regionDeElement === 'function' ? regionDeElement(type === 'point' ? {lat: geom.lat, lng: geom.lng} : {coords: geom}) : null;
+  if (region) $('coords').textContent += ' · Région : ' + texteRegion(region);
   $('nom').value = ''; $('nom').placeholder = EXEMPLES[type];
   $('desc').value = ''; $('photo').value = '';
   $('apercu').style.display = 'none';
@@ -200,6 +205,8 @@ $('export').onclick = () => {
     const properties = {type, nom: el.nom, categorie: el.cat, description: el.desc, date: el.date, photo: el.photo || ''};
     if (type === 'ligne') properties.longueur_m = Math.round(el.longueur);
     if (type === 'zone') { properties.surface_m2 = Math.round(el.surface); properties.perimetre_m = Math.round(el.perimetre); }
+    const region = typeof regionDeElement === 'function' ? regionDeElement(el) : null;
+    if (region) { properties.region = region.nom; properties.district = region.district; }
     return {type: 'Feature', geometry, properties};
   })};
   const a = document.createElement('a');

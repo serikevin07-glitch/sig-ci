@@ -1,0 +1,154 @@
+// SIG CI : les régions et les districts de Côte d'Ivoire, le mode Info et la carte des points par région.
+// A besoin de carte.js, mesures.js et app.js, chargés avant lui.
+// Limites : geoBoundaries, d'après la Banque mondiale (licence CC BY 4.0).
+// Les contours sont simplifiés (à 250 m près) pour rester légers sur le téléphone.
+
+const SOURCE_LIMITES = 'Limites © <a href="https://www.geoboundaries.org">geoBoundaries</a> (CC BY 4.0)';
+
+// Les limites sont dessinées sous les points, lignes et zones collectés.
+map.createPane('limites');
+map.getPane('limites').style.zIndex = 350;
+const optionsLimites = {pane: 'limites', interactive: false, attribution: SOURCE_LIMITES};
+
+const coucheRegions = L.geoJSON(null, {...optionsLimites, style: {color: '#555', weight: 1.5, fill: false}});
+const coucheDistricts = L.geoJSON(null, {...optionsLimites, style: {color: '#222', weight: 3, fill: false}});
+const coucheComptage = L.geoJSON(null, {...optionsLimites, style: styleComptage});
+const surbrillance = L.geoJSON(null, {...optionsLimites,
+  style: {color: '#1a73e8', weight: 3, fillColor: '#1a73e8', fillOpacity: 0.1}}).addTo(map);
+controleCouches.addOverlay(coucheRegions, 'Régions');
+controleCouches.addOverlay(coucheDistricts, 'Districts');
+controleCouches.addOverlay(coucheComptage, 'Points par région');
+
+let regions = []; // les 33 régions (31 régions et 2 districts autonomes), au format GeoJSON
+
+// ---------- Dans quelle région se trouve un lieu ? ----------
+const polygonesDe = g => g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+// Méthode du rayon : on compte combien de fois une ligne partant du lieu traverse le contour.
+// Un nombre impair veut dire que le lieu est à l'intérieur. (En GeoJSON, la longitude vient en premier.)
+function dansAnneau(x, y, anneau) {
+  let dedans = false;
+  for (let i = 0, j = anneau.length - 1; i < anneau.length; j = i++) {
+    const [xi, yi] = anneau[i], [xj, yj] = anneau[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) dedans = !dedans;
+  }
+  return dedans;
+}
+function dansRegion(lat, lng, r) {
+  const [x1, y1, x2, y2] = r.cadre; // test rapide : le rectangle qui entoure la région
+  if (lng < x1 || lng > x2 || lat < y1 || lat > y2) return false;
+  return polygonesDe(r.geometry).some(p => dansAnneau(lng, lat, p[0]) && !p.slice(1).some(trou => dansAnneau(lng, lat, trou)));
+}
+function cadreDe(g) {
+  let x1 = 180, y1 = 90, x2 = -180, y2 = -90;
+  polygonesDe(g).forEach(p => p[0].forEach(([x, y]) => {
+    x1 = Math.min(x1, x); x2 = Math.max(x2, x); y1 = Math.min(y1, y); y2 = Math.max(y2, y);
+  }));
+  return [x1, y1, x2, y2];
+}
+const regionA = (lat, lng) => regions.find(r => dansRegion(lat, lng, r)) || null;
+
+// Le lieu d'un élément : le point lui-même, ou le centre des sommets d'une ligne ou d'une zone.
+function centreDe(el) {
+  if (!el.coords) return [el.lat, el.lng];
+  const n = el.coords.length;
+  return [el.coords.reduce((s, c) => s + c[0], 0) / n, el.coords.reduce((s, c) => s + c[1], 0) / n];
+}
+// La région d'un élément : {nom, district, chef_lieu, surface_km2}, ou null (hors de la Côte d'Ivoire).
+function regionDeElement(el) {
+  const r = regionA(...centreDe(el));
+  return r ? r.properties : null;
+}
+const estAutonome = p => p.nom.startsWith('District autonome');
+// Par exemple « Gbêkê (Vallée du Bandama) » ou « District autonome d'Abidjan ».
+const texteRegion = p => estAutonome(p) ? p.nom : p.nom + ' (' + p.district + ')';
+const pluriel = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
+
+// ---------- Le mode Info : toucher la carte pour connaître la région ----------
+function ouvrirInfo(latlng) { // appelée par dessin.js
+  map.closePopup();
+  surbrillance.clearLayers();
+  const r = regionA(latlng.lat, latlng.lng);
+  let html;
+  if (!regions.length) html = "Les régions ne sont pas encore chargées. Ouvre l'application une fois avec internet.";
+  else if (!r) html = "<b>Hors de la Côte d'Ivoire</b>";
+  else {
+    const p = r.properties, n = {point: 0, ligne: 0, zone: 0};
+    elements.forEach(el => { if (dansRegion(...centreDe(el), r)) n[typeDe(el)]++; });
+    html = '<b>' + esc(p.nom) + '</b>' +
+      (estAutonome(p) ? '' : '<br>District : ' + esc(p.district)) +
+      '<br>Chef-lieu : ' + esc(p.chef_lieu) +
+      '<br>Surface : ' + nombreFr(p.surface_km2, 0) + ' km²' +
+      '<br>Collecté ici : ' + pluriel(n.point, 'point') + ', ' + pluriel(n.ligne, 'ligne') + ', ' + pluriel(n.zone, 'zone');
+    surbrillance.addData(r);
+  }
+  L.popup().setLatLng(latlng).setContent(html).openOn(map);
+}
+map.on('popupclose', () => surbrillance.clearLayers());
+
+// ---------- La carte des points par région ----------
+// Couleurs du plus clair au plus foncé (palette « Oranges » de ColorBrewer).
+const COULEURS_COMPTAGE = ['#fdbe85', '#fd8d3c', '#e6550d', '#a63603'];
+let comptes = new Map(), bornes = [];
+
+// Jusqu'à 4 classes, de largeurs égales entre 1 et le maximum. Par exemple, pour 10 au maximum : 1-3, 4-5, 6-8, 9-10.
+function majComptage() {
+  if (!regions.length) return;
+  comptes = new Map(regions.map(r => [r, 0]));
+  elements.forEach(el => {
+    if (typeDe(el) !== 'point') return;
+    const r = regionA(el.lat, el.lng);
+    if (r) comptes.set(r, comptes.get(r) + 1);
+  });
+  const max = Math.max(...comptes.values());
+  bornes = max ? [...new Set([1, 2, 3, 4].map(k => Math.ceil(max * k / 4)))] : [];
+  coucheComptage.setStyle(styleComptage);
+  majLegende();
+}
+const couleurClasse = i => COULEURS_COMPTAGE[bornes.length === 1 ? 2 : Math.round(i * 3 / (bornes.length - 1))];
+function styleComptage(region) {
+  const n = comptes.get(region) || 0;
+  if (!n) return {color: '#777', weight: 1, fillOpacity: 0};
+  return {color: '#777', weight: 1, fillColor: couleurClasse(bornes.findIndex(b => n <= b)), fillOpacity: 0.65};
+}
+
+// La légende, affichée en haut à gauche quand la couche « Points par région » est cochée.
+const Legende = L.Control.extend({
+  options: {position: 'topleft'},
+  onAdd() {
+    const div = L.DomUtil.create('div', 'legende');
+    L.DomEvent.disableClickPropagation(div);
+    return div;
+  }
+});
+const legende = new Legende();
+function majLegende() {
+  const div = legende.getContainer();
+  if (!div) return;
+  const total = [...comptes.values()].reduce((a, b) => a + b, 0);
+  let html = '<b>Points par région</b><div><i></i>0</div>';
+  bornes.forEach((b, i) => {
+    const bas = i === 0 ? 1 : bornes[i - 1] + 1;
+    html += '<div><i style="background:' + couleurClasse(i) + '"></i>' + (bas === b ? b : bas + ' à ' + b) + '</div>';
+  });
+  div.innerHTML = html + "<small>Total : " + pluriel(total, 'point') + " en Côte d'Ivoire</small>";
+}
+map.on('overlayadd', e => { if (e.layer === coucheComptage) { legende.addTo(map); majLegende(); } });
+map.on('overlayremove', e => { if (e.layer === coucheComptage) legende.remove(); });
+map.on('elementschange', majComptage); // envoyé par app.js à chaque mise à jour des éléments
+
+// ---------- Chargement des limites ----------
+async function chargerLimites() {
+  try {
+    const [reg, dis] = await Promise.all(['regions', 'districts'].map(nom =>
+      fetch('donnees/' + nom + '.geojson').then(rep => { if (!rep.ok) throw new Error('erreur ' + rep.status); return rep.json(); })));
+    reg.features.forEach(f => { f.cadre = cadreDe(f.geometry); });
+    regions = reg.features;
+    coucheRegions.addData(reg);
+    coucheDistricts.addData(dis);
+    coucheComptage.addData(reg);
+    majComptage();
+  } catch (e) {
+    console.warn('Limites des régions indisponibles :', e);
+  }
+}
+chargerLimites();

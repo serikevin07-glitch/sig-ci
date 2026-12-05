@@ -1,19 +1,20 @@
 // SIG CI : ce que fait un toucher sur la carte, et le dessin des lignes et des zones.
-// A besoin de carte.js, mesures.js et app.js, chargés avant lui.
+// A besoin de carte.js, mesures.js, app.js et regions.js, chargés avant lui.
 
-let mode = 'point';   // 'point', 'ligne' ou 'zone'
+let mode = 'point';   // 'point', 'ligne', 'zone' ou 'info'
 let sommets = [];     // les sommets déjà placés : [[lat, lng], ...]
 let bulleFermeeA = 0; // le moment où la dernière bulle d'information s'est fermée
 const brouillon = L.layerGroup().addTo(map);
+const enDessin = () => mode === 'ligne' || mode === 'zone';
 
 function choisirMode(nouveau) {
   mode = nouveau;
   sommets = [];
   map.closePopup();
   document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('actif', b.dataset.mode === mode));
-  document.body.classList.toggle('dessin', mode !== 'point');
+  document.body.classList.toggle('dessin', enDessin());
   // Pendant le dessin, deux touchers rapides ne doivent pas zoomer.
-  if (mode === 'point') map.doubleClickZoom.enable(); else map.doubleClickZoom.disable();
+  if (enDessin()) map.doubleClickZoom.disable(); else map.doubleClickZoom.enable();
   dessinerBrouillon();
 }
 
@@ -40,10 +41,11 @@ function dessinerBrouillon() {
   $('mesure-dessin').textContent = texte;
 }
 
-// Un toucher sur la carte : un point en mode Point, un sommet en mode Ligne ou Zone.
-// Si ce toucher vient de fermer une bulle, il ne fait rien d'autre.
+// Un toucher sur la carte : un point en mode Point, un sommet en mode Ligne ou Zone,
+// la région touchée en mode Info. En mode Point, un toucher qui vient de fermer une bulle ne fait rien d'autre.
 map.on('popupclose', () => { bulleFermeeA = Date.now(); });
 map.on('click', e => {
+  if (mode === 'info') { ouvrirInfo(e.latlng); return; } // ouvrirInfo est dans regions.js
   if (Date.now() - bulleFermeeA < 100) return;
   if (mode === 'point') ouvrirFormulaire('point', e.latlng);
   else ajouterSommet(e.latlng);
@@ -51,7 +53,7 @@ map.on('click', e => {
 
 // Un toucher sur un élément existant : sa bulle d'information, ou un sommet pendant le dessin.
 function clicElement(el, e) {
-  if (mode !== 'point') { ajouterSommet(e.latlng); return; }
+  if (enDessin()) { ajouterSommet(e.latlng); return; }
   ouvrirBulle(el, e.latlng);
 }
 
