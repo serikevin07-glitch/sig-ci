@@ -8,23 +8,41 @@
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#1a73e8">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/style.css">
-<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js'));</script>
+<!-- ?v=1.1 : à changer à chaque version (comme VERSION_APP) pour que le téléphone prenne les nouveaux fichiers. -->
+<link rel="stylesheet" href="css/style.css?v=1.1">
+<!-- Le service worker (sw.js) : à chaque ouverture, on vérifie s'il existe une nouvelle version. -->
+<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}));</script>
 </head>
 <body>
 <div id="map"></div>
+
+<!-- Ce que l'on ajoute en touchant la carte -->
+<div id="modes">
+  <button data-mode="point" class="actif">Point</button>
+  <button data-mode="ligne">Ligne</button>
+  <button data-mode="zone">Zone</button>
+</div>
+
 <button id="gps" class="btn">📍 Ma position</button>
 <button id="export" class="btn">⬇ Exporter</button>
+
+<!-- Le panneau affiché pendant le dessin d'une ligne ou d'une zone -->
+<div id="panneau-dessin">
+  <div id="mesure-dessin"></div>
+  <div class="row">
+    <button id="retirer">↶ Retirer</button>
+    <button id="annuler-dessin">✕ Annuler</button>
+    <button id="terminer">✓ Terminer</button>
+  </div>
+</div>
+
 <div id="form">
-  <b>Nouveau point</b>
+  <b id="titre-form">Nouveau point</b>
   <div id="coords"></div>
-  <label>Nom du lieu</label>
+  <label>Nom</label>
   <input id="nom" placeholder="Ex : Marché central">
   <label>Catégorie</label>
-  <select id="cat">
-    <option>École</option><option>Marché</option><option>Point d'eau</option>
-    <option>Centre de santé</option><option>Lieu de culte</option><option>Autre</option>
-  </select>
+  <select id="cat"></select>
   <label>Description</label>
   <textarea id="desc" rows="2"></textarea>
   <label>Photo (facultatif)</label>
@@ -35,10 +53,13 @@
     <button id="enregistrer">Enregistrer</button>
   </div>
 </div>
+
 <!-- La bibliothèque de carte, puis les fichiers de l'application, dans cet ordre. -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/carte.js"></script>
-<script src="js/db.js"></script>
-<script src="js/app.js"></script>
+<script src="js/carte.js?v=1.1"></script>
+<script src="js/mesures.js?v=1.1"></script>
+<script src="js/db.js?v=1.1"></script>
+<script src="js/app.js?v=1.1"></script>
+<script src="js/dessin.js?v=1.1"></script>
 </body>
 </html>

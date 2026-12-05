@@ -1,12 +1,14 @@
 // SIG CI : service worker.
 // Il garde une copie de l'application pour qu'elle s'ouvre sans connexion.
-const VERSION = 'sig-ci-v2';
+const VERSION = 'sig-ci-v3';
 const FICHIERS = [
   './',
   './css/style.css',
   './js/carte.js',
+  './js/mesures.js',
   './js/db.js',
   './js/app.js',
+  './js/dessin.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
@@ -20,10 +22,11 @@ const FICHIERS = [
 ];
 
 // 1. Installation : on met une copie des fichiers de côté.
+//    « reload » : on prend les fichiers sur le serveur, jamais une vieille copie du navigateur.
 self.addEventListener('install', e => {
   e.waitUntil(
     caches.open(VERSION)
-      .then(c => Promise.all(FICHIERS.map(f => c.add(f).catch(() => null))))
+      .then(c => Promise.all(FICHIERS.map(f => c.add(new Request(f, { cache: 'reload' })).catch(() => null))))
       .then(() => self.skipWaiting())
   );
 });
@@ -43,12 +46,14 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  const memeSite = url.origin === self.location.origin;
   // Les tuiles des fonds de carte ne passent pas par ici.
-  if (url.origin !== self.location.origin && url.hostname !== 'unpkg.com') return;
+  if (!memeSite && url.hostname !== 'unpkg.com') return;
   const accueil = req.mode === 'navigate' && /\/(index\.html)?$/.test(url.pathname);
   const cle = accueil ? './' : req;
+  // Pour nos propres fichiers, on demande toujours au serveur s'il y a du nouveau.
   e.respondWith(
-    limite(fetch(req), 6000)
+    limite(memeSite ? fetch(req, { cache: 'no-cache' }) : fetch(req), 6000)
       .then(rep => {
         if (rep.ok) {
           const copie = rep.clone();
@@ -56,7 +61,10 @@ self.addEventListener('fetch', e => {
         }
         return rep;
       })
-      .catch(() => caches.match(cle, { ignoreSearch: true }).then(r => r || fetch(req)))
+      // Sans connexion : la copie exacte (même ?v=), sinon la copie du même fichier.
+      .catch(() => caches.match(cle)
+        .then(r => r || caches.match(cle, { ignoreSearch: true }))
+        .then(r => r || fetch(req)))
   );
 });
 

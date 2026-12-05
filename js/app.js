@@ -1,39 +1,135 @@
-// SIG CI : la collecte de points, le GPS et l'export.
-// A besoin de carte.js (la carte) et de db.js (la base de données), chargés avant lui.
+// SIG CI : les éléments collectés (points, lignes, zones), le formulaire, les couleurs, le GPS et l'export.
+// A besoin de carte.js, mesures.js et db.js, chargés avant lui.
 
 const $ = id => document.getElementById(id);
-const couche = L.layerGroup().addTo(map);
-let points = [], posEnCours = null, cercle = null, photoEnCours = '';
 
-// ---------- Afficher les points ----------
+// ---------- Les trois couches, à afficher ou masquer dans le menu des couches ----------
+const couchePoints = L.layerGroup().addTo(map);
+const coucheLignes = L.layerGroup().addTo(map);
+const coucheZones = L.layerGroup().addTo(map);
+controleCouches.addOverlay(couchePoints, 'Points');
+controleCouches.addOverlay(coucheLignes, 'Lignes');
+controleCouches.addOverlay(coucheZones, 'Zones');
+const coucheDe = {point: couchePoints, ligne: coucheLignes, zone: coucheZones};
+
+// Les lignes et les zones sont dessinées avec une marge de 12 pixels autour du trait,
+// pour qu'on puisse les toucher facilement avec le doigt.
+const renduVecteurs = L.canvas({tolerance: 12});
+
+// ---------- La couleur de chaque couche (gardée sur l'appareil) ----------
+const COULEURS_DEFAUT = {points: '#1a73e8', lignes: '#e8710a', zones: '#188038'};
+let couleurs = {...COULEURS_DEFAUT};
+try {
+  const gardees = JSON.parse(localStorage.getItem('couleurs') || '{}');
+  for (const k in COULEURS_DEFAUT) if (/^#[0-9a-f]{6}$/i.test(gardees[k])) couleurs[k] = gardees[k];
+} catch (e) {}
+
+// L'épingle d'un point, dessinée dans la couleur choisie.
+function iconePoint(couleur) {
+  return L.divIcon({
+    className: 'epingle',
+    html: '<svg width="27" height="42" viewBox="-1 -1 27 42"><path d="M12.5 0C5.6 0 0 5.6 0 12.5 0 21.9 12.5 40 12.5 40S25 21.9 25 12.5C25 5.6 19.4 0 12.5 0z" fill="' +
+      couleur + '" stroke="#fff" stroke-width="1.5"/><circle cx="12.5" cy="12.5" r="4.5" fill="#fff"/></svg>',
+    iconSize: [27, 42], iconAnchor: [13.5, 41]
+  });
+}
+
+const CATEGORIES = {
+  point: ['École', 'Marché', "Point d'eau", 'Centre de santé', 'Lieu de culte', 'Autre'],
+  ligne: ['Route', 'Piste', 'Rivière', 'Trajet', 'Limite', 'Autre'],
+  zone: ['Champ', 'Quartier', 'Forêt', 'Zone inondable', "Plan d'eau", 'Autre']
+};
+const TITRES = {point: 'Nouveau point', ligne: 'Nouvelle ligne', zone: 'Nouvelle zone'};
+const EXEMPLES = {point: 'Ex : Marché central', ligne: 'Ex : Route de Bouaké', zone: 'Ex : Champ de cacao'};
+
+// La base s'appelle « points » depuis la première version, mais elle garde aussi les lignes et les zones.
+// Un élément sans type est un point d'une ancienne version.
+let elements = [], enCours = null, cercle = null, photoEnCours = '';
+const typeDe = el => el.type || 'point';
+
+// ---------- Afficher les éléments ----------
 function esc(t) {
   return String(t || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
+function htmlBulle(el) {
+  let html = '<b>' + esc(el.nom) + '</b><br>' + esc(el.cat);
+  if (el.desc) html += '<br>' + esc(el.desc);
+  if (typeDe(el) === 'ligne') html += '<br>Longueur : ' + texteLongueur(el.longueur);
+  if (typeDe(el) === 'zone') html += '<br>Surface : ' + texteSurface(el.surface) + '<br>Périmètre : ' + texteLongueur(el.perimetre);
+  html += '<br><small>' + esc(el.date) + '</small>';
+  if (el.photo && String(el.photo).startsWith('data:image/')) html += '<br><img class="popup-photo" src="' + esc(el.photo) + '">';
+  html += '<br><button onclick="supprimer(' + Number(el.id) + ')">Supprimer</button>';
+  return html;
+}
+// La bulle d'information : au-dessus de l'épingle pour un point, là où on a touché pour une ligne ou une zone.
+function ouvrirBulle(el, latlng) {
+  const point = typeDe(el) === 'point';
+  L.popup({offset: point ? L.point(0, -27) : L.point(0, 7)})
+    .setLatLng(point ? [el.lat, el.lng] : latlng)
+    .setContent(htmlBulle(el))
+    .openOn(map);
+}
 function afficher() {
-  couche.clearLayers();
-  points.forEach(p => {
-    let html = '<b>' + esc(p.nom) + '</b><br>' + esc(p.cat) + '<br>' + esc(p.desc) +
-      '<br><small>' + esc(p.date) + '</small>';
-    if (p.photo && String(p.photo).startsWith('data:image/')) html += '<br><img class="popup-photo" src="' + esc(p.photo) + '">';
-    html += '<br><button onclick="supprimer(' + Number(p.id) + ')">Supprimer</button>';
-    L.marker([p.lat, p.lng]).addTo(couche).bindPopup(html);
+  Object.values(coucheDe).forEach(c => c.clearLayers());
+  elements.forEach(el => {
+    const type = typeDe(el);
+    const calque = type === 'ligne'
+      ? L.polyline(el.coords, {renderer: renduVecteurs, color: couleurs.lignes, weight: 4, bubblingMouseEvents: false})
+      : type === 'zone'
+      ? L.polygon(el.coords, {renderer: renduVecteurs, color: couleurs.zones, weight: 2, fillOpacity: 0.25, bubblingMouseEvents: false})
+      : L.marker([el.lat, el.lng], {icon: iconePoint(couleurs.points)});
+    calque.on('click', e => clicElement(el, e)); // clicElement est dans dessin.js
+    calque.addTo(coucheDe[type]);
   });
 }
 async function supprimer(id) {
-  if (!confirm('Supprimer ce point ?')) return;
+  if (!confirm('Supprimer cet élément ?')) return;
   try { await DB.supprimer(id); }
   catch (e) { alert('Suppression impossible : ' + e.message); return; }
-  points = points.filter(p => p.id !== id);
+  elements = elements.filter(el => el.id !== id);
   map.closePopup();
   afficher();
 }
 
-// ---------- Le formulaire de collecte ----------
-function ouvrirFormulaire(latlng) {
-  posEnCours = latlng;
+// ---------- Le choix des couleurs (bouton 🎨 en haut à droite) ----------
+const ControleCouleurs = L.Control.extend({
+  options: {position: 'topright'},
+  onAdd() {
+    const div = L.DomUtil.create('div', 'leaflet-bar controle-couleurs');
+    div.innerHTML = '<a href="#" id="btn-couleurs" title="Couleurs des couches" role="button">🎨</a>' +
+      '<div id="panneau-couleurs">' +
+      '<label>Points <input type="color" id="couleur-points"></label>' +
+      '<label>Lignes <input type="color" id="couleur-lignes"></label>' +
+      '<label>Zones <input type="color" id="couleur-zones"></label></div>';
+    L.DomEvent.disableClickPropagation(div);
+    return div;
+  }
+});
+new ControleCouleurs().addTo(map);
+$('btn-couleurs').onclick = e => { e.preventDefault(); $('panneau-couleurs').classList.toggle('ouvert'); };
+Object.keys(COULEURS_DEFAUT).forEach(k => {
+  const champ = $('couleur-' + k);
+  champ.value = couleurs[k];
+  champ.oninput = () => {
+    couleurs[k] = champ.value;
+    try { localStorage.setItem('couleurs', JSON.stringify(couleurs)); } catch (e) {}
+    afficher();
+    dessinerBrouillon(); // dans dessin.js : le tracé en cours prend aussi la nouvelle couleur
+  };
+});
+
+// ---------- Le formulaire ----------
+// type : 'point', 'ligne' ou 'zone' ; geom : une position (point) ou la liste des sommets.
+function ouvrirFormulaire(type, geom) {
+  enCours = {type, geom};
   photoEnCours = '';
-  $('coords').textContent = 'Lat ' + latlng.lat.toFixed(5) + ' , Lng ' + latlng.lng.toFixed(5);
-  $('nom').value = ''; $('desc').value = ''; $('photo').value = '';
+  $('titre-form').textContent = TITRES[type];
+  $('cat').innerHTML = CATEGORIES[type].map(c => '<option>' + esc(c) + '</option>').join('');
+  if (type === 'point') $('coords').textContent = 'Lat ' + geom.lat.toFixed(5) + ' , Lng ' + geom.lng.toFixed(5);
+  else if (type === 'ligne') $('coords').textContent = 'Longueur : ' + texteLongueur(longueurM(geom));
+  else $('coords').textContent = 'Surface : ' + texteSurface(surfaceM2(geom)) + ' · Périmètre : ' + texteLongueur(perimetreM(geom));
+  $('nom').value = ''; $('nom').placeholder = EXEMPLES[type];
+  $('desc').value = ''; $('photo').value = '';
   $('apercu').style.display = 'none';
   $('form').style.display = 'block';
 }
@@ -55,46 +151,66 @@ $('photo').onchange = () => {
   img.onerror = () => alert('Impossible de lire cette photo.');
   img.src = URL.createObjectURL(fichier);
 };
-$('annuler').onclick = () => $('form').style.display = 'none';
+$('annuler').onclick = () => {
+  $('form').style.display = 'none';
+  if (enCours && enCours.type !== 'point') choisirMode('point'); // choisirMode est dans dessin.js
+};
 $('enregistrer').onclick = async () => {
   const nom = $('nom').value.trim();
-  if (!nom) { alert('Donne un nom au lieu.'); return; }
-  const p = {nom, cat: $('cat').value, desc: $('desc').value.trim(), photo: photoEnCours,
-    lat: posEnCours.lat, lng: posEnCours.lng, date: new Date().toLocaleString('fr-FR')};
+  if (!nom) { alert('Donne un nom à cet élément.'); return; }
+  const {type, geom} = enCours;
+  const el = {type, nom, cat: $('cat').value, desc: $('desc').value.trim(), photo: photoEnCours,
+    date: new Date().toLocaleString('fr-FR')};
+  if (type === 'point') { el.lat = geom.lat; el.lng = geom.lng; }
+  else {
+    el.coords = geom;
+    if (type === 'ligne') el.longueur = longueurM(geom);
+    else { el.surface = surfaceM2(geom); el.perimetre = perimetreM(geom); }
+  }
   $('enregistrer').disabled = true;
-  try { p.id = await DB.ajouter(p); }
-  catch (e) { alert("Impossible d'enregistrer ce point : " + e.message); return; }
+  try { el.id = await DB.ajouter(el); }
+  catch (e) { alert("Impossible d'enregistrer : " + e.message); return; }
   finally { $('enregistrer').disabled = false; }
-  points.push(p);
+  elements.push(el);
+  // Si la couche de ce type était masquée, on la réaffiche pour voir le nouvel élément.
+  if (!map.hasLayer(coucheDe[type])) map.addLayer(coucheDe[type]);
   afficher();
   $('form').style.display = 'none';
+  if (type !== 'point') choisirMode('point');
 };
 
 // ---------- GPS ----------
-map.on('click', e => ouvrirFormulaire(e.latlng));
 $('gps').onclick = () => map.locate({setView: true, maxZoom: 17, enableHighAccuracy: true});
 map.on('locationfound', e => {
   if (cercle) map.removeLayer(cercle);
-  cercle = L.circle(e.latlng, {radius: e.accuracy}).addTo(map);
-  ouvrirFormulaire(e.latlng);
+  cercle = L.circle(e.latlng, {radius: e.accuracy, interactive: false}).addTo(map);
+  ouvrirFormulaire('point', e.latlng);
 });
 map.on('locationerror', e => alert('Position impossible : ' + e.message));
 
-// ---------- Export GeoJSON ----------
+// ---------- Export GeoJSON (points, lignes et zones) ----------
 $('export').onclick = () => {
-  if (!points.length) { alert('Aucun point à exporter.'); return; }
-  const geo = {type: 'FeatureCollection', features: points.map(p => ({type: 'Feature',
-    geometry: {type: 'Point', coordinates: [p.lng, p.lat]},
-    properties: {nom: p.nom, categorie: p.cat, description: p.desc, date: p.date, photo: p.photo || ''}}))};
+  if (!elements.length) { alert('Rien à exporter pour le moment.'); return; }
+  const lngLat = c => [c[1], c[0]]; // le GeoJSON met la longitude en premier
+  const geo = {type: 'FeatureCollection', features: elements.map(el => {
+    const type = typeDe(el);
+    const geometry = type === 'point' ? {type: 'Point', coordinates: [el.lng, el.lat]}
+      : type === 'ligne' ? {type: 'LineString', coordinates: el.coords.map(lngLat)}
+      : {type: 'Polygon', coordinates: [[...el.coords, el.coords[0]].map(lngLat)]};
+    const properties = {type, nom: el.nom, categorie: el.cat, description: el.desc, date: el.date, photo: el.photo || ''};
+    if (type === 'ligne') properties.longueur_m = Math.round(el.longueur);
+    if (type === 'zone') { properties.surface_m2 = Math.round(el.surface); properties.perimetre_m = Math.round(el.perimetre); }
+    return {type: 'Feature', geometry, properties};
+  })};
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(geo, null, 2)], {type: 'application/geo+json'}));
-  a.download = 'points-sig-ci.geojson';
+  a.download = 'donnees-sig-ci.geojson';
   a.click();
 };
 
 // ---------- Démarrage ----------
 async function demarrer() {
-  // Une seule fois : récupérer les points de l'ancienne version (rangés dans localStorage).
+  // Une seule fois : récupérer les points de la toute première version (rangés dans localStorage).
   try {
     if (!localStorage.getItem('points-migres')) {
       const anciens = JSON.parse(localStorage.getItem('points') || '[]');
@@ -102,8 +218,8 @@ async function demarrer() {
       localStorage.setItem('points-migres', 'oui');
     }
   } catch (e) { console.warn('Récupération des anciens points impossible :', e); }
-  try { points = await DB.tous(); }
-  catch (e) { alert('Impossible de lire tes points : ' + e.message); }
+  try { elements = await DB.tous(); }
+  catch (e) { alert('Impossible de lire tes données : ' + e.message); }
   afficher();
   // Demande au navigateur de ne jamais effacer ces données tout seul.
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
