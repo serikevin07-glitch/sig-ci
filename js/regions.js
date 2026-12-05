@@ -1,9 +1,9 @@
-// SIG CI : les régions et les districts de Côte d'Ivoire, le mode Info et la carte des points par région.
+// SIG CI : les districts, les régions et les départements de Côte d'Ivoire, le mode Info et la carte des points par région.
 // A besoin de carte.js, mesures.js et app.js, chargés avant lui.
-// Limites : geoBoundaries, d'après la Banque mondiale (licence CC BY 4.0).
+// Limites : CNTIG et OCHA, publiées sur HDX (limites de 2018, licence CC BY-IGO).
 // Les contours sont simplifiés (à 250 m près) pour rester légers sur le téléphone.
 
-const SOURCE_LIMITES = 'Limites © <a href="https://www.geoboundaries.org">geoBoundaries</a> (CC BY 4.0)';
+const SOURCE_LIMITES = 'Limites © <a href="https://data.humdata.org/dataset/cod-ab-civ">CNTIG / OCHA</a>';
 
 // Les limites sont dessinées sous les points, lignes et zones collectés.
 map.createPane('limites');
@@ -12,16 +12,21 @@ const optionsLimites = {pane: 'limites', interactive: false, attribution: SOURCE
 
 const coucheRegions = L.geoJSON(null, {...optionsLimites, style: {color: '#555', weight: 1.5, fill: false}});
 const coucheDistricts = L.geoJSON(null, {...optionsLimites, style: {color: '#222', weight: 3, fill: false}});
+const coucheDepartements = L.geoJSON(null, {...optionsLimites, style: {color: '#666', weight: 1, dashArray: '4 4', fill: false}});
 const coucheComptage = L.geoJSON(null, {...optionsLimites, style: styleComptage});
-const surbrillance = L.geoJSON(null, {...optionsLimites,
-  style: {color: '#1a73e8', weight: 3, fillColor: '#1a73e8', fillOpacity: 0.1}}).addTo(map);
-controleCouches.addOverlay(coucheRegions, 'Régions');
+// La région touchée en mode Info (en bleu), et son département (en pointillés).
+const surbrillance = L.geoJSON(null, {...optionsLimites, style: f => f.properties.region
+  ? {color: '#1a73e8', weight: 2, dashArray: '6 4', fill: false}
+  : {color: '#1a73e8', weight: 3, fillColor: '#1a73e8', fillOpacity: 0.1}}).addTo(map);
 controleCouches.addOverlay(coucheDistricts, 'Districts');
+controleCouches.addOverlay(coucheRegions, 'Régions');
+controleCouches.addOverlay(coucheDepartements, 'Départements');
 controleCouches.addOverlay(coucheComptage, 'Points par région');
 
-let regions = []; // les 33 régions (31 régions et 2 districts autonomes), au format GeoJSON
+let regions = [];      // les 33 régions (31 régions et 2 districts autonomes), au format GeoJSON
+let departements = []; // les 108 départements
 
-// ---------- Dans quelle région se trouve un lieu ? ----------
+// ---------- Dans quelle région et quel département se trouve un lieu ? ----------
 const polygonesDe = g => g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
 // Méthode du rayon : on compte combien de fois une ligne partant du lieu traverse le contour.
 // Un nombre impair veut dire que le lieu est à l'intérieur. (En GeoJSON, la longitude vient en premier.)
@@ -33,8 +38,8 @@ function dansAnneau(x, y, anneau) {
   }
   return dedans;
 }
-function dansRegion(lat, lng, r) {
-  const [x1, y1, x2, y2] = r.cadre; // test rapide : le rectangle qui entoure la région
+function dansRegion(lat, lng, r) { // r : une région ou un département
+  const [x1, y1, x2, y2] = r.cadre; // test rapide : le rectangle qui l'entoure
   if (lng < x1 || lng > x2 || lat < y1 || lat > y2) return false;
   return polygonesDe(r.geometry).some(p => dansAnneau(lng, lat, p[0]) && !p.slice(1).some(trou => dansAnneau(lng, lat, trou)));
 }
@@ -46,6 +51,7 @@ function cadreDe(g) {
   return [x1, y1, x2, y2];
 }
 const regionA = (lat, lng) => regions.find(r => dansRegion(lat, lng, r)) || null;
+const departementA = (lat, lng) => departements.find(d => dansRegion(lat, lng, d)) || null;
 
 // Le lieu d'un élément : le point lui-même, ou le centre des sommets d'une ligne ou d'une zone.
 function centreDe(el) {
@@ -57,6 +63,11 @@ function centreDe(el) {
 function regionDeElement(el) {
   const r = regionA(...centreDe(el));
   return r ? r.properties : null;
+}
+// Le département d'un élément : {nom, region, district, surface_km2}, ou null.
+function departementDeElement(el) {
+  const d = departementA(...centreDe(el));
+  return d ? d.properties : null;
 }
 const estAutonome = p => p.nom.startsWith('District autonome');
 // Par exemple « Gbêkê (Vallée du Bandama) » ou « District autonome d'Abidjan ».
@@ -71,14 +82,16 @@ function ouvrirInfo(latlng) { // appelée par dessin.js
   if (!regions.length) html = "Les régions ne sont pas encore chargées. Ouvre l'application une fois avec internet.";
   else if (!r) html = "<b>Hors de la Côte d'Ivoire</b>";
   else {
-    const p = r.properties, n = {point: 0, ligne: 0, zone: 0};
+    const p = r.properties, n = {point: 0, ligne: 0, zone: 0}, d = departementA(latlng.lat, latlng.lng);
     elements.forEach(el => { if (dansRegion(...centreDe(el), r)) n[typeDe(el)]++; });
     html = '<b>' + esc(p.nom) + '</b>' +
+      (d ? '<br>Département : ' + esc(d.properties.nom) + ' (' + nombreFr(d.properties.surface_km2, 0) + ' km²)' : '') +
       (estAutonome(p) ? '' : '<br>District : ' + esc(p.district)) +
       '<br>Chef-lieu : ' + esc(p.chef_lieu) +
       '<br>Surface : ' + nombreFr(p.surface_km2, 0) + ' km²' +
-      '<br>Collecté ici : ' + pluriel(n.point, 'point') + ', ' + pluriel(n.ligne, 'ligne') + ', ' + pluriel(n.zone, 'zone');
+      '<br>Collecté dans la région : ' + pluriel(n.point, 'point') + ', ' + pluriel(n.ligne, 'ligne') + ', ' + pluriel(n.zone, 'zone');
     surbrillance.addData(r);
+    if (d) surbrillance.addData(d);
   }
   L.popup().setLatLng(latlng).setContent(html).openOn(map);
 }
@@ -138,12 +151,14 @@ map.on('elementschange', majComptage); // envoyé par app.js à chaque mise à j
 // ---------- Chargement des limites ----------
 async function chargerLimites() {
   try {
-    const [reg, dis] = await Promise.all(['regions', 'districts'].map(nom =>
+    const [reg, dis, dep] = await Promise.all(['regions', 'districts', 'departements'].map(nom =>
       fetch('donnees/' + nom + '.geojson').then(rep => { if (!rep.ok) throw new Error('erreur ' + rep.status); return rep.json(); })));
-    reg.features.forEach(f => { f.cadre = cadreDe(f.geometry); });
+    reg.features.concat(dep.features).forEach(f => { f.cadre = cadreDe(f.geometry); });
     regions = reg.features;
+    departements = dep.features;
     coucheRegions.addData(reg);
     coucheDistricts.addData(dis);
+    coucheDepartements.addData(dep);
     coucheComptage.addData(reg);
     majComptage();
   } catch (e) {

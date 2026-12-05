@@ -56,6 +56,8 @@ function htmlBulle(el) {
   let html = '<b>' + esc(el.nom) + '</b><br>' + esc(el.cat);
   const region = typeof regionDeElement === 'function' ? regionDeElement(el) : null; // dans regions.js
   if (region) html += '<br>Région : ' + esc(texteRegion(region));
+  const dep = typeof departementDeElement === 'function' ? departementDeElement(el) : null; // dans regions.js
+  if (dep) html += '<br>Département : ' + esc(dep.nom);
   if (el.desc) html += '<br>' + esc(el.desc);
   if (typeDe(el) === 'ligne') html += '<br>Longueur : ' + texteLongueur(el.longueur);
   if (typeDe(el) === 'zone') html += '<br>Surface : ' + texteSurface(el.surface) + '<br>Périmètre : ' + texteLongueur(el.perimetre);
@@ -135,6 +137,8 @@ function ouvrirFormulaire(type, geom) {
   else $('coords').textContent = 'Surface : ' + texteSurface(surfaceM2(geom)) + ' · Périmètre : ' + texteLongueur(perimetreM(geom));
   const region = typeof regionDeElement === 'function' ? regionDeElement(type === 'point' ? {lat: geom.lat, lng: geom.lng} : {coords: geom}) : null;
   if (region) $('coords').textContent += ' · Région : ' + texteRegion(region);
+  const dep = typeof departementDeElement === 'function' ? departementDeElement(type === 'point' ? {lat: geom.lat, lng: geom.lng} : {coords: geom}) : null;
+  if (dep) $('coords').textContent += ' · Département : ' + dep.nom;
   $('nom').value = ''; $('nom').placeholder = EXEMPLES[type];
   $('desc').value = ''; $('photo').value = '';
   $('apercu').style.display = 'none';
@@ -209,6 +213,8 @@ $('export').onclick = () => {
     if (type === 'zone') { properties.surface_m2 = Math.round(el.surface); properties.perimetre_m = Math.round(el.perimetre); }
     const region = typeof regionDeElement === 'function' ? regionDeElement(el) : null;
     if (region) { properties.region = region.nom; properties.district = region.district; }
+    const dep = typeof departementDeElement === 'function' ? departementDeElement(el) : null;
+    if (dep) properties.departement = dep.nom;
     return {type: 'Feature', geometry, properties};
   })};
   const a = document.createElement('a');
