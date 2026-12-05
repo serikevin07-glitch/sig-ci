@@ -8,19 +8,7 @@
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#1a73e8">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<style>
-body{margin:0;font-family:sans-serif}
-#map{height:100vh;height:100dvh}
-.btn{position:absolute;z-index:1000;bottom:40px;padding:12px 16px;font-size:15px;border:none;border-radius:10px;color:#fff}
-#gps{left:12px;background:#1a73e8}
-#export{right:12px;background:#188038}
-#form{display:none;position:absolute;z-index:2000;left:12px;right:12px;bottom:12px;max-height:85vh;overflow-y:auto;background:#fff;padding:16px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.3)}
-#form input,#form select,#form textarea{width:100%;box-sizing:border-box;margin:6px 0 12px;padding:10px;font-size:16px;border:1px solid #ccc;border-radius:8px}
-#apercu{display:none;max-width:100%;max-height:150px;border-radius:8px;margin-bottom:12px}
-.row{display:flex;gap:10px}
-.row button{flex:1;padding:12px;font-size:16px;border:none;border-radius:8px}
-.popup-photo{width:200px;max-width:100%;border-radius:6px;margin-top:6px}
-</style>
+<link rel="stylesheet" href="css/style.css">
 <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js'));</script>
 </head>
 <body>
@@ -29,7 +17,7 @@ body{margin:0;font-family:sans-serif}
 <button id="export" class="btn">⬇ Exporter</button>
 <div id="form">
   <b>Nouveau point</b>
-  <div id="coords" style="font-size:13px;color:#666"></div>
+  <div id="coords"></div>
   <label>Nom du lieu</label>
   <input id="nom" placeholder="Ex : Marché central">
   <label>Catégorie</label>
@@ -43,159 +31,14 @@ body{margin:0;font-family:sans-serif}
   <input id="photo" type="file" accept="image/*">
   <img id="apercu" alt="">
   <div class="row">
-    <button id="annuler" style="background:#eee">Annuler</button>
-    <button id="enregistrer" style="background:#1a73e8;color:#fff">Enregistrer</button>
+    <button id="annuler">Annuler</button>
+    <button id="enregistrer">Enregistrer</button>
   </div>
 </div>
+<!-- La bibliothèque de carte, puis les fichiers de l'application, dans cet ordre. -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
-// ---------- 1. La carte et ses fonds ----------
-const map = L.map('map').setView([7.54, -5.55], 7);
-const fonds = {
-  'Plan': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'}),
-  'Relief': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {maxZoom: 17, attribution: '© OpenStreetMap, SRTM | © OpenTopoMap (CC-BY-SA)'}),
-  'Satellite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom: 19, attribution: '© Esri'})
-};
-fonds['Plan'].addTo(map);
-L.control.layers(fonds).addTo(map);
-
-// ---------- 2. La base de données du téléphone (IndexedDB) ----------
-// Elle remplace localStorage : beaucoup plus de place pour les photos.
-const DB = (() => {
-  let ouverture = null;
-  function ouvrir() {
-    if (!ouverture) ouverture = new Promise((ok, ko) => {
-      const req = indexedDB.open('sig-ci', 1);
-      req.onupgradeneeded = () => req.result.createObjectStore('points', {keyPath: 'id', autoIncrement: true});
-      req.onsuccess = () => ok(req.result);
-      req.onerror = () => ko(req.error);
-    });
-    return ouverture;
-  }
-  function operation(mode, action) {
-    return ouvrir().then(db => new Promise((ok, ko) => {
-      const t = db.transaction('points', mode);
-      const demande = action(t.objectStore('points'));
-      t.oncomplete = () => ok(demande ? demande.result : undefined);
-      t.onerror = () => ko(t.error);
-      t.onabort = () => ko(t.error);
-    }));
-  }
-  return {
-    tous: () => operation('readonly', s => s.getAll()),
-    ajouter: p => operation('readwrite', s => s.add(p)),
-    supprimer: id => operation('readwrite', s => s.delete(id)),
-    importer: liste => operation('readwrite', s => { liste.forEach(p => s.add(p)); return null; })
-  };
-})();
-
-// ---------- 3. Les points ----------
-const $ = id => document.getElementById(id);
-const couche = L.layerGroup().addTo(map);
-let points = [], posEnCours = null, cercle = null, photoEnCours = '';
-
-function esc(t) {
-  return String(t || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-function afficher() {
-  couche.clearLayers();
-  points.forEach(p => {
-    let html = '<b>' + esc(p.nom) + '</b><br>' + esc(p.cat) + '<br>' + esc(p.desc) +
-      '<br><small>' + esc(p.date) + '</small>';
-    if (p.photo && String(p.photo).startsWith('data:image/')) html += '<br><img class="popup-photo" src="' + esc(p.photo) + '">';
-    html += '<br><button onclick="supprimer(' + Number(p.id) + ')">Supprimer</button>';
-    L.marker([p.lat, p.lng]).addTo(couche).bindPopup(html);
-  });
-}
-async function supprimer(id) {
-  if (!confirm('Supprimer ce point ?')) return;
-  try { await DB.supprimer(id); }
-  catch (e) { alert('Suppression impossible : ' + e.message); return; }
-  points = points.filter(p => p.id !== id);
-  map.closePopup();
-  afficher();
-}
-
-// Au démarrage : récupérer une seule fois les points de l'ancienne version, puis tout charger.
-async function demarrer() {
-  try {
-    if (!localStorage.getItem('points-migres')) {
-      const anciens = JSON.parse(localStorage.getItem('points') || '[]');
-      if (anciens.length) await DB.importer(anciens);
-      localStorage.setItem('points-migres', 'oui');
-    }
-  } catch (e) { console.warn('Récupération des anciens points impossible :', e); }
-  try { points = await DB.tous(); }
-  catch (e) { alert('Impossible de lire tes points : ' + e.message); }
-  afficher();
-  // Demande au navigateur de ne jamais effacer ces données tout seul.
-  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-}
-
-// ---------- 4. Le formulaire de collecte ----------
-function ouvrirFormulaire(latlng) {
-  posEnCours = latlng;
-  photoEnCours = '';
-  $('coords').textContent = 'Lat ' + latlng.lat.toFixed(5) + ' , Lng ' + latlng.lng.toFixed(5);
-  $('nom').value = ''; $('desc').value = ''; $('photo').value = '';
-  $('apercu').style.display = 'none';
-  $('form').style.display = 'block';
-}
-$('photo').onchange = () => {
-  const fichier = $('photo').files[0];
-  if (!fichier) return;
-  const img = new Image();
-  img.onload = () => {
-    const r = Math.min(1, 800 / Math.max(img.width, img.height));
-    const c = document.createElement('canvas');
-    c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    photoEnCours = c.toDataURL('image/jpeg', 0.6);
-    $('apercu').src = photoEnCours;
-    $('apercu').style.display = 'block';
-    URL.revokeObjectURL(img.src);
-  };
-  img.onerror = () => alert('Impossible de lire cette photo.');
-  img.src = URL.createObjectURL(fichier);
-};
-$('annuler').onclick = () => $('form').style.display = 'none';
-$('enregistrer').onclick = async () => {
-  const nom = $('nom').value.trim();
-  if (!nom) { alert('Donne un nom au lieu.'); return; }
-  const p = {nom, cat: $('cat').value, desc: $('desc').value.trim(), photo: photoEnCours,
-    lat: posEnCours.lat, lng: posEnCours.lng, date: new Date().toLocaleString('fr-FR')};
-  $('enregistrer').disabled = true;
-  try { p.id = await DB.ajouter(p); }
-  catch (e) { alert("Impossible d'enregistrer ce point : " + e.message); return; }
-  finally { $('enregistrer').disabled = false; }
-  points.push(p);
-  afficher();
-  $('form').style.display = 'none';
-};
-
-// ---------- 5. GPS ----------
-map.on('click', e => ouvrirFormulaire(e.latlng));
-$('gps').onclick = () => map.locate({setView: true, maxZoom: 17, enableHighAccuracy: true});
-map.on('locationfound', e => {
-  if (cercle) map.removeLayer(cercle);
-  cercle = L.circle(e.latlng, {radius: e.accuracy}).addTo(map);
-  ouvrirFormulaire(e.latlng);
-});
-map.on('locationerror', e => alert('Position impossible : ' + e.message));
-
-// ---------- 6. Export GeoJSON ----------
-$('export').onclick = () => {
-  if (!points.length) { alert('Aucun point à exporter.'); return; }
-  const geo = {type: 'FeatureCollection', features: points.map(p => ({type: 'Feature',
-    geometry: {type: 'Point', coordinates: [p.lng, p.lat]},
-    properties: {nom: p.nom, categorie: p.cat, description: p.desc, date: p.date, photo: p.photo || ''}}))};
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(geo, null, 2)], {type: 'application/geo+json'}));
-  a.download = 'points-sig-ci.geojson';
-  a.click();
-};
-
-demarrer();
-</script>
+<script src="js/carte.js"></script>
+<script src="js/db.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>

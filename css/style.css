@@ -1,0 +1,22 @@
+/* SIG CI : l'apparence de l'application. */
+
+body{margin:0;font-family:sans-serif}
+#map{height:100vh;height:100dvh}
+
+/* Les deux boutons du bas */
+.btn{position:absolute;z-index:1000;bottom:40px;padding:12px 16px;font-size:15px;border:none;border-radius:10px;color:#fff}
+#gps{left:12px;background:#1a73e8}
+#export{right:12px;background:#188038}
+
+/* Le formulaire de collecte */
+#form{display:none;position:absolute;z-index:2000;left:12px;right:12px;bottom:12px;max-height:85vh;overflow-y:auto;background:#fff;padding:16px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+#form input,#form select,#form textarea{width:100%;box-sizing:border-box;margin:6px 0 12px;padding:10px;font-size:16px;border:1px solid #ccc;border-radius:8px}
+#coords{font-size:13px;color:#666}
+#apercu{display:none;max-width:100%;max-height:150px;border-radius:8px;margin-bottom:12px}
+.row{display:flex;gap:10px}
+.row button{flex:1;padding:12px;font-size:16px;border:none;border-radius:8px}
+#annuler{background:#eee}
+#enregistrer{background:#1a73e8;color:#fff}
+
+/* La photo dans la bulle d'un point */
+.popup-photo{width:200px;max-width:100%;border-radius:6px;margin-top:6px}
