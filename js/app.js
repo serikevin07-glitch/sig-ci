@@ -51,6 +51,7 @@ const typeDe = el => el.type || 'point';
 function esc(t) {
   return String(t || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
+const pluriel = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : ''); // « 0 point », « 1 point », « 2 points »
 function htmlBulle(el) {
   let html = '<b>' + esc(el.nom) + '</b><br>' + esc(el.cat);
   const region = typeof regionDeElement === 'function' ? regionDeElement(el) : null; // dans regions.js
@@ -60,6 +61,7 @@ function htmlBulle(el) {
   if (typeDe(el) === 'zone') html += '<br>Surface : ' + texteSurface(el.surface) + '<br>Périmètre : ' + texteLongueur(el.perimetre);
   html += '<br><small>' + esc(el.date) + '</small>';
   if (el.photo && String(el.photo).startsWith('data:image/')) html += '<br><img class="popup-photo" src="' + esc(el.photo) + '">';
+  if (typeof htmlAnalyses === 'function') html += htmlAnalyses(el); // dans analyses.js
   html += '<br><button onclick="supprimer(' + Number(el.id) + ')">Supprimer</button>';
   return html;
 }

@@ -1,5 +1,5 @@
 // SIG CI : ce que fait un toucher sur la carte, et le dessin des lignes et des zones.
-// A besoin de carte.js, mesures.js, app.js et regions.js, chargés avant lui.
+// A besoin de carte.js, mesures.js, app.js, regions.js et analyses.js, chargés avant lui.
 
 let mode = 'point';   // 'point', 'ligne', 'zone' ou 'info'
 let sommets = [];     // les sommets déjà placés : [[lat, lng], ...]
@@ -11,6 +11,7 @@ function choisirMode(nouveau) {
   mode = nouveau;
   sommets = [];
   map.closePopup();
+  effacerAnalyse(); // dans analyses.js
   document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('actif', b.dataset.mode === mode));
   document.body.classList.toggle('dessin', enDessin());
   // Pendant le dessin, deux touchers rapides ne doivent pas zoomer.

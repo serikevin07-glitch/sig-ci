@@ -1,6 +1,6 @@
 // SIG CI : service worker.
 // Il garde une copie de l'application pour qu'elle s'ouvre sans connexion.
-const VERSION = 'sig-ci-v4';
+const VERSION = 'sig-ci-v5';
 const FICHIERS = [
   './',
   './css/style.css',
@@ -9,6 +9,7 @@ const FICHIERS = [
   './js/db.js',
   './js/app.js',
   './js/regions.js',
+  './js/analyses.js',
   './js/dessin.js',
   './donnees/regions.geojson',
   './donnees/districts.geojson',
@@ -17,6 +18,7 @@ const FICHIERS = [
   './icon-512.png',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+  'https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js',
   'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
   'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
   'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',

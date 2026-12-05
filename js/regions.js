@@ -61,7 +61,6 @@ function regionDeElement(el) {
 const estAutonome = p => p.nom.startsWith('District autonome');
 // Par exemple « Gbêkê (Vallée du Bandama) » ou « District autonome d'Abidjan ».
 const texteRegion = p => estAutonome(p) ? p.nom : p.nom + ' (' + p.district + ')';
-const pluriel = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
 
 // ---------- Le mode Info : toucher la carte pour connaître la région ----------
 function ouvrirInfo(latlng) { // appelée par dessin.js

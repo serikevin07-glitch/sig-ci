@@ -65,3 +65,32 @@ function texteSurface(m2) {
   const km2 = nombreFr(m2 / 1e6, 2) + ' km²';
   return m2 < 1e8 ? ha + ' (' + km2 + ')' : km2;
 }
+
+// ---------- Outils pour les analyses (zones tampons, point le plus proche) ----------
+// Autour d'un lieu, on travaille sur un plan en mètres (x vers l'est, y vers le nord),
+// avec les rayons de courbure de la Terre à cette latitude. Très précis jusqu'à quelques dizaines de km.
+function rayonsLocaux(lat) { // [nord-sud, est-ouest], en mètres
+  const s = Math.sin(lat * RAD), w = Math.sqrt(1 - WGS84_E2 * s * s);
+  return [WGS84_A * (1 - WGS84_E2) / (w * w * w), WGS84_A / w];
+}
+function versPlan(origine, c) {
+  const [M, N] = rayonsLocaux(origine[0]);
+  return [(c[1] - origine[1]) * RAD * N * Math.cos(origine[0] * RAD), (c[0] - origine[0]) * RAD * M];
+}
+function depuisPlan(origine, xy) {
+  const [M, N] = rayonsLocaux(origine[0]);
+  return [origine[0] + xy[1] / M / RAD, origine[1] + xy[0] / (N * Math.cos(origine[0] * RAD)) / RAD];
+}
+// Le lieu du segment [a, b] le plus proche de p.
+function procheSurSegment(p, a, b) {
+  const [ax, ay] = versPlan(p, a), [bx, by] = versPlan(p, b);
+  const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+  const t = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
+  return depuisPlan(p, [ax + t * dx, ay + t * dy]);
+}
+// Un cercle de rayon r (en mètres) autour de c, en n sommets.
+function cercleAutour(c, r, n = 90) {
+  const pts = [];
+  for (let i = 0; i < n; i++) { const a = 2 * Math.PI * i / n; pts.push(depuisPlan(c, [r * Math.sin(a), r * Math.cos(a)])); }
+  return pts;
+}
