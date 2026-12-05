@@ -1,14 +1,17 @@
 <!DOCTYPE html>
 <html lang="fr">
-<head><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#1a73e8"><script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js'));</script>
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SIG Côte d'Ivoire</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#1a73e8">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 body{margin:0;font-family:sans-serif}
-#map{height:100vh}
-.btn{position:absolute;z-index:1000;bottom:30px;padding:12px 16px;font-size:15px;border:none;border-radius:10px;color:#fff}
+#map{height:100vh;height:100dvh}
+.btn{position:absolute;z-index:1000;bottom:40px;padding:12px 16px;font-size:15px;border:none;border-radius:10px;color:#fff}
 #gps{left:12px;background:#1a73e8}
 #export{right:12px;background:#188038}
 #form{display:none;position:absolute;z-index:2000;left:12px;right:12px;bottom:12px;max-height:85vh;overflow-y:auto;background:#fff;padding:16px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.3)}
@@ -17,7 +20,8 @@ body{margin:0;font-family:sans-serif}
 .row{display:flex;gap:10px}
 .row button{flex:1;padding:12px;font-size:16px;border:none;border-radius:8px}
 .popup-photo{width:200px;max-width:100%;border-radius:6px;margin-top:6px}
-</style><style>#map{height:100dvh}.btn{bottom:40px}</style>
+</style>
+<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js'));</script>
 </head>
 <body>
 <div id="map"></div>
@@ -45,9 +49,8 @@ body{margin:0;font-family:sans-serif}
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
+// ---------- 1. La carte et ses fonds ----------
 const map = L.map('map').setView([7.54, -5.55], 7);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution: '© OpenStreetMap'}).addTo(map);
-map.eachLayer(l => { if (l instanceof L.TileLayer) map.removeLayer(l); });
 const fonds = {
   'Plan': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'}),
   'Relief': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {maxZoom: 17, attribution: '© OpenStreetMap, SRTM | © OpenTopoMap (CC-BY-SA)'}),
@@ -55,32 +58,81 @@ const fonds = {
 };
 fonds['Plan'].addTo(map);
 L.control.layers(fonds).addTo(map);
+
+// ---------- 2. La base de données du téléphone (IndexedDB) ----------
+// Elle remplace localStorage : beaucoup plus de place pour les photos.
+const DB = (() => {
+  let ouverture = null;
+  function ouvrir() {
+    if (!ouverture) ouverture = new Promise((ok, ko) => {
+      const req = indexedDB.open('sig-ci', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('points', {keyPath: 'id', autoIncrement: true});
+      req.onsuccess = () => ok(req.result);
+      req.onerror = () => ko(req.error);
+    });
+    return ouverture;
+  }
+  function operation(mode, action) {
+    return ouvrir().then(db => new Promise((ok, ko) => {
+      const t = db.transaction('points', mode);
+      const demande = action(t.objectStore('points'));
+      t.oncomplete = () => ok(demande ? demande.result : undefined);
+      t.onerror = () => ko(t.error);
+      t.onabort = () => ko(t.error);
+    }));
+  }
+  return {
+    tous: () => operation('readonly', s => s.getAll()),
+    ajouter: p => operation('readwrite', s => s.add(p)),
+    supprimer: id => operation('readwrite', s => s.delete(id)),
+    importer: liste => operation('readwrite', s => { liste.forEach(p => s.add(p)); return null; })
+  };
+})();
+
+// ---------- 3. Les points ----------
 const $ = id => document.getElementById(id);
-let points = [];
-try { points = JSON.parse(localStorage.getItem('points')) || []; } catch (e) {}
 const couche = L.layerGroup().addTo(map);
-let posEnCours = null, cercle = null, photoEnCours = '';
+let points = [], posEnCours = null, cercle = null, photoEnCours = '';
 
 function esc(t) {
   return String(t || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
-function sauver() {
-  try { localStorage.setItem('points', JSON.stringify(points)); return true; }
-  catch (e) { alert('Mémoire pleine : exporte tes points, puis supprime les anciens.'); return false; }
-}
 function afficher() {
   couche.clearLayers();
-  points.forEach((p, i) => {
+  points.forEach(p => {
     let html = '<b>' + esc(p.nom) + '</b><br>' + esc(p.cat) + '<br>' + esc(p.desc) +
       '<br><small>' + esc(p.date) + '</small>';
-    if (p.photo && p.photo.startsWith('data:image/')) html += '<br><img class="popup-photo" src="' + p.photo + '">';
-    html += '<br><button onclick="supprimer(' + i + ')">Supprimer</button>';
+    if (p.photo && String(p.photo).startsWith('data:image/')) html += '<br><img class="popup-photo" src="' + esc(p.photo) + '">';
+    html += '<br><button onclick="supprimer(' + Number(p.id) + ')">Supprimer</button>';
     L.marker([p.lat, p.lng]).addTo(couche).bindPopup(html);
   });
 }
-function supprimer(i) {
-  if (confirm('Supprimer ce point ?')) { points.splice(i, 1); sauver(); afficher(); }
+async function supprimer(id) {
+  if (!confirm('Supprimer ce point ?')) return;
+  try { await DB.supprimer(id); }
+  catch (e) { alert('Suppression impossible : ' + e.message); return; }
+  points = points.filter(p => p.id !== id);
+  map.closePopup();
+  afficher();
 }
+
+// Au démarrage : récupérer une seule fois les points de l'ancienne version, puis tout charger.
+async function demarrer() {
+  try {
+    if (!localStorage.getItem('points-migres')) {
+      const anciens = JSON.parse(localStorage.getItem('points') || '[]');
+      if (anciens.length) await DB.importer(anciens);
+      localStorage.setItem('points-migres', 'oui');
+    }
+  } catch (e) { console.warn('Récupération des anciens points impossible :', e); }
+  try { points = await DB.tous(); }
+  catch (e) { alert('Impossible de lire tes points : ' + e.message); }
+  afficher();
+  // Demande au navigateur de ne jamais effacer ces données tout seul.
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+}
+
+// ---------- 4. Le formulaire de collecte ----------
 function ouvrirFormulaire(latlng) {
   posEnCours = latlng;
   photoEnCours = '';
@@ -107,15 +159,21 @@ $('photo').onchange = () => {
   img.src = URL.createObjectURL(fichier);
 };
 $('annuler').onclick = () => $('form').style.display = 'none';
-$('enregistrer').onclick = () => {
+$('enregistrer').onclick = async () => {
   const nom = $('nom').value.trim();
   if (!nom) { alert('Donne un nom au lieu.'); return; }
-  points.push({nom, cat: $('cat').value, desc: $('desc').value.trim(), photo: photoEnCours,
-    lat: posEnCours.lat, lng: posEnCours.lng, date: new Date().toLocaleString('fr-FR')});
-  if (!sauver()) { points.pop(); return; }
+  const p = {nom, cat: $('cat').value, desc: $('desc').value.trim(), photo: photoEnCours,
+    lat: posEnCours.lat, lng: posEnCours.lng, date: new Date().toLocaleString('fr-FR')};
+  $('enregistrer').disabled = true;
+  try { p.id = await DB.ajouter(p); }
+  catch (e) { alert("Impossible d'enregistrer ce point : " + e.message); return; }
+  finally { $('enregistrer').disabled = false; }
+  points.push(p);
   afficher();
   $('form').style.display = 'none';
 };
+
+// ---------- 5. GPS ----------
 map.on('click', e => ouvrirFormulaire(e.latlng));
 $('gps').onclick = () => map.locate({setView: true, maxZoom: 17, enableHighAccuracy: true});
 map.on('locationfound', e => {
@@ -124,6 +182,8 @@ map.on('locationfound', e => {
   ouvrirFormulaire(e.latlng);
 });
 map.on('locationerror', e => alert('Position impossible : ' + e.message));
+
+// ---------- 6. Export GeoJSON ----------
 $('export').onclick = () => {
   if (!points.length) { alert('Aucun point à exporter.'); return; }
   const geo = {type: 'FeatureCollection', features: points.map(p => ({type: 'Feature',
@@ -134,7 +194,8 @@ $('export').onclick = () => {
   a.download = 'points-sig-ci.geojson';
   a.click();
 };
-afficher();
+
+demarrer();
 </script>
 </body>
 </html>
