@@ -129,3 +129,23 @@ body.thematique #panneau-thematique{display:block}
 .legende-thematique .effectif{color:#888}
 .cercles-legende{display:block;margin:4px 0;font-size:11px}
 .cercles-legende text{fill:#333}
+
+/* La mise en page (bouton 🖨) : le panneau, comme celui de la carte thématique, avec l'aperçu de la page A4 */
+#panneau-miseenpage{display:none;position:absolute;z-index:2000;left:12px;right:12px;bottom:12px;box-sizing:border-box;max-height:85vh;overflow-y:auto;background:#fff;padding:16px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+body.miseenpage #panneau-miseenpage{display:block}
+@media (min-width:700px){#panneau-miseenpage{left:auto;right:64px;width:560px}}
+#panneau-miseenpage label{display:block;font-size:14px;color:#444;margin-top:4px}
+#mp-titre,#mp-auteur,#mp-etendue{width:100%;box-sizing:border-box;margin:4px 0 8px;padding:10px;font-size:16px;border:1px solid #ccc;border-radius:8px;background:#fff}
+#panneau-miseenpage label.case{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:15px;color:#222}
+.case input{width:20px;height:20px;margin:0;flex:none}
+.case input:disabled + span{color:#999}
+#panneau-miseenpage label.sous-case{margin:-2px 0 8px 28px}
+#mp-info{font-size:13px;color:#555;margin:6px 0 4px}
+#mp-astuce{font-size:13px;color:#5d4037;background:#fff8e1;border-radius:8px;padding:8px 10px;margin:0 0 8px}
+#mp-apercu{margin:10px 0 12px;border:1px solid #ccc;box-shadow:0 1px 4px rgba(0,0,0,.2);font-size:13px;color:#555}
+#mp-apercu svg{display:block;width:100%;height:auto}
+#mp-fermer{background:#eee}
+#mp-image,#mp-pdf{background:#1a73e8;color:#fff}
+#mp-partager{display:block;width:100%;margin-top:10px;padding:12px;font-size:16px;border:none;border-radius:8px;background:#188038;color:#fff}
+#panneau-miseenpage button:disabled{opacity:.6}
+#mp-note{display:block;font-size:12px;color:#777;margin-top:10px}

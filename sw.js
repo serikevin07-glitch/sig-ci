@@ -1,6 +1,6 @@
 // SIG CI : service worker.
 // Il garde une copie de l'application pour qu'elle s'ouvre sans connexion.
-const VERSION = 'sig-ci-v13';
+const VERSION = 'sig-ci-v14';
 const FICHIERS = [
   './',
   './css/style.css',
@@ -16,6 +16,7 @@ const FICHIERS = [
   './js/geologie.js',
   './js/imports.js',
   './js/cartes.js',
+  './js/miseenpage.js',
   './js/dessin.js',
   './donnees/regions.geojson',
   './donnees/districts.geojson',

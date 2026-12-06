@@ -1,6 +1,6 @@
 # SIG CI
 
-Application SIG (système d'information géographique) pour la Côte d'Ivoire : carte, GPS, collecte de points, de lignes et de zones avec photo, mesure des longueurs et des surfaces, couches à afficher ou masquer, districts, régions et départements avec leur population, carte des points par région, carte de la densité de population, analyses (zone tampon, point le plus proche, carte de chaleur), cours d'eau et lacs, bassins versants, climat (carte de la pluie annuelle et diagramme ombrothermique), relief (carte des altitudes et profil topographique), géologie (grands ensembles), cartes thématiques (couleurs ou cercles proportionnels, avec légende automatique), import de fichiers GeoJSON et CSV, et export GeoJSON. Elle s'installe sur le téléphone et fonctionne aussi sans connexion.
+Application SIG (système d'information géographique) pour la Côte d'Ivoire : carte, GPS, collecte de points, de lignes et de zones avec photo, mesure des longueurs et des surfaces, couches à afficher ou masquer, districts, régions et départements avec leur population, carte des points par région, carte de la densité de population, analyses (zone tampon, point le plus proche, carte de chaleur), cours d'eau et lacs, bassins versants, climat (carte de la pluie annuelle et diagramme ombrothermique), relief (carte des altitudes et profil topographique), géologie (grands ensembles), cartes thématiques (couleurs ou cercles proportionnels, avec légende automatique), mise en page de la carte (titre, légende, échelle, flèche du nord, sources) et export en image PNG ou en PDF, import de fichiers GeoJSON et CSV, et export GeoJSON. Elle s'installe sur le téléphone et fonctionne aussi sans connexion.
 
 **Application en ligne :** https://serikevin07-glitch.github.io/sig-ci/
 
@@ -8,7 +8,7 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 
 | Fichier | Rôle |
 | --- | --- |
-| `index.html` | La page : la carte, les boutons, le panneau de dessin et le formulaire |
+| `index.html` | La page : la carte, les boutons, les panneaux et le formulaire |
 | `css/style.css` | L'apparence |
 | `js/carte.js` | La carte, les fonds de carte, le menu des couches et le numéro de version |
 | `js/mesures.js` | Le calcul des longueurs, des surfaces et des périmètres |
@@ -19,6 +19,7 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 | `js/themes.js` | Les couches thématiques : cours d'eau et lacs, bassins versants |
 | `js/climat.js` | Le climat : la carte de la pluie annuelle, le climat en mode Info et le diagramme ombrothermique |
 | `js/cartes.js` | Les cartes thématiques : couleurs (carte choroplèthe) ou cercles proportionnels, discrétisation et légende automatique |
+| `js/miseenpage.js` | La mise en page de la carte sur une page A4 et son export en image (PNG) ou en PDF (bouton 🖨) |
 | `js/geologie.js` | La géologie : les grands ensembles géologiques et la ligne « Géologie » du mode Info |
 | `js/relief.js` | Le relief : la carte des altitudes, l'altitude en mode Info et le profil topographique des lignes |
 | `js/imports.js` | L'import de fichiers GeoJSON et CSV (bouton 📂) |
@@ -76,9 +77,19 @@ Le bouton 🗺 ouvre le panneau des cartes thématiques. On choisit le découpag
 
 La légende se fait toute seule. Pour une évolution, les baisses sont en bleu. Les couleurs viennent de ColorBrewer (Cynthia Brewer, Penn State).
 
+## La mise en page et l'export
+
+Le bouton 🖨 met la carte sur une page A4 à l'horizontale, avec tout ce qu'une carte doit avoir : le titre, la légende, l'échelle (une barre et une échelle en chiffres, juste si la page est imprimée à 100 %), la flèche du nord, les sources, le nom de l'auteur et la date. On choisit le titre, l'étendue (toute la Côte d'Ivoire ou ce que montre l'écran), les noms des régions ou des départements et les éléments collectés. Un aperçu montre la page avant de la télécharger :
+
+- **🖼 Image** : un fichier PNG de 2 246 × 1 588 pixels, à mettre dans un devoir (Word) ou à envoyer ;
+- **📄 PDF** : une page A4 à imprimer (l'image de la page, à 288 points par pouce) ;
+- **📤 Partager l'image** (sur les téléphones qui le permettent) : WhatsApp, e-mail…
+
+La page reprend la carte thématique (bouton 🗺) et les limites. Les fonds de carte (Plan, Relief, Satellite), les autres couches et les fichiers importés n'y sont pas repris.
+
 ## Publier une modification
 
 1. Augmenter `VERSION_APP` dans `js/carte.js`.
-2. Dans `index.html`, mettre le même numéro après `?v=` (par exemple `js/app.js?v=2.2`).
-3. Changer `VERSION` dans `sw.js` (par exemple `sig-ci-v14`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
+2. Dans `index.html`, mettre le même numéro après `?v=` (par exemple `js/app.js?v=2.3`).
+3. Changer `VERSION` dans `sw.js` (par exemple `sig-ci-v15`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
 4. Dans GitHub Desktop : écrire un résumé, cliquer sur **Commit to main**, puis sur **Push origin**.

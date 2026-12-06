@@ -17,7 +17,7 @@ const DONNEES_CARTE = {
     valeur: (f, n) => { const p = popDe(f, n); return p ? p[1] / f.properties.surface_km2 : null; }},
   surface: {nom: 'Surface', unite: 'km²', genre: 'quantite', decimales: 0, source: 'limites CNTIG / OCHA (2018)',
     valeur: f => f.properties.surface_km2},
-  points: {nom: 'Points collectés', unite: 'points', genre: 'quantite', decimales: 0, source: 'tes relevés',
+  points: {nom: 'Points collectés', unite: 'points', unite1: 'point', genre: 'quantite', decimales: 0, source: 'tes relevés',
     valeur: f => elements.filter(el => typeDe(el) === 'point' && dansRegion(el.lat, el.lng, f)).length}
 };
 const NIVEAUX = {regions: 'par région', departements: 'par département'};
@@ -126,15 +126,34 @@ function pointInterieur(f) {
 }
 
 // ---------- La carte thématique sur la carte, et sa légende ----------
-let coucheThematique = null, legendeThematique = null, reglagesThematique = null;
+// etatThematique décrit ce qui est dessiné (réglages, valeurs, classes ou cercles, légende) : la mise en page
+// (miseenpage.js) s'en sert pour redessiner la même carte sur une page A4.
+let coucheThematique = null, legendeThematique = null, etatThematique = null;
 function effacerThematique() {
   if (coucheThematique) map.removeLayer(coucheThematique);
   if (legendeThematique) legendeThematique.remove();
-  coucheThematique = legendeThematique = reglagesThematique = null;
+  coucheThematique = legendeThematique = etatThematique = null;
 }
-// « 2,5 % », « −14,9 % » ou « 1 234 567 hab. »
+// « 2,5 % », « −14,9 % » ou « 1 234 567 »
 const valeurFr = (x, d) => nombreFr(x, d.decimales).replace('-', '−') + (d.unite === '%' ? ' %' : '');
 const arrondiJoli = x => { const p = 10 ** (Math.floor(Math.log10(x)) - 1); return Math.round(x / p) * p; }; // 2 chiffres significatifs
+
+// Les cercles de référence de la légende, emboîtés, en SVG. R : le rayon du plus grand cercle de la carte, en pixels.
+// Les étiquettes restent séparées d'au moins 14 pixels, même quand les cercles sont presque de la même taille.
+function svgCerclesLegende(e, R, taillePolice = 11) {
+  const rayon = x => R * Math.sqrt(x / e.vmax), cx = R + 3, haut = 8, bas = haut + 2 * R;
+  let y = -Infinity;
+  const refs = e.refs.map(x => { const r = rayon(x), sommet = bas - 2 * r; y = Math.max(sommet, y + taillePolice + 3); return {x, r, sommet, y}; });
+  const H = Math.max(bas, refs[refs.length - 1].y + 6) + 3, W = 2 * R + 8 + 9 * taillePolice;
+  let svg = '<svg class="cercles-legende" width="' + W + '" height="' + H.toFixed(0) + '" viewBox="0 0 ' + W + ' ' + H.toFixed(0) + '" font-size="' + taillePolice + '">';
+  refs.forEach(c => {
+    svg += '<circle cx="' + cx + '" cy="' + (bas - c.r).toFixed(1) + '" r="' + c.r.toFixed(1) + '" fill="' + e.couleur + '" fill-opacity=".35" stroke="#555"/>' +
+      '<polyline points="' + cx + ',' + c.sommet.toFixed(1) + ' ' + (2 * R + 4) + ',' + c.sommet.toFixed(1) + ' ' + (2 * R + 10) + ',' + c.y.toFixed(1) + '" fill="none" stroke="#999" stroke-dasharray="2 2"/>' +
+      '<text x="' + (2 * R + 13) + '" y="' + (c.y + taillePolice * 0.35).toFixed(1) + '" fill="#333">' + valeurFr(c.x, e.d) +
+      (e.d.unite === '%' ? '' : ' ' + (c.x < 2 && e.d.unite1 ? e.d.unite1 : e.d.unite)) + '</text>';
+  });
+  return svg + '</svg>';
+}
 
 function dessinerThematique(r) { // r : {niveau, donnee, mode, classes, methode, palette}
   effacerThematique();
@@ -143,48 +162,43 @@ function dessinerThematique(r) { // r : {niveau, donnee, mode, classes, methode,
   unites.forEach(f => { const x = d.valeur(f, r.niveau); if (x !== null && isFinite(x)) vals.set(f, x); });
   if (!vals.size) return 'Pas de données à cartographier.';
   if (r.donnee === 'points' && ![...vals.values()].some(x => x > 0)) return 'Tu n\'as encore collecté aucun point en Côte d\'Ivoire : rien à cartographier.';
-  reglagesThematique = r;
-  const titre = '<b>' + d.nom + '</b><br><small>' + (d.unite === '%' ? 'en %' : 'en ' + d.unite) + ', ' + NIVEAUX[r.niveau] + '</small>';
-  const pied = '<small>Source : ' + d.source + '.</small>';
-  let html;
+  const e = {r, d, unites, vals, titre: d.nom, sousTitre: (d.unite === '%' ? 'en %' : 'en ' + d.unite) + ', ' + NIVEAUX[r.niveau], source: d.source};
   if (r.mode === 'cercles') {
-    const R = r.niveau === 'regions' ? 30 : 20, vmax = Math.max(...vals.values());
-    const rayon = x => R * Math.sqrt(x / vmax);
+    e.R = r.niveau === 'regions' ? 30 : 20;
+    e.vmax = Math.max(...vals.values());
+    e.couleur = couleursDe(r.palette, 5)[3];
+    // Les valeurs des cercles de la légende, arrondies ; pour un nombre de points, des nombres entiers (pas de « 0,25 point »)
+    e.refs = [...new Set([e.vmax, e.vmax / 4, e.vmax / 16].map(x => d.decimales ? arrondiJoli(x) : Math.round(arrondiJoli(x))))].filter(x => x > 0 && x <= e.vmax * 1.05);
+    e.note = 'La surface des cercles est proportionnelle à la valeur.';
     const cercles = [...vals].filter(([, x]) => x > 0).sort((a, b) => b[1] - a[1]).map(([f, x]) =>
-      L.circleMarker(pointInterieur(f), {pane: 'limites', interactive: false, radius: rayon(x), color: '#fff', weight: 1,
-        fillColor: couleursDe(r.palette, 5)[3], fillOpacity: 0.75}));
+      L.circleMarker(pointInterieur(f), {pane: 'limites', interactive: false, radius: e.R * Math.sqrt(x / e.vmax), color: '#fff', weight: 1,
+        fillColor: e.couleur, fillOpacity: 0.75}));
     coucheThematique = L.layerGroup([L.geoJSON({type: 'FeatureCollection', features: unites},
       {pane: 'limites', interactive: false, style: {color: '#888', weight: 1, fill: false}}), ...cercles]).addTo(map);
-    // La légende : trois cercles de référence, aux valeurs arrondies
-    const refs = [...new Set([vmax, vmax / 4, vmax / 16].map(arrondiJoli))].filter(x => x <= vmax * 1.05);
-    const H = 2 * R + 6, W = 2 * R + 120;
-    let svg = '<svg class="cercles-legende" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">';
-    refs.forEach(x => {
-      const ry = rayon(x), cy = H - 3 - ry;
-      svg += '<circle cx="' + (R + 3) + '" cy="' + cy.toFixed(1) + '" r="' + ry.toFixed(1) + '" fill="' + couleursDe(r.palette, 5)[3] + '" fill-opacity=".35" stroke="#555"/>' +
-        '<line x1="' + (R + 3) + '" x2="' + (2 * R + 12) + '" y1="' + (cy - ry).toFixed(1) + '" y2="' + (cy - ry).toFixed(1) + '" stroke="#999" stroke-dasharray="2 2"/>' +
-        '<text x="' + (2 * R + 15) + '" y="' + (cy - ry + 4).toFixed(1) + '">' + valeurFr(x, d) + (d.unite === '%' ? '' : ' ' + d.unite) + '</text>';
-    });
-    html = titre + svg + '</svg><small>La surface des cercles est proportionnelle à la valeur.</small>' + pied;
   } else {
     const {bornes, couleurs} = classerValeurs([...vals.values()], r.classes, r.methode, r.palette);
-    const k = bornes.length + 1;
-    coucheThematique = L.geoJSON({type: 'FeatureCollection', features: unites}, {pane: 'limites', interactive: false,
-      style: f => vals.has(f) ? {color: '#fff', weight: 1, fillColor: couleurs[classeDe(vals.get(f), bornes)], fillOpacity: 0.8}
-        : {color: '#999', weight: 1, fillColor: '#fff', fillOpacity: 0.6}}).addTo(map);
-    // La légende : une ligne par classe, de la plus forte à la plus faible, avec le nombre d'unités de la classe
-    const lignes = [];
+    const k = bornes.length + 1, toutes = [...vals.values()];
+    e.couleurDe = f => vals.has(f) ? couleurs[classeDe(vals.get(f), bornes)] : null;
+    // Une ligne par classe, de la plus forte à la plus faible, avec le nombre d'unités de la classe
+    e.classes = [];
     for (let c = k - 1; c >= 0; c--) {
-      const dans = [...vals.values()].filter(x => classeDe(x, bornes) === c);
-      const de = r.methode === 'egales' && bornes.every(b => b >= 0) || !dans.length ? (c ? bornes[c - 1] : Math.min(...vals.values())) : Math.min(...dans);
-      const a = r.methode === 'egales' && bornes.every(b => b >= 0) || !dans.length ? (c < k - 1 ? bornes[c] : Math.max(...vals.values())) : Math.max(...dans);
-      lignes.push('<div><i style="background:' + couleurs[c] + '"></i>' + (de === a ? valeurFr(de, d) : valeurFr(de, d) + ' à ' + valeurFr(a, d)) +
-        ' <span class="effectif">(' + dans.length + ')</span></div>');
+      const dans = toutes.filter(x => classeDe(x, bornes) === c), intervalles = r.methode === 'egales' && bornes.every(b => b >= 0) || !dans.length;
+      const de = intervalles ? (c ? bornes[c - 1] : Math.min(...toutes)) : Math.min(...dans);
+      const a = intervalles ? (c < k - 1 ? bornes[c] : Math.max(...toutes)) : Math.max(...dans);
+      e.classes.push({couleur: couleurs[c], texte: de === a ? valeurFr(de, d) : valeurFr(de, d) + ' à ' + valeurFr(a, d), effectif: dans.length});
     }
-    if (vals.size < unites.length) lignes.push('<div><i style="background:#fff;border:1px solid #999"></i>pas de donnée</div>');
-    html = titre + lignes.join('') + '<small>' + pluriel(k, 'classe') + ', ' + DISCRETISATIONS[r.methode].nom +
-      '. Entre parenthèses : le nombre de ' + (r.niveau === 'regions' ? 'régions' : 'départements') + '.</small>' + pied;
+    if (vals.size < unites.length) e.classes.push({couleur: '#fff', texte: 'pas de donnée', vide: true});
+    e.note = pluriel(k, 'classe') + ', ' + DISCRETISATIONS[r.methode].nom + '. Entre parenthèses : le nombre de ' + (r.niveau === 'regions' ? 'régions' : 'départements') + '.';
+    coucheThematique = L.geoJSON({type: 'FeatureCollection', features: unites}, {pane: 'limites', interactive: false,
+      style: f => vals.has(f) ? {color: '#fff', weight: 1, fillColor: e.couleurDe(f), fillOpacity: 0.8}
+        : {color: '#999', weight: 1, fillColor: '#fff', fillOpacity: 0.6}}).addTo(map);
   }
+  etatThematique = e;
+  const html = '<b>' + e.titre + '</b><br><small>' + e.sousTitre + '</small>' +
+    (r.mode === 'cercles' ? svgCerclesLegende(e, e.R)
+      : e.classes.map(c => '<div><i style="background:' + c.couleur + (c.vide ? ';border:1px solid #999' : '') + '"></i>' + c.texte +
+        (c.vide ? '' : ' <span class="effectif">(' + c.effectif + ')</span>') + '</div>').join('')) +
+    '<small>' + e.note + '</small><small>Source : ' + e.source + '.</small>';
   const Legende = L.Control.extend({
     options: {position: 'topleft'},
     onAdd() { const div = L.DomUtil.create('div', 'legende legende-thematique'); L.DomEvent.disableClickPropagation(div); replier(div); div.innerHTML = html; return div; }
@@ -192,7 +206,7 @@ function dessinerThematique(r) { // r : {niveau, donnee, mode, classes, methode,
   legendeThematique = new Legende().addTo(map);
   return null;
 }
-map.on('elementschange', () => { if (reglagesThematique && reglagesThematique.donnee === 'points') dessinerThematique(reglagesThematique); });
+map.on('elementschange', () => { if (etatThematique && etatThematique.r.donnee === 'points') dessinerThematique(etatThematique.r); });
 
 // ---------- Le bouton 🗺 et le panneau des réglages ----------
 const ControleThematique = L.Control.extend({

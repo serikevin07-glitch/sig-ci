@@ -8,8 +8,8 @@
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#1a73e8">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<!-- ?v=2.1 : à changer à chaque version (comme VERSION_APP) pour que le téléphone prenne les nouveaux fichiers. -->
-<link rel="stylesheet" href="css/style.css?v=2.1">
+<!-- ?v=2.2 : à changer à chaque version (comme VERSION_APP) pour que le téléphone prenne les nouveaux fichiers. -->
+<link rel="stylesheet" href="css/style.css?v=2.2">
 <!-- Le service worker (sw.js) : à chaque ouverture, on vérifie s'il existe une nouvelle version. -->
 <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}));</script>
 </head>
@@ -68,6 +68,30 @@
   </div>
 </div>
 
+<!-- La mise en page (bouton 🖨) : la carte sur une page A4, avec titre, légende, échelle, flèche du nord et sources, en image ou en PDF -->
+<div id="panneau-miseenpage">
+  <b>Mise en page et export</b>
+  <div id="mp-info"></div>
+  <label for="mp-titre">Titre de la carte</label>
+  <input id="mp-titre" maxlength="120">
+  <label for="mp-auteur">Réalisée par</label>
+  <input id="mp-auteur" maxlength="60" placeholder="Ton nom (facultatif)">
+  <label for="mp-etendue">Étendue</label>
+  <select id="mp-etendue"><option value="pays">Toute la Côte d'Ivoire</option><option value="vue">Ce que montre l'écran</option></select>
+  <div id="mp-astuce">Ferme ce panneau, règle la carte (zoom et déplacement), puis touche à nouveau 🖨.</div>
+  <label class="case"><input type="checkbox" id="mp-noms"> <span id="mp-noms-texte">Écrire les noms des régions</span></label>
+  <label class="case"><input type="checkbox" id="mp-elements"> <span id="mp-elements-texte">Ajouter mes points, lignes et zones</span></label>
+  <label class="case sous-case"><input type="checkbox" id="mp-noms-releves"> <span>Écrire leurs noms</span></label>
+  <div id="mp-apercu"></div>
+  <div class="row">
+    <button id="mp-fermer">Fermer</button>
+    <button id="mp-image">🖼 Image</button>
+    <button id="mp-pdf">📄 PDF</button>
+  </div>
+  <button id="mp-partager">📤 Partager l'image</button>
+  <small id="mp-note">La page est au format A4 à l'horizontale. Les fonds de carte (Plan, Relief, Satellite), les autres couches (pluie, altitude, géologie…) et les fichiers importés n'y sont pas repris.</small>
+</div>
+
 <div id="form">
   <b id="titre-form">Nouveau point</b>
   <div id="coords"></div>
@@ -89,18 +113,19 @@
 <!-- La bibliothèque de carte et son extension « carte de chaleur », puis les fichiers de l'application, dans cet ordre. -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
-<script src="js/carte.js?v=2.1"></script>
-<script src="js/mesures.js?v=2.1"></script>
-<script src="js/db.js?v=2.1"></script>
-<script src="js/app.js?v=2.1"></script>
-<script src="js/regions.js?v=2.1"></script>
-<script src="js/analyses.js?v=2.1"></script>
-<script src="js/themes.js?v=2.1"></script>
-<script src="js/climat.js?v=2.1"></script>
-<script src="js/relief.js?v=2.1"></script>
-<script src="js/geologie.js?v=2.1"></script>
-<script src="js/imports.js?v=2.1"></script>
-<script src="js/cartes.js?v=2.1"></script>
-<script src="js/dessin.js?v=2.1"></script>
+<script src="js/carte.js?v=2.2"></script>
+<script src="js/mesures.js?v=2.2"></script>
+<script src="js/db.js?v=2.2"></script>
+<script src="js/app.js?v=2.2"></script>
+<script src="js/regions.js?v=2.2"></script>
+<script src="js/analyses.js?v=2.2"></script>
+<script src="js/themes.js?v=2.2"></script>
+<script src="js/climat.js?v=2.2"></script>
+<script src="js/relief.js?v=2.2"></script>
+<script src="js/geologie.js?v=2.2"></script>
+<script src="js/imports.js?v=2.2"></script>
+<script src="js/cartes.js?v=2.2"></script>
+<script src="js/miseenpage.js?v=2.2"></script>
+<script src="js/dessin.js?v=2.2"></script>
 </body>
 </html>
