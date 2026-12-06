@@ -1,6 +1,6 @@
 # SIG CI
 
-Application SIG (système d'information géographique) pour la Côte d'Ivoire : carte, GPS, collecte de points, de lignes et de zones avec photo, mesure des longueurs et des surfaces, couches à afficher ou masquer, districts, régions et départements avec leur population, carte des points par région, carte de la densité de population, analyses (zone tampon, point le plus proche, carte de chaleur), cours d'eau et lacs, bassins versants, import de fichiers GeoJSON et CSV, et export GeoJSON. Elle s'installe sur le téléphone et fonctionne aussi sans connexion.
+Application SIG (système d'information géographique) pour la Côte d'Ivoire : carte, GPS, collecte de points, de lignes et de zones avec photo, mesure des longueurs et des surfaces, couches à afficher ou masquer, districts, régions et départements avec leur population, carte des points par région, carte de la densité de population, analyses (zone tampon, point le plus proche, carte de chaleur), cours d'eau et lacs, bassins versants, climat (carte de la pluie annuelle et diagramme ombrothermique), import de fichiers GeoJSON et CSV, et export GeoJSON. Elle s'installe sur le téléphone et fonctionne aussi sans connexion.
 
 **Application en ligne :** https://serikevin07-glitch.github.io/sig-ci/
 
@@ -17,6 +17,7 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 | `js/regions.js` | Les districts, les régions et les départements, leur population, le mode Info, la carte des points par région et la carte de la densité |
 | `js/analyses.js` | Les analyses : zone tampon, point le plus proche et carte de chaleur |
 | `js/themes.js` | Les couches thématiques : cours d'eau et lacs, bassins versants |
+| `js/climat.js` | Le climat : la carte de la pluie annuelle, le climat en mode Info et le diagramme ombrothermique |
 | `js/imports.js` | L'import de fichiers GeoJSON et CSV (bouton 📂) |
 | `js/dessin.js` | Le dessin des lignes et des zones, et ce que fait un toucher sur la carte |
 | `donnees/regions.geojson` | Les 31 régions et les 2 districts autonomes |
@@ -25,6 +26,8 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 | `donnees/eau.geojson` | Les principaux cours d'eau, lacs et lagunes |
 | `donnees/population.json` | La population des régions et des départements (recensements 2014 et 2021) |
 | `donnees/bassins.geojson` | Les bassins versants (Bandama, Sassandra, Comoé, Cavally, Niger, Volta, bassins côtiers) |
+| `donnees/climat.json` | La pluie et la température moyennes de chaque mois (1991-2020), par carrés d'environ 22 km |
+| `donnees/pluie.png` | La carte de la pluie annuelle (1991-2020), en classes |
 | `sw.js` | La copie pour fonctionner sans connexion (service worker) |
 | `manifest.json` | La carte d'identité de l'application installable |
 | `icon-192.png`, `icon-512.png` | Les icônes de l'application |
@@ -36,6 +39,7 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 - Limites des districts, régions et départements : CNTIG et OCHA, publiées sur [HDX](https://data.humdata.org/dataset/cod-ab-civ) (limites de 2018), licence CC BY-IGO. Les contours sont simplifiés à 250 m près. Les surfaces affichées sont calculées sur les contours d'origine. Quelques noms de départements ont été corrigés (accents, traits d'union), par exemple Odienné, Tengréla ou San-Pédro.
 - Population : recensements de l'INS (RGPH 2014 et 2021), d'après [citypopulation.de](https://www.citypopulation.de/de/ivorycoast/sub/admin). La population des départements est la somme de leurs sous-préfectures, d'après les limites de 2018 : la sous-préfecture de Gnanmangui est comptée avec Soubré.
 - Bassins versants : [HydroBASINS](https://www.hydrosheds.org/products/hydrobasins) (HydroSHEDS, B. Lehner et G. Grill, 2013), niveau 8, simplifiés à 500 m près. Chaque bassin regroupe les sous-bassins qui ont la même sortie vers la mer. La Mé, que HydroBASINS relie à la Comoé par la lagune Ébrié, est comptée à part.
+- Climat : [TerraClimate v1.1](https://www.climatologylab.org/terraclimate.html) (J. T. Abatzoglou, K. C. Hegewisch, C. Yin et D. A. Kalashnikov, 2026, *Scientific Data*, University of California Merced), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr). Données modifiées pour SIG CI : les moyennes de 1991 à 2020 sont calculées à partir des 30 années de données mensuelles (pluie, températures maximales et minimales), en gardant une valeur sur trois de la grille d'origine (une valeur tous les 11 km environ). La température d'un mois est la moyenne de sa maximale et de sa minimale. Le mode Info donne la moyenne d'un carré d'environ 22 km ; la carte de la pluie est légèrement lissée. Ce sont des estimations calculées sur une grille, pas les mesures d'une station météo.
 - Cours d'eau et lacs : © [contributeurs OpenStreetMap](https://www.openstreetmap.org/copyright). Le fichier `donnees/eau.geojson` est tiré d'OpenStreetMap : il reste sous licence ODbL. Les tracés sont simplifiés ; les longueurs et les surfaces affichées sont celles des tracés, pas des chiffres officiels.
 
 ## Importer ses fichiers
@@ -47,9 +51,13 @@ Le bouton 📂 ajoute un fichier comme nouvelle couche (en violet), gardée sur 
 
 En mode Info, toucher un élément importé montre ses informations et le bouton « Retirer ce fichier ».
 
+## Le climat
+
+En mode Info, la bulle donne la pluie par an et la température moyenne du lieu touché. Le bouton 📊 ouvre son **diagramme ombrothermique** : les barres sont les pluies de chaque mois (P, en mm), la courbe rouge les températures (T, en °C), avec 10 °C à la hauteur de 20 mm (P = 2T). Un mois est sec quand P ≤ 2T : sa barre est alors en orange, sous la courbe. Les valeurs de chaque mois sont dans le tableau sous le diagramme.
+
 ## Publier une modification
 
 1. Augmenter `VERSION_APP` dans `js/carte.js`.
-2. Dans `index.html`, mettre le même numéro après `?v=` (par exemple `js/app.js?v=1.8`).
-3. Changer `VERSION` dans `sw.js` (par exemple `sig-ci-v10`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
+2. Dans `index.html`, mettre le même numéro après `?v=` (par exemple `js/app.js?v=1.9`).
+3. Changer `VERSION` dans `sw.js` (par exemple `sig-ci-v11`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
 4. Dans GitHub Desktop : écrire un résumé, cliquer sur **Commit to main**, puis sur **Push origin**.

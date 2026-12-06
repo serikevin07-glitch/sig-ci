@@ -12,7 +12,7 @@ function montrerResultat(html) {
 }
 function effacerAnalyse() { // aussi appelée par dessin.js quand on change de mode
   coucheAnalyse.clearLayers();
-  document.body.classList.remove('analyse');
+  document.body.classList.remove('analyse', 'grand');
 }
 $('effacer-analyse').onclick = effacerAnalyse;
 const entourer = ll => L.circleMarker(ll, {radius: 16, color: ORANGE, weight: 3, fill: false, interactive: false}).addTo(coucheAnalyse);
