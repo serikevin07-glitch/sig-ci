@@ -98,6 +98,8 @@ function ouvrirInfo(latlng) { // appelée par dessin.js
     const p = r.properties, n = {point: 0, ligne: 0, zone: 0}, d = departementA(latlng.lat, latlng.lng);
     elements.forEach(el => { if (dansRegion(...centreDe(el), r)) n[typeDe(el)]++; });
     const popR = population && population.regions[p.nom], popD = d && population && population.departements[d.properties.nom];
+    const b = typeof bassinA === 'function' ? bassinA(latlng.lat, latlng.lng) : null; // dans themes.js
+    const sources = [popR ? "population : recensements de l'INS (RGPH 2014 et 2021)" : '', b ? 'bassins : HydroSHEDS' : ''].filter(Boolean).join(' · ');
     html = '<b>' + esc(p.nom) + '</b>' +
       (d ? '<br>Département : ' + esc(d.properties.nom) + ' (' + nombreFr(d.properties.surface_km2, 0) + ' km²' +
         (popD ? ', ' + nombreFr(popD[1], 0) + ' hab.' : '') + ')' : '') +
@@ -106,8 +108,9 @@ function ouvrirInfo(latlng) { // appelée par dessin.js
       '<br>Surface : ' + nombreFr(p.surface_km2, 0) + ' km²' +
       (popR ? '<br>Population : ' + nombreFr(popR[1], 0) + ' hab. en 2021 (' + nombreFr(popR[0], 0) + ' en 2014, ' + texteEvolution(popR) + ')' +
         '<br>Densité : ' + nombreFr(popR[1] / p.surface_km2, 0) + ' hab./km²' : '') +
+      (b ? '<br>Bassin versant : ' + texteBassin(b) : '') +
       '<br>Collecté dans la région : ' + pluriel(n.point, 'point') + ', ' + pluriel(n.ligne, 'ligne') + ', ' + pluriel(n.zone, 'zone') +
-      (popR ? '<br><small>Population : recensements de l\'INS (RGPH 2014 et 2021)</small>' : '');
+      (sources ? '<br><small>Sources : ' + sources + '</small>' : '');
     surbrillance.addData(r);
     if (d) surbrillance.addData(d);
   }
@@ -141,12 +144,18 @@ function styleComptage(region) {
   return {color: '#777', weight: 1, fillColor: couleurClasse(bornes.findIndex(b => n <= b)), fillOpacity: 0.65};
 }
 
+// Toucher une légende la replie (il ne reste que son titre) ou la déplie : utile sur un petit écran.
+function replier(div) {
+  div.title = 'Toucher pour replier ou déplier la légende';
+  div.addEventListener('click', () => div.classList.toggle('repliee'));
+}
 // La légende, affichée en haut à gauche quand la couche « Points par région » est cochée.
 const Legende = L.Control.extend({
   options: {position: 'topleft'},
   onAdd() {
     const div = L.DomUtil.create('div', 'legende');
     L.DomEvent.disableClickPropagation(div);
+    replier(div);
     return div;
   }
 });
@@ -183,6 +192,7 @@ const LegendeDensite = L.Control.extend({
   onAdd() {
     const div = L.DomUtil.create('div', 'legende');
     L.DomEvent.disableClickPropagation(div);
+    replier(div);
     const textes = ['moins de 25', '25 à 50', '50 à 100', '100 à 200', '200 à 500', 'plus de 500'];
     div.innerHTML = '<b>Habitants par km²</b>' +
       textes.map((t, i) => '<div><i style="background:' + COULEURS_DENSITE[i] + '"></i>' + t + '</div>').join('') +

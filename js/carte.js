@@ -2,9 +2,17 @@
 
 // Numéro de version, affiché en bas à droite de la carte.
 // À augmenter à chaque mise à jour : 1.1, 1.2...
-const VERSION_APP = '1.6';
+const VERSION_APP = '1.7';
 
 const map = L.map('map').setView([7.54, -5.55], 7);
+
+// Les bulles d'information ne se cachent pas sous les boutons : si besoin, la carte se décale.
+// Sur un téléphone étroit, elles sont un peu moins larges pour tenir entre les boutons de droite et le bord.
+L.Popup.mergeOptions({
+  maxWidth: Math.max(200, Math.min(300, window.innerWidth - 120)),
+  autoPanPaddingTopLeft: L.point(10, 90),
+  autoPanPaddingBottomRight: L.point(60, 100)
+});
 
 const fonds = {
   'Plan': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'}),

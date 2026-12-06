@@ -49,6 +49,12 @@ body.dessin .btn{display:none}
 .legende i{display:inline-block;width:16px;height:16px;margin-right:6px;vertical-align:-3px;border:1px solid #777;background:#fff}
 .legende small{display:block;color:#666;margin-top:4px;max-width:150px}
 @media (max-width:600px){body.bulle .legende{display:none}}
+/* Toucher une légende la replie ou la déplie */
+.legende{cursor:pointer}
+.legende b::after{content:' ▾';color:#888}
+.legende.repliee b::after{content:' ▸'}
+.legende.repliee > :not(b){display:none}
+@media (max-width:400px){.legende{font-size:12px;line-height:18px;padding:6px 8px}.legende i{width:14px;height:14px}}
 
 /* Le résultat d'une analyse (zone tampon, point le plus proche), en bas de l'écran */
 #panneau-analyse{display:none;position:absolute;z-index:1500;left:12px;right:12px;bottom:40px;max-height:40vh;overflow-y:auto;background:#fff;padding:12px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.3);font-size:15px}
@@ -62,6 +68,7 @@ body.analyse .btn{display:none}
 .analyses div{margin:5px 0;white-space:nowrap}
 .analyses input{width:64px}
 .analyses select{max-width:130px}
+@media (max-width:400px){.analyses select{max-width:100px}}
 
 /* La carte de chaleur laisse passer les touchers vers les éléments en dessous */
 .leaflet-heatmap-layer{pointer-events:none}
