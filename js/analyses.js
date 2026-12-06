@@ -105,6 +105,7 @@ function chercherProche(id, bouton) { // appelée par le bouton OK de la bulle
 }
 
 // ---------- Les commandes d'analyse, dans la bulle de chaque élément ----------
+// Pour une ligne, il y a aussi le bouton du profil topographique (dans relief.js).
 function htmlAnalyses(el) { // appelée par app.js
   const categories = [...new Set(elements.filter(e => typeDe(e) === 'point').map(e => e.cat))].sort((a, b) => a.localeCompare(b, 'fr'));
   return '<div class="analyses">' +
@@ -112,7 +113,9 @@ function htmlAnalyses(el) { // appelée par app.js
     '<button onclick="faireTampon(' + Number(el.id) + ', this)">OK</button></div>' +
     '<div>Le plus proche : <select><option value="">Tous les points</option>' +
     categories.map(c => '<option>' + esc(c) + '</option>').join('') + '</select> ' +
-    '<button onclick="chercherProche(' + Number(el.id) + ', this)">OK</button></div></div>';
+    '<button onclick="chercherProche(' + Number(el.id) + ', this)">OK</button></div>' +
+    (typeDe(el) === 'ligne' && typeof montrerProfil === 'function'
+      ? '<div><button onclick="montrerProfil(' + Number(el.id) + ')">⛰ Profil topographique</button></div>' : '') + '</div>';
 }
 
 // ---------- La carte de chaleur des points (dans le menu des couches) ----------

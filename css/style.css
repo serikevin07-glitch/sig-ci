@@ -104,3 +104,14 @@ body.grand #panneau-analyse{max-height:65vh}
 .tableau-climat .total td{font-weight:bold;border-top:2px solid #ccc}
 /* Sur un téléphone, les légendes s'effacent tant que le diagramme est ouvert, pour laisser voir le lieu entouré */
 @media (max-width:600px){body.grand .legende{display:none}}
+
+/* Le profil topographique d'une ligne (bouton ⛰ de sa bulle), dans le même panneau que le diagramme ombrothermique */
+.profil{display:block;width:100%;max-width:420px;height:auto;margin:6px auto 2px;font-size:11px}
+.profil text{fill:#555}
+.profil .grille{stroke:#e5e5e5}
+.profil .sol{fill:#d7b98e;fill-opacity:.75}
+.profil .trait{fill:none;stroke:#734a24;stroke-width:2;stroke-linejoin:round}
+.profil circle{fill:#ff6d00}
+.profil .lettre{font-weight:bold;fill:#ff6d00}
+.etiquette-profil{font-weight:bold;color:#e65100;padding:0 5px}
+.analyses button{margin-top:2px}

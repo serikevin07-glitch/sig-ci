@@ -1,6 +1,6 @@
 // SIG CI : les districts, les régions et les départements de Côte d'Ivoire, leur population, le mode Info,
 // la carte des points par région et la carte de la densité de population.
-// La bulle du mode Info donne aussi le bassin versant (themes.js) et le climat (climat.js) du lieu touché.
+// La bulle du mode Info donne aussi le bassin versant (themes.js), l'altitude (relief.js) et le climat (climat.js) du lieu touché.
 // A besoin de carte.js, mesures.js et app.js, chargés avant lui.
 // Limites : CNTIG et OCHA, publiées sur HDX (limites de 2018, licence CC BY-IGO).
 // Population : recensements de l'INS (RGPH 2014 et 2021), d'après citypopulation.de.
@@ -101,8 +101,9 @@ function ouvrirInfo(latlng) { // appelée par dessin.js
     const popR = population && population.regions[p.nom], popD = d && population && population.departements[d.properties.nom];
     const b = typeof bassinA === 'function' ? bassinA(latlng.lat, latlng.lng) : null; // dans themes.js
     const c = typeof climatA === 'function' ? climatA(latlng.lat, latlng.lng) : null; // dans climat.js
+    const alt = typeof altitudeA === 'function' ? altitudeA(latlng.lat, latlng.lng) : null; // dans relief.js
     const sources = [popR ? "population : recensements de l'INS (RGPH 2014 et 2021)" : '', b ? 'bassins : HydroSHEDS' : '',
-      c ? 'climat : TerraClimate v1.1' : ''].filter(Boolean).join(' · ');
+      alt !== null ? 'altitude : SRTM' : '', c ? 'climat : TerraClimate v1.1' : ''].filter(Boolean).join(' · ');
     html = '<b>' + esc(p.nom) + '</b>' +
       (d ? '<br>Département : ' + esc(d.properties.nom) + ' (' + nombreFr(d.properties.surface_km2, 0) + ' km²' +
         (popD ? ', ' + nombreFr(popD[1], 0) + ' hab.' : '') + ')' : '') +
@@ -112,6 +113,7 @@ function ouvrirInfo(latlng) { // appelée par dessin.js
       (popR ? '<br>Population : ' + nombreFr(popR[1], 0) + ' hab. en 2021 (' + nombreFr(popR[0], 0) + ' en 2014, ' + texteEvolution(popR) + ')' +
         '<br>Densité : ' + nombreFr(popR[1] / p.surface_km2, 0) + ' hab./km²' : '') +
       (b ? '<br>Bassin versant : ' + texteBassin(b) : '') +
+      (alt !== null ? '<br>Altitude : ' + texteAltitude(alt) + ' <small>(moyenne sur 1 km²)</small>' : '') +
       (c ? '<br>Climat (1991-2020) : ' + texteClimat(c) : '') +
       '<br>Collecté dans la région : ' + pluriel(n.point, 'point') + ', ' + pluriel(n.ligne, 'ligne') + ', ' + pluriel(n.zone, 'zone') +
       (sources ? '<br><small>Sources : ' + sources + '</small>' : '') +
