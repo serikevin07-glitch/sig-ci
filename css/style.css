@@ -48,6 +48,7 @@ body.dessin .btn{display:none}
 .legende{background:#fff;padding:8px 10px;border-radius:8px;box-shadow:0 1px 5px rgba(0,0,0,.4);font-size:13px;line-height:20px}
 .legende i{display:inline-block;width:16px;height:16px;margin-right:6px;vertical-align:-3px;border:1px solid #777;background:#fff}
 .legende small{display:block;color:#666;margin-top:4px;max-width:150px}
+@media (max-width:600px){body.bulle .legende{display:none}}
 
 /* Le résultat d'une analyse (zone tampon, point le plus proche), en bas de l'écran */
 #panneau-analyse{display:none;position:absolute;z-index:1500;left:12px;right:12px;bottom:40px;max-height:40vh;overflow-y:auto;background:#fff;padding:12px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.3);font-size:15px}

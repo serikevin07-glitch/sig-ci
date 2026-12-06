@@ -1,6 +1,8 @@
-// SIG CI : les districts, les régions et les départements de Côte d'Ivoire, le mode Info et la carte des points par région.
+// SIG CI : les districts, les régions et les départements de Côte d'Ivoire, leur population, le mode Info,
+// la carte des points par région et la carte de la densité de population.
 // A besoin de carte.js, mesures.js et app.js, chargés avant lui.
 // Limites : CNTIG et OCHA, publiées sur HDX (limites de 2018, licence CC BY-IGO).
+// Population : recensements de l'INS (RGPH 2014 et 2021), d'après citypopulation.de.
 // Les contours sont simplifiés (à 250 m près) pour rester légers sur le téléphone.
 
 const SOURCE_LIMITES = 'Limites © <a href="https://data.humdata.org/dataset/cod-ab-civ">CNTIG / OCHA</a>';
@@ -14,6 +16,8 @@ const coucheRegions = L.geoJSON(null, {...optionsLimites, style: {color: '#555',
 const coucheDistricts = L.geoJSON(null, {...optionsLimites, style: {color: '#222', weight: 3, fill: false}});
 const coucheDepartements = L.geoJSON(null, {...optionsLimites, style: {color: '#666', weight: 1, dashArray: '4 4', fill: false}});
 const coucheComptage = L.geoJSON(null, {...optionsLimites, style: styleComptage});
+const SOURCE_POPULATION = 'Population : INS (RGPH 2021)';
+const coucheDensite = L.geoJSON(null, {...optionsLimites, attribution: SOURCE_POPULATION, style: styleDensite});
 // La région touchée en mode Info (en bleu), et son département (en pointillés).
 const surbrillance = L.geoJSON(null, {...optionsLimites, style: f => f.properties.region
   ? {color: '#1a73e8', weight: 2, dashArray: '6 4', fill: false}
@@ -22,9 +26,11 @@ controleCouches.addOverlay(coucheDistricts, 'Districts');
 controleCouches.addOverlay(coucheRegions, 'Régions');
 controleCouches.addOverlay(coucheDepartements, 'Départements');
 controleCouches.addOverlay(coucheComptage, 'Points par région');
+controleCouches.addOverlay(coucheDensite, 'Densité de population');
 
 let regions = [];      // les 33 régions (31 régions et 2 districts autonomes), au format GeoJSON
 let departements = []; // les 108 départements
+let population = null; // {pays, regions, departements} : [population 2014, population 2021]
 
 // ---------- Dans quelle région et quel département se trouve un lieu ? ----------
 const polygonesDe = g => g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
@@ -91,12 +97,17 @@ function ouvrirInfo(latlng) { // appelée par dessin.js
   else {
     const p = r.properties, n = {point: 0, ligne: 0, zone: 0}, d = departementA(latlng.lat, latlng.lng);
     elements.forEach(el => { if (dansRegion(...centreDe(el), r)) n[typeDe(el)]++; });
+    const popR = population && population.regions[p.nom], popD = d && population && population.departements[d.properties.nom];
     html = '<b>' + esc(p.nom) + '</b>' +
-      (d ? '<br>Département : ' + esc(d.properties.nom) + ' (' + nombreFr(d.properties.surface_km2, 0) + ' km²)' : '') +
+      (d ? '<br>Département : ' + esc(d.properties.nom) + ' (' + nombreFr(d.properties.surface_km2, 0) + ' km²' +
+        (popD ? ', ' + nombreFr(popD[1], 0) + ' hab.' : '') + ')' : '') +
       (estAutonome(p) ? '' : '<br>District : ' + esc(p.district)) +
       '<br>Chef-lieu : ' + esc(p.chef_lieu) +
       '<br>Surface : ' + nombreFr(p.surface_km2, 0) + ' km²' +
-      '<br>Collecté dans la région : ' + pluriel(n.point, 'point') + ', ' + pluriel(n.ligne, 'ligne') + ', ' + pluriel(n.zone, 'zone');
+      (popR ? '<br>Population : ' + nombreFr(popR[1], 0) + ' hab. en 2021 (' + nombreFr(popR[0], 0) + ' en 2014, ' + texteEvolution(popR) + ')' +
+        '<br>Densité : ' + nombreFr(popR[1] / p.surface_km2, 0) + ' hab./km²' : '') +
+      '<br>Collecté dans la région : ' + pluriel(n.point, 'point') + ', ' + pluriel(n.ligne, 'ligne') + ', ' + pluriel(n.zone, 'zone') +
+      (popR ? '<br><small>Population : recensements de l\'INS (RGPH 2014 et 2021)</small>' : '');
     surbrillance.addData(r);
     if (d) surbrillance.addData(d);
   }
@@ -155,11 +166,45 @@ map.on('overlayadd', e => { if (e.layer === coucheComptage) { legende.addTo(map)
 map.on('overlayremove', e => { if (e.layer === coucheComptage) legende.remove(); });
 map.on('elementschange', majComptage); // envoyé par app.js à chaque mise à jour des éléments
 
+// ---------- La carte de la densité de population (habitants par km², par département) ----------
+// Couleurs du plus clair au plus foncé (palette « YlOrRd » de ColorBrewer), et les limites des classes.
+const COULEURS_DENSITE = ['#ffffb2', '#fed976', '#feb24c', '#fd8d3c', '#f03b20', '#bd0026'];
+const BORNES_DENSITE = [25, 50, 100, 200, 500];
+// « +43 % » : l'évolution de la population entre les recensements de 2014 et de 2021.
+const texteEvolution = pop => (pop[1] >= pop[0] ? '+' : '−') + nombreFr(Math.abs(pop[1] / pop[0] - 1) * 100, 0) + ' %';
+function styleDensite(dep) {
+  const pop = population && population.departements[dep.properties.nom];
+  if (!pop) return {color: '#777', weight: 1, fillOpacity: 0};
+  const classe = BORNES_DENSITE.filter(b => pop[1] / dep.properties.surface_km2 >= b).length;
+  return {color: '#fff', weight: 1, fillColor: COULEURS_DENSITE[classe], fillOpacity: 0.75};
+}
+const LegendeDensite = L.Control.extend({
+  options: {position: 'topleft'},
+  onAdd() {
+    const div = L.DomUtil.create('div', 'legende');
+    L.DomEvent.disableClickPropagation(div);
+    const textes = ['moins de 25', '25 à 50', '50 à 100', '100 à 200', '200 à 500', 'plus de 500'];
+    div.innerHTML = '<b>Habitants par km²</b>' +
+      textes.map((t, i) => '<div><i style="background:' + COULEURS_DENSITE[i] + '"></i>' + t + '</div>').join('') +
+      "<small>Par département, recensement de 2021 (INS). Côte d'Ivoire : " +
+      (population ? nombreFr(population.pays[1], 0) : '…') + ' habitants.</small>';
+    return div;
+  }
+});
+const legendeDensite = new LegendeDensite();
+map.on('overlayadd', e => { if (e.layer === coucheDensite) legendeDensite.addTo(map); });
+map.on('overlayremove', e => { if (e.layer === coucheDensite) legendeDensite.remove(); });
+// Sur un petit écran, les légendes s'effacent pendant qu'une bulle est ouverte, pour ne pas la cacher (voir style.css).
+map.on('popupopen', () => document.body.classList.add('bulle'));
+map.on('popupclose', () => document.body.classList.remove('bulle'));
+
 // ---------- Chargement des limites ----------
 async function chargerLimites() {
   try {
-    const [reg, dis, dep] = await Promise.all(['regions', 'districts', 'departements'].map(nom =>
-      fetch('donnees/' + nom + '.geojson').then(rep => { if (!rep.ok) throw new Error('erreur ' + rep.status); return rep.json(); })));
+    const lire = fichier => fetch('donnees/' + fichier).then(rep => { if (!rep.ok) throw new Error('erreur ' + rep.status); return rep.json(); });
+    const [reg, dis, dep] = await Promise.all(['regions', 'districts', 'departements'].map(nom => lire(nom + '.geojson')));
+    // Sans les chiffres de population, le reste marche quand même.
+    population = await lire('population.json').catch(e => { console.warn('Population indisponible :', e); return null; });
     reg.features.concat(dep.features).forEach(f => { f.cadre = cadreDe(f.geometry); });
     regions = reg.features;
     departements = dep.features;
@@ -167,6 +212,7 @@ async function chargerLimites() {
     coucheDistricts.addData(dis);
     coucheDepartements.addData(dep);
     coucheComptage.addData(reg);
+    coucheDensite.addData(dep);
     majComptage();
   } catch (e) {
     console.warn('Limites des régions indisponibles :', e);
