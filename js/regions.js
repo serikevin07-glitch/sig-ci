@@ -102,8 +102,9 @@ function ouvrirInfo(latlng) { // appelée par dessin.js
     const b = typeof bassinA === 'function' ? bassinA(latlng.lat, latlng.lng) : null; // dans themes.js
     const c = typeof climatA === 'function' ? climatA(latlng.lat, latlng.lng) : null; // dans climat.js
     const alt = typeof altitudeA === 'function' ? altitudeA(latlng.lat, latlng.lng) : null; // dans relief.js
+    const geo = typeof geologieA === 'function' ? geologieA(latlng.lat, latlng.lng) : null; // dans geologie.js
     const sources = [popR ? "population : recensements de l'INS (RGPH 2014 et 2021)" : '', b ? 'bassins : HydroSHEDS' : '',
-      alt !== null ? 'altitude : SRTM' : '', c ? 'climat : TerraClimate v1.1' : ''].filter(Boolean).join(' · ');
+      alt !== null ? 'altitude : SRTM' : '', geo ? 'géologie : BGS' : '', c ? 'climat : TerraClimate v1.1' : ''].filter(Boolean).join(' · ');
     html = '<b>' + esc(p.nom) + '</b>' +
       (d ? '<br>Département : ' + esc(d.properties.nom) + ' (' + nombreFr(d.properties.surface_km2, 0) + ' km²' +
         (popD ? ', ' + nombreFr(popD[1], 0) + ' hab.' : '') + ')' : '') +
@@ -114,6 +115,7 @@ function ouvrirInfo(latlng) { // appelée par dessin.js
         '<br>Densité : ' + nombreFr(popR[1] / p.surface_km2, 0) + ' hab./km²' : '') +
       (b ? '<br>Bassin versant : ' + texteBassin(b) : '') +
       (alt !== null ? '<br>Altitude : ' + texteAltitude(alt) + ' <small>(moyenne sur 1 km²)</small>' : '') +
+      (geo ? '<br>Géologie : ' + geo.nom + ' <small>(' + geo.aide + ')</small>' : '') +
       (c ? '<br>Climat (1991-2020) : ' + texteClimat(c) : '') +
       '<br>Collecté dans la région : ' + pluriel(n.point, 'point') + ', ' + pluriel(n.ligne, 'ligne') + ', ' + pluriel(n.zone, 'zone') +
       (sources ? '<br><small>Sources : ' + sources + '</small>' : '') +

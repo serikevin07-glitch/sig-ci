@@ -8,8 +8,8 @@
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#1a73e8">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<!-- ?v=1.9 : à changer à chaque version (comme VERSION_APP) pour que le téléphone prenne les nouveaux fichiers. -->
-<link rel="stylesheet" href="css/style.css?v=1.9">
+<!-- ?v=2.0 : à changer à chaque version (comme VERSION_APP) pour que le téléphone prenne les nouveaux fichiers. -->
+<link rel="stylesheet" href="css/style.css?v=2.0">
 <!-- Le service worker (sw.js) : à chaque ouverture, on vérifie s'il existe une nouvelle version. -->
 <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}));</script>
 </head>
@@ -64,16 +64,17 @@
 <!-- La bibliothèque de carte et son extension « carte de chaleur », puis les fichiers de l'application, dans cet ordre. -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
-<script src="js/carte.js?v=1.9"></script>
-<script src="js/mesures.js?v=1.9"></script>
-<script src="js/db.js?v=1.9"></script>
-<script src="js/app.js?v=1.9"></script>
-<script src="js/regions.js?v=1.9"></script>
-<script src="js/analyses.js?v=1.9"></script>
-<script src="js/themes.js?v=1.9"></script>
-<script src="js/climat.js?v=1.9"></script>
-<script src="js/relief.js?v=1.9"></script>
-<script src="js/imports.js?v=1.9"></script>
-<script src="js/dessin.js?v=1.9"></script>
+<script src="js/carte.js?v=2.0"></script>
+<script src="js/mesures.js?v=2.0"></script>
+<script src="js/db.js?v=2.0"></script>
+<script src="js/app.js?v=2.0"></script>
+<script src="js/regions.js?v=2.0"></script>
+<script src="js/analyses.js?v=2.0"></script>
+<script src="js/themes.js?v=2.0"></script>
+<script src="js/climat.js?v=2.0"></script>
+<script src="js/relief.js?v=2.0"></script>
+<script src="js/geologie.js?v=2.0"></script>
+<script src="js/imports.js?v=2.0"></script>
+<script src="js/dessin.js?v=2.0"></script>
 </body>
 </html>
