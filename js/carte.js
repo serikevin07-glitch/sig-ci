@@ -2,7 +2,7 @@
 
 // Numéro de version, affiché en bas à droite de la carte.
 // À augmenter à chaque mise à jour : 1.1, 1.2...
-const VERSION_APP = '2.0';
+const VERSION_APP = '2.1';
 
 const map = L.map('map').setView([7.54, -5.55], 7);
 

@@ -1,6 +1,6 @@
 # SIG CI
 
-Application SIG (système d'information géographique) pour la Côte d'Ivoire : carte, GPS, collecte de points, de lignes et de zones avec photo, mesure des longueurs et des surfaces, couches à afficher ou masquer, districts, régions et départements avec leur population, carte des points par région, carte de la densité de population, analyses (zone tampon, point le plus proche, carte de chaleur), cours d'eau et lacs, bassins versants, climat (carte de la pluie annuelle et diagramme ombrothermique), relief (carte des altitudes et profil topographique), géologie (grands ensembles), import de fichiers GeoJSON et CSV, et export GeoJSON. Elle s'installe sur le téléphone et fonctionne aussi sans connexion.
+Application SIG (système d'information géographique) pour la Côte d'Ivoire : carte, GPS, collecte de points, de lignes et de zones avec photo, mesure des longueurs et des surfaces, couches à afficher ou masquer, districts, régions et départements avec leur population, carte des points par région, carte de la densité de population, analyses (zone tampon, point le plus proche, carte de chaleur), cours d'eau et lacs, bassins versants, climat (carte de la pluie annuelle et diagramme ombrothermique), relief (carte des altitudes et profil topographique), géologie (grands ensembles), cartes thématiques (couleurs ou cercles proportionnels, avec légende automatique), import de fichiers GeoJSON et CSV, et export GeoJSON. Elle s'installe sur le téléphone et fonctionne aussi sans connexion.
 
 **Application en ligne :** https://serikevin07-glitch.github.io/sig-ci/
 
@@ -18,6 +18,7 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 | `js/analyses.js` | Les analyses : zone tampon, point le plus proche et carte de chaleur |
 | `js/themes.js` | Les couches thématiques : cours d'eau et lacs, bassins versants |
 | `js/climat.js` | Le climat : la carte de la pluie annuelle, le climat en mode Info et le diagramme ombrothermique |
+| `js/cartes.js` | Les cartes thématiques : couleurs (carte choroplèthe) ou cercles proportionnels, discrétisation et légende automatique |
 | `js/geologie.js` | La géologie : les grands ensembles géologiques et la ligne « Géologie » du mode Info |
 | `js/relief.js` | Le relief : la carte des altitudes, l'altitude en mode Info et le profil topographique des lignes |
 | `js/imports.js` | L'import de fichiers GeoJSON et CSV (bouton 📂) |
@@ -66,9 +67,18 @@ En mode Info, la bulle donne la pluie par an et la température moyenne du lieu 
 
 En mode Info, la bulle donne l'altitude du lieu touché. Dans la bulle d'une ligne, le bouton ⛰ **Profil topographique** dessine la coupe du terrain le long de la ligne, de A (le premier point dessiné) à B, avec le point le plus haut, le point le plus bas, le dénivelé et l'exagération verticale (combien de fois les hauteurs sont agrandies par rapport aux longueurs).
 
+## Les cartes thématiques
+
+Le bouton 🗺 ouvre le panneau des cartes thématiques. On choisit le découpage (régions ou départements), la donnée, puis la représentation :
+
+- **couleurs** (carte choroplèthe), pour les taux et les densités : on choisit le nombre de classes et la discrétisation (effectifs égaux, amplitudes égales ou seuils naturels de Jenks) ;
+- **cercles proportionnels**, pour les quantités (population, surface, nombre de points) : la surface de chaque cercle est proportionnelle à la valeur.
+
+La légende se fait toute seule. Pour une évolution, les baisses sont en bleu. Les couleurs viennent de ColorBrewer (Cynthia Brewer, Penn State).
+
 ## Publier une modification
 
 1. Augmenter `VERSION_APP` dans `js/carte.js`.
-2. Dans `index.html`, mettre le même numéro après `?v=` (par exemple `js/app.js?v=2.1`).
-3. Changer `VERSION` dans `sw.js` (par exemple `sig-ci-v13`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
+2. Dans `index.html`, mettre le même numéro après `?v=` (par exemple `js/app.js?v=2.2`).
+3. Changer `VERSION` dans `sw.js` (par exemple `sig-ci-v14`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
 4. Dans GitHub Desktop : écrire un résumé, cliquer sur **Commit to main**, puis sur **Push origin**.

@@ -115,3 +115,17 @@ body.grand #panneau-analyse{max-height:65vh}
 .profil .lettre{font-weight:bold;fill:#ff6d00}
 .etiquette-profil{font-weight:bold;color:#e65100;padding:0 5px}
 .analyses button{margin-top:2px}
+
+/* La carte thématique (bouton 🗺) : le panneau des réglages, comme le formulaire de collecte, et sa légende */
+#panneau-thematique{display:none;position:absolute;z-index:2000;left:12px;right:12px;bottom:12px;max-height:85vh;overflow-y:auto;background:#fff;padding:16px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+body.thematique #panneau-thematique{display:block}
+#panneau-thematique label{display:block;font-size:14px;color:#444;margin-top:4px}
+#panneau-thematique select{width:100%;box-sizing:border-box;margin:4px 0 8px;padding:10px;font-size:16px;border:1px solid #ccc;border-radius:8px;background:#fff}
+#th-conseil{font-size:13px;color:#5d4037;background:#fff8e1;border-radius:8px;padding:8px 10px;margin:2px 0 8px}
+#th-conseil:empty{display:none}
+#th-effacer,#th-fermer{background:#eee}
+#th-afficher{background:#1a73e8;color:#fff}
+.legende-thematique{max-width:230px}
+.legende-thematique .effectif{color:#888}
+.cercles-legende{display:block;margin:4px 0;font-size:11px}
+.cercles-legende text{fill:#333}

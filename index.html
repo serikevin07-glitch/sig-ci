@@ -8,8 +8,8 @@
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#1a73e8">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<!-- ?v=2.0 : à changer à chaque version (comme VERSION_APP) pour que le téléphone prenne les nouveaux fichiers. -->
-<link rel="stylesheet" href="css/style.css?v=2.0">
+<!-- ?v=2.1 : à changer à chaque version (comme VERSION_APP) pour que le téléphone prenne les nouveaux fichiers. -->
+<link rel="stylesheet" href="css/style.css?v=2.1">
 <!-- Le service worker (sw.js) : à chaque ouverture, on vérifie s'il existe une nouvelle version. -->
 <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}));</script>
 </head>
@@ -43,6 +43,31 @@
   <div class="row"><button id="effacer-analyse">✕ Effacer l'analyse</button></div>
 </div>
 
+<!-- La carte thématique (bouton 🗺) : colorer les régions ou les départements selon une valeur, ou y mettre des cercles -->
+<div id="panneau-thematique">
+  <b>Carte thématique</b>
+  <label for="th-niveau">Découpage</label>
+  <select id="th-niveau"><option value="regions">Les 33 régions</option><option value="departements">Les 108 départements</option></select>
+  <label for="th-donnee">Donnée</label>
+  <select id="th-donnee"></select>
+  <label for="th-mode">Représentation</label>
+  <select id="th-mode"><option value="couleurs">Couleurs (carte choroplèthe)</option><option value="cercles">Cercles proportionnels</option></select>
+  <div id="th-conseil"></div>
+  <div id="th-options-couleurs">
+    <label for="th-classes">Nombre de classes</label>
+    <select id="th-classes"></select>
+    <label for="th-methode">Discrétisation (découpage en classes)</label>
+    <select id="th-methode"></select>
+  </div>
+  <label for="th-palette">Couleurs</label>
+  <select id="th-palette"></select>
+  <div class="row">
+    <button id="th-effacer">Effacer</button>
+    <button id="th-fermer">Fermer</button>
+    <button id="th-afficher">Afficher</button>
+  </div>
+</div>
+
 <div id="form">
   <b id="titre-form">Nouveau point</b>
   <div id="coords"></div>
@@ -64,17 +89,18 @@
 <!-- La bibliothèque de carte et son extension « carte de chaleur », puis les fichiers de l'application, dans cet ordre. -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
-<script src="js/carte.js?v=2.0"></script>
-<script src="js/mesures.js?v=2.0"></script>
-<script src="js/db.js?v=2.0"></script>
-<script src="js/app.js?v=2.0"></script>
-<script src="js/regions.js?v=2.0"></script>
-<script src="js/analyses.js?v=2.0"></script>
-<script src="js/themes.js?v=2.0"></script>
-<script src="js/climat.js?v=2.0"></script>
-<script src="js/relief.js?v=2.0"></script>
-<script src="js/geologie.js?v=2.0"></script>
-<script src="js/imports.js?v=2.0"></script>
-<script src="js/dessin.js?v=2.0"></script>
+<script src="js/carte.js?v=2.1"></script>
+<script src="js/mesures.js?v=2.1"></script>
+<script src="js/db.js?v=2.1"></script>
+<script src="js/app.js?v=2.1"></script>
+<script src="js/regions.js?v=2.1"></script>
+<script src="js/analyses.js?v=2.1"></script>
+<script src="js/themes.js?v=2.1"></script>
+<script src="js/climat.js?v=2.1"></script>
+<script src="js/relief.js?v=2.1"></script>
+<script src="js/geologie.js?v=2.1"></script>
+<script src="js/imports.js?v=2.1"></script>
+<script src="js/cartes.js?v=2.1"></script>
+<script src="js/dessin.js?v=2.1"></script>
 </body>
 </html>
