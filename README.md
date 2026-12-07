@@ -1,6 +1,6 @@
 # SIG CI
 
-Application SIG (système d'information géographique) pour la Côte d'Ivoire : carte, GPS, collecte de points, de lignes et de zones avec photo, mesure des longueurs et des surfaces, couches à afficher ou masquer, districts, régions et départements avec leur population, carte des points par région, carte de la densité de population, analyses (zone tampon, point le plus proche, carte de chaleur), cours d'eau et lacs, bassins versants, climat (carte de la pluie annuelle et diagramme ombrothermique), relief (carte des altitudes et profil topographique), géologie (grands ensembles), cartes thématiques (couleurs ou cercles proportionnels, avec légende automatique), mise en page de la carte (titre, légende, échelle, flèche du nord, sources) et export en image PNG ou en PDF, table attributaire (tous les éléments collectés dans un tableau, à trier et à filtrer), recherche de lieu par son nom (villes, villages, cours d'eau, montagnes, forêts classées, régions et départements), import de fichiers GeoJSON et CSV, et export GeoJSON. Elle s'installe sur le téléphone et fonctionne aussi sans connexion.
+Application SIG (système d'information géographique) pour la Côte d'Ivoire : carte, GPS, collecte de points, de lignes et de zones avec photo, mesure des longueurs et des surfaces, couches à afficher ou masquer, districts, régions et départements avec leur population, carte des points par région, carte de la densité de population, analyses (zone tampon, point le plus proche, carte de chaleur), cours d'eau et lacs, bassins versants, climat (carte de la pluie annuelle et diagramme ombrothermique), relief (carte des altitudes et profil topographique), géologie (grands ensembles), cartes thématiques (couleurs ou cercles proportionnels, avec légende automatique), mise en page de la carte (titre, légende, échelle, flèche du nord, sources) et export en image PNG ou en PDF, table attributaire (tous les éléments collectés dans un tableau, à trier et à filtrer), recherche de lieu par son nom (villes, villages, cours d'eau, montagnes, forêts classées, régions et départements), projets séparés (un par enquête), import de fichiers GeoJSON et CSV, et export GeoJSON du projet ouvert. Elle s'installe sur le téléphone et fonctionne aussi sans connexion.
 
 **Application en ligne :** https://serikevin07-glitch.github.io/sig-ci/
 
@@ -22,6 +22,7 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 | `js/miseenpage.js` | La mise en page de la carte sur une page A4 et son export en image (PNG) ou en PDF (bouton 🖨) |
 | `js/table.js` | La table attributaire : tous les éléments collectés dans un tableau, à trier et à filtrer (bouton 📋) |
 | `js/recherche.js` | La recherche d'un lieu par son nom : ville, village, cours d'eau, région… (bouton 🔍) |
+| `js/projets.js` | Les projets : un par enquête, à ouvrir, créer, renommer ou supprimer (bouton 🗂 en haut) |
 | `js/geologie.js` | La géologie : les grands ensembles géologiques et la ligne « Géologie » du mode Info |
 | `js/relief.js` | Le relief : la carte des altitudes, l'altitude en mode Info et le profil topographique des lignes |
 | `js/imports.js` | L'import de fichiers GeoJSON et CSV (bouton 📂) |
@@ -91,6 +92,17 @@ Le bouton 🖨 met la carte sur une page A4 à l'horizontale, avec tout ce qu'un
 
 La page reprend la carte thématique (bouton 🗺) et les limites. Les fonds de carte (Plan, Relief, Satellite), les autres couches et les fichiers importés n'y sont pas repris.
 
+## Les projets
+
+Chaque point, ligne ou zone appartient à un projet, par exemple « Marché de Bouaké » ou « TP hydrologie ». Le nom du projet ouvert est écrit en haut de la carte, sous les boutons Point, Ligne, Zone et Info ; le toucher ouvre « Mes projets ».
+
+- Toucher un projet l'ouvre : la carte ne montre plus que ses éléments et se cadre sur eux. La table attributaire, les analyses, les cartes thématiques, la mise en page et l'export ne prennent aussi que le projet ouvert.
+- Ce qu'on ajoute (point, ligne, zone) va dans le projet ouvert. Pour ranger un élément dans un autre projet, on le touche sur la carte : sa bulle a une liste « Projet ».
+- « ➕ Créer » ajoute un projet vide et l'ouvre. « ✏️ Renommer » change le nom du projet ouvert. « 🗑 Supprimer » efface le projet ouvert avec ses éléments, après confirmation ; le dernier projet ne peut pas être supprimé.
+- « ⬇ Exporter » enregistre le projet ouvert, dans un fichier qui porte son nom (par exemple `sig-ci-marche-de-bouake.geojson`).
+- Les fichiers importés (📂) sont communs à tous les projets.
+- À la mise à jour vers la version 2.6, tout ce qui était déjà collecté est rangé dans un premier projet, « Mon projet ».
+
 ## La recherche de lieu
 
 Le bouton 🔍, sous les boutons + et −, cherche un lieu par son nom, avec ou sans accents : une ville, un village, un quartier, un cours d'eau, un lac, une montagne, une forêt classée, un parc national, ou une région, un département, un district.
@@ -116,6 +128,6 @@ Le bouton 📋 montre tous les points, lignes et zones collectés dans un tablea
 ## Publier une modification
 
 1. Augmenter `VERSION_APP` dans `js/carte.js`.
-2. Dans `index.html`, mettre le même numéro après `?v=` (par exemple `js/app.js?v=2.6`).
-3. Changer `VERSION` dans `sw.js` (par exemple `sig-ci-v18`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
+2. Dans `index.html`, mettre le même numéro après `?v=` (par exemple `js/app.js?v=2.7`).
+3. Changer `VERSION` dans `sw.js` (par exemple `sig-ci-v19`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
 4. Dans GitHub Desktop : écrire un résumé, cliquer sur **Commit to main**, puis sur **Push origin**.

@@ -1,17 +1,19 @@
 // SIG CI : la base de données du téléphone (IndexedDB).
 // « points » garde tout ce qui est collecté (points, lignes, zones et leurs photos) ;
-// « imports » garde les fichiers importés (GeoJSON ou CSV).
+// « imports » garde les fichiers importés (GeoJSON ou CSV) ;
+// « projets » garde la liste des projets (un par enquête), depuis la version 2.6.
 
 const DB = (() => {
   let ouverture = null;
 
   function ouvrir() {
     if (!ouverture) ouverture = new Promise((ok, ko) => {
-      const req = indexedDB.open('sig-ci', 2); // version 2 : ajout de « imports »
+      const req = indexedDB.open('sig-ci', 3); // version 2 : ajout de « imports » ; version 3 : ajout de « projets »
       req.onupgradeneeded = () => {
         const db = req.result;
         if (!db.objectStoreNames.contains('points')) db.createObjectStore('points', {keyPath: 'id', autoIncrement: true});
         if (!db.objectStoreNames.contains('imports')) db.createObjectStore('imports', {keyPath: 'id', autoIncrement: true});
+        if (!db.objectStoreNames.contains('projets')) db.createObjectStore('projets', {keyPath: 'id', autoIncrement: true});
       };
       req.onsuccess = () => {
         // Si une version plus récente de l'application a besoin de la base, on la lui laisse.
@@ -42,6 +44,19 @@ const DB = (() => {
     importer: liste => operation('points', 'readwrite', s => { liste.forEach(p => s.add(p)); return null; }),
     imports: () => operation('imports', 'readonly', s => s.getAll()),
     ajouterImport: f => operation('imports', 'readwrite', s => s.add(f)),
-    supprimerImport: id => operation('imports', 'readwrite', s => s.delete(id))
+    supprimerImport: id => operation('imports', 'readwrite', s => s.delete(id)),
+    modifier: p => operation('points', 'readwrite', s => s.put(p)), // un élément changé de projet
+    projets: () => operation('projets', 'readonly', s => s.getAll()),
+    ajouterProjet: p => operation('projets', 'readwrite', s => s.add(p)),
+    modifierProjet: p => operation('projets', 'readwrite', s => s.put(p)),
+    // Un projet et ses éléments partent ensemble : si une suppression échoue, rien n'est supprimé.
+    supprimerProjet: (id, idsElements) => ouvrir().then(db => new Promise((ok, ko) => {
+      const t = db.transaction(['projets', 'points'], 'readwrite');
+      t.objectStore('projets').delete(id);
+      idsElements.forEach(i => t.objectStore('points').delete(i));
+      t.oncomplete = () => ok();
+      t.onerror = () => ko(t.error);
+      t.onabort = () => ko(t.error);
+    }))
   };
 })();

@@ -44,8 +44,14 @@ const EXEMPLES = {point: 'Ex : Marché central', ligne: 'Ex : Route de Bouaké',
 
 // La base s'appelle « points » depuis la première version, mais elle garde aussi les lignes et les zones.
 // Un élément sans type est un point d'une ancienne version.
-let elements = [], enCours = null, cercle = null, photoEnCours = '';
+// tousLesElements : tout ce qui est collecté ; elements : seulement le projet ouvert (ce que montrent la carte,
+// la table, les analyses, les cartes thématiques, la mise en page et l'export). Les projets sont gérés par projets.js.
+let tousLesElements = [], elements = [], enCours = null, cercle = null, photoEnCours = '';
+let projets = [], projetActif = 1;
 const typeDe = el => el.type || 'point';
+const projetDe = el => el.projet || 1; // un élément d'avant la version 2.6 est dans le premier projet
+const filtrerProjet = () => { elements = tousLesElements.filter(el => projetDe(el) === projetActif); };
+const nomProjetActif = () => { const p = projets.find(x => x.id === projetActif); return p ? p.nom : ''; };
 
 // ---------- Afficher les éléments ----------
 function esc(t) {
@@ -64,6 +70,9 @@ function htmlBulle(el) {
   html += '<br><small>' + esc(el.date) + '</small>';
   if (el.photo && String(el.photo).startsWith('data:image/')) html += '<br><img class="popup-photo" src="' + esc(el.photo) + '">';
   if (typeof htmlAnalyses === 'function') html += htmlAnalyses(el); // dans analyses.js
+  // Avec plusieurs projets : la liste pour ranger l'élément dans un autre projet (deplacerElement est dans projets.js).
+  if (projets.length > 1) html += '<br><label class="bulle-projet">Projet : <select onchange="deplacerElement(' + Number(el.id) + ', this.value)">' +
+    projets.map(p => '<option value="' + Number(p.id) + '"' + (p.id === projetDe(el) ? ' selected' : '') + '>' + esc(p.nom) + '</option>').join('') + '</select></label>';
   html += '<br><button onclick="supprimer(' + Number(el.id) + ')">Supprimer</button>';
   return html;
 }
@@ -93,7 +102,8 @@ async function supprimer(id) {
   if (!confirm('Supprimer cet élément ?')) return;
   try { await DB.supprimer(id); }
   catch (e) { alert('Suppression impossible : ' + e.message); return; }
-  elements = elements.filter(el => el.id !== id);
+  tousLesElements = tousLesElements.filter(el => el.id !== id);
+  filtrerProjet();
   map.closePopup();
   afficher();
 }
@@ -171,7 +181,7 @@ $('enregistrer').onclick = async () => {
   if (!nom) { alert('Donne un nom à cet élément.'); return; }
   const {type, geom} = enCours;
   const el = {type, nom, cat: $('cat').value, desc: $('desc').value.trim(), photo: photoEnCours,
-    date: new Date().toLocaleString('fr-FR')};
+    date: new Date().toLocaleString('fr-FR'), projet: projetActif};
   if (type === 'point') { el.lat = geom.lat; el.lng = geom.lng; }
   else {
     el.coords = geom;
@@ -182,7 +192,8 @@ $('enregistrer').onclick = async () => {
   try { el.id = await DB.ajouter(el); }
   catch (e) { alert("Impossible d'enregistrer : " + e.message); return; }
   finally { $('enregistrer').disabled = false; }
-  elements.push(el);
+  tousLesElements.push(el);
+  filtrerProjet();
   // Si la couche de ce type était masquée, on la réaffiche pour voir le nouvel élément.
   if (!map.hasLayer(coucheDe[type])) map.addLayer(coucheDe[type]);
   afficher();
@@ -199,16 +210,16 @@ map.on('locationfound', e => {
 });
 map.on('locationerror', e => alert('Position impossible : ' + e.message));
 
-// ---------- Export GeoJSON (points, lignes et zones) ----------
+// ---------- Export GeoJSON (points, lignes et zones du projet ouvert) ----------
 $('export').onclick = () => {
-  if (!elements.length) { alert('Rien à exporter pour le moment.'); return; }
+  if (!elements.length) { alert('Rien à exporter pour le moment dans le projet « ' + nomProjetActif() + ' ».'); return; }
   const lngLat = c => [c[1], c[0]]; // le GeoJSON met la longitude en premier
   const geo = {type: 'FeatureCollection', features: elements.map(el => {
     const type = typeDe(el);
     const geometry = type === 'point' ? {type: 'Point', coordinates: [el.lng, el.lat]}
       : type === 'ligne' ? {type: 'LineString', coordinates: el.coords.map(lngLat)}
       : {type: 'Polygon', coordinates: [[...el.coords, el.coords[0]].map(lngLat)]};
-    const properties = {type, nom: el.nom, categorie: el.cat, description: el.desc, date: el.date, photo: el.photo || ''};
+    const properties = {type, nom: el.nom, categorie: el.cat, description: el.desc, date: el.date, projet: nomProjetActif(), photo: el.photo || ''};
     if (type === 'ligne') properties.longueur_m = Math.round(el.longueur);
     if (type === 'zone') { properties.surface_m2 = Math.round(el.surface); properties.perimetre_m = Math.round(el.perimetre); }
     const region = typeof regionDeElement === 'function' ? regionDeElement(el) : null;
@@ -219,7 +230,9 @@ $('export').onclick = () => {
   })};
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(geo, null, 2)], {type: 'application/geo+json'}));
-  a.download = 'donnees-sig-ci.geojson';
+  // Le nom du fichier dit de quel projet il vient : « sig-ci-marche-de-bouake.geojson »
+  const nomFichier = nomProjetActif().normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  a.download = 'sig-ci-' + (nomFichier || 'projet') + '.geojson';
   a.click();
 };
 
@@ -233,8 +246,25 @@ async function demarrer() {
       localStorage.setItem('points-migres', 'oui');
     }
   } catch (e) { console.warn('Récupération des anciens points impossible :', e); }
-  try { elements = await DB.tous(); }
+  // Les projets : au premier lancement de la version 2.6, un premier projet « Mon projet » reçoit tout ce qui existe déjà.
+  try {
+    projets = await DB.projets();
+    if (!projets.length) {
+      const premier = {id: 1, nom: 'Mon projet', date: new Date().toLocaleString('fr-FR')};
+      await DB.modifierProjet(premier);
+      projets = [premier];
+    }
+  } catch (e) {
+    console.warn('Projets indisponibles :', e);
+    projets = [{id: 1, nom: 'Mon projet'}];
+  }
+  let garde = null;
+  try { garde = Number(localStorage.getItem('projet-actif')); } catch (e) {}
+  projetActif = projets.some(p => p.id === garde) ? garde : projets[0].id;
+  map.fire('projetschange'); // prévient projets.js : le nom du projet ouvert s'affiche tout de suite
+  try { tousLesElements = await DB.tous(); }
   catch (e) { alert('Impossible de lire tes données : ' + e.message); }
+  filtrerProjet();
   afficher();
   // Demande au navigateur de ne jamais effacer ces données tout seul.
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});

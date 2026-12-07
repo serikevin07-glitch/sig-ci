@@ -201,3 +201,26 @@ body.recherche #panneau-recherche{display:flex}
 #re-resultats small{display:block;color:#666;font-size:12px}
 #re-source{display:block;font-size:11px;color:#777;margin:8px 0}
 #re-fermer{background:#eee}
+
+/* Le projet ouvert, sous les boutons Point / Ligne / Zone / Info ; le toucher ouvre « Mes projets » */
+#btn-projet{position:absolute;z-index:1000;top:62px;left:50%;transform:translateX(-50%);max-width:min(70vw,360px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:none;border-radius:16px;background:#fff;color:#333;padding:6px 12px;font-size:14px;box-shadow:0 1px 5px rgba(0,0,0,.35);cursor:pointer}
+#ta-projet{display:block;font-size:12px;color:#1a73e8;margin-top:2px}
+/* Le panneau « Mes projets » */
+#panneau-projets{display:none;position:absolute;z-index:2000;left:12px;right:12px;bottom:12px;box-sizing:border-box;max-height:85vh;flex-direction:column;background:#fff;padding:16px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+body.projets #panneau-projets{display:flex}
+@media (min-width:700px){#panneau-projets{left:auto;right:64px;width:440px}}
+.pr-explication{display:block;font-size:12px;color:#666;margin:4px 0 8px}
+#pr-liste{list-style:none;margin:0;padding:0;overflow:auto;flex:1 1 auto;min-height:0;border-top:1px solid #eee}
+#pr-liste li{padding:10px 6px;border-bottom:1px solid #eee;cursor:pointer;line-height:1.35}
+#pr-liste li:hover,#pr-liste li:active{background:#f1f3f4}
+#pr-liste li.ouvert{background:#e8f0fe}
+#pr-liste small{display:block;color:#666;font-size:12px}
+.pr-ouvert{font-size:12px;color:#1a73e8;margin-left:4px}
+.pr-nouveau{display:flex;gap:8px;margin:12px 0 8px}
+#pr-nom{flex:1;min-width:0;box-sizing:border-box;padding:10px;font-size:16px;border:1px solid #ccc;border-radius:8px}
+#pr-creer{padding:10px 12px;font-size:15px;border:none;border-radius:8px;background:#1a73e8;color:#fff;white-space:nowrap}
+.pr-actions{font-size:14px;margin:4px 0 2px}
+#pr-renommer,#pr-supprimer,#pr-fermer{background:#eee}
+#pr-supprimer:disabled{opacity:.5}
+#pr-aide{display:block;font-size:12px;color:#777;margin:8px 0}
+.bulle-projet select{margin-left:4px;max-width:180px;font-size:14px}

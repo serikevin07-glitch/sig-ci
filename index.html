@@ -8,8 +8,8 @@
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#1a73e8">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<!-- ?v=2.5 : à changer à chaque version (comme VERSION_APP) pour que le téléphone prenne les nouveaux fichiers. -->
-<link rel="stylesheet" href="css/style.css?v=2.5">
+<!-- ?v=2.6 : à changer à chaque version (comme VERSION_APP) pour que le téléphone prenne les nouveaux fichiers. -->
+<link rel="stylesheet" href="css/style.css?v=2.6">
 <!-- Le service worker (sw.js) : à chaque ouverture, on vérifie s'il existe une nouvelle version. -->
 <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}));</script>
 </head>
@@ -23,6 +23,9 @@
   <button data-mode="zone">Zone</button>
   <button data-mode="info">Info</button>
 </div>
+
+<!-- Le projet ouvert : le toucher ouvre « Mes projets » (changer de projet, en créer un, le renommer, le supprimer) -->
+<button id="btn-projet" type="button"></button>
 
 <button id="gps" class="btn">📍 Ma position</button>
 <button id="export" class="btn">⬇ Exporter</button>
@@ -95,6 +98,7 @@
 <!-- La table attributaire (bouton 📋) : tous les éléments collectés dans un tableau, à trier et à filtrer -->
 <div id="panneau-table">
   <div class="ta-titre"><b>Table attributaire</b> <span id="ta-compte"></span></div>
+  <small id="ta-projet"></small>
   <div class="ta-filtres">
     <input id="ta-recherche" type="search" placeholder="Chercher : nom, catégorie, région…">
     <select id="ta-type"><option value="">Tous les types</option><option value="point">Points</option><option value="ligne">Lignes</option><option value="zone">Zones</option></select>
@@ -120,6 +124,24 @@
   <div class="row"><button id="re-fermer">Fermer</button></div>
 </div>
 
+<!-- Mes projets (bouton 🗂 en haut) : un projet par enquête, par exemple « Marché de Bouaké » ou « TP hydrologie » -->
+<div id="panneau-projets">
+  <b>Mes projets</b>
+  <small class="pr-explication">Touche un projet pour l'ouvrir. La carte, la table et l'export ne montrent que le projet ouvert.</small>
+  <ul id="pr-liste"></ul>
+  <div class="pr-nouveau">
+    <input id="pr-nom" maxlength="60" placeholder="Nom du nouveau projet" enterkeyhint="done">
+    <button id="pr-creer">➕ Créer</button>
+  </div>
+  <div class="pr-actions">Projet ouvert : <b id="pr-actuel"></b></div>
+  <div class="row">
+    <button id="pr-renommer">✏️ Renommer</button>
+    <button id="pr-supprimer">🗑 Supprimer</button>
+  </div>
+  <small id="pr-aide">Les points, lignes et zones que tu ajoutes vont dans le projet ouvert. Pour ranger un élément dans un autre projet, touche-le sur la carte : sa bulle a une liste « Projet ». Les fichiers importés (📂) sont communs à tous les projets.</small>
+  <div class="row"><button id="pr-fermer">Fermer</button></div>
+</div>
+
 <div id="form">
   <b id="titre-form">Nouveau point</b>
   <div id="coords"></div>
@@ -141,21 +163,22 @@
 <!-- La bibliothèque de carte et son extension « carte de chaleur », puis les fichiers de l'application, dans cet ordre. -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
-<script src="js/carte.js?v=2.5"></script>
-<script src="js/mesures.js?v=2.5"></script>
-<script src="js/db.js?v=2.5"></script>
-<script src="js/app.js?v=2.5"></script>
-<script src="js/regions.js?v=2.5"></script>
-<script src="js/analyses.js?v=2.5"></script>
-<script src="js/themes.js?v=2.5"></script>
-<script src="js/climat.js?v=2.5"></script>
-<script src="js/relief.js?v=2.5"></script>
-<script src="js/geologie.js?v=2.5"></script>
-<script src="js/imports.js?v=2.5"></script>
-<script src="js/cartes.js?v=2.5"></script>
-<script src="js/miseenpage.js?v=2.5"></script>
-<script src="js/table.js?v=2.5"></script>
-<script src="js/recherche.js?v=2.5"></script>
-<script src="js/dessin.js?v=2.5"></script>
+<script src="js/carte.js?v=2.6"></script>
+<script src="js/mesures.js?v=2.6"></script>
+<script src="js/db.js?v=2.6"></script>
+<script src="js/app.js?v=2.6"></script>
+<script src="js/regions.js?v=2.6"></script>
+<script src="js/analyses.js?v=2.6"></script>
+<script src="js/themes.js?v=2.6"></script>
+<script src="js/climat.js?v=2.6"></script>
+<script src="js/relief.js?v=2.6"></script>
+<script src="js/geologie.js?v=2.6"></script>
+<script src="js/imports.js?v=2.6"></script>
+<script src="js/cartes.js?v=2.6"></script>
+<script src="js/miseenpage.js?v=2.6"></script>
+<script src="js/table.js?v=2.6"></script>
+<script src="js/recherche.js?v=2.6"></script>
+<script src="js/projets.js?v=2.6"></script>
+<script src="js/dessin.js?v=2.6"></script>
 </body>
 </html>

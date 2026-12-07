@@ -2,7 +2,7 @@
 
 // Numéro de version, affiché en bas à droite de la carte.
 // À augmenter à chaque mise à jour : 1.1, 1.2...
-const VERSION_APP = '2.5';
+const VERSION_APP = '2.6';
 
 const map = L.map('map').setView([7.54, -5.55], 7);
 
@@ -10,7 +10,7 @@ const map = L.map('map').setView([7.54, -5.55], 7);
 // Sur un téléphone étroit, elles sont un peu moins larges pour tenir entre les boutons de droite et le bord.
 L.Popup.mergeOptions({
   maxWidth: Math.max(200, Math.min(300, window.innerWidth - 120)),
-  autoPanPaddingTopLeft: L.point(10, 90),
+  autoPanPaddingTopLeft: L.point(10, 100), // sous le nom du projet ouvert
   autoPanPaddingBottomRight: L.point(60, 100)
 });
 
