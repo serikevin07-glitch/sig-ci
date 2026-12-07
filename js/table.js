@@ -83,11 +83,29 @@ function dessinerTable() {
   if (lignes.length) resume.push(pluriel(lignes.length, 'ligne') + ' (' + texteLongueur(lignes.reduce((s, l) => s + (l.el.longueur || 0), 0)) + ')');
   if (zones.length) resume.push(pluriel(zones.length, 'zone') + ' (' + texteSurface(zones.reduce((s, l) => s + (l.el.surface || 0), 0)) + ')');
   $('ta-resume').textContent = resume.join(' · ');
+  // Une recherche ou une liste qui cache des éléments se voit : la case est en bleu, et le bouton « Tout afficher » apparaît.
+  [['ta-recherche', q], ['ta-type', type], ['ta-cat', cat]].forEach(([id, actif]) => $(id).classList.toggle('actif', Boolean(actif)));
+  $('ta-tout').textContent = '✕ Tout afficher (' + pluriel(total, 'élément') + ')';
+  $('ta-tout').style.display = total && (q || type || cat) ? 'block' : 'none';
   $('ta-vide').textContent = !total ? 'Tu n\'as encore rien collecté. Touche la carte pour ajouter un point, ou dessine une ligne ou une zone.'
-    : !visibles.length ? 'Aucun élément ne correspond à ta recherche.'
+    : !visibles.length ? raisonVide(q, type, cat)
     : !regions.length ? 'Les régions et les départements ne sont pas encore chargés. S\'ils n\'arrivent pas, ouvre l\'application une fois avec internet.' : '';
   $('ta-conteneur').style.display = visibles.length ? '' : 'none';
   $('ta-aide').style.display = visibles.length ? '' : 'none';
+  // Les ronds violets des fichiers importés sont sur la carte, mais pas dans le tableau : on le dit.
+  $('ta-imports').style.display = typeof couchesImportees !== 'undefined' && couchesImportees.size ? 'block' : 'none';
+}
+
+// Pourquoi le tableau est vide alors qu'il y a des éléments : « Tu n'as encore aucune ligne. »,
+// ou ce qui ne correspond pas : « Aucun élément ne correspond au type « Zones » et à la catégorie « École ». »
+const AUCUN = {point: 'aucun point', ligne: 'aucune ligne', zone: 'aucune zone'};
+function raisonVide(q, type, cat) {
+  if (type && !cat && !q && !lignesTable.some(l => l.type === type)) return 'Tu n\'as encore ' + AUCUN[type] + '.';
+  const criteres = [];
+  if (type) criteres.push('au type « ' + $('ta-type').selectedOptions[0].textContent + ' »');
+  if (cat) criteres.push('à la catégorie « ' + cat + ' »');
+  if (q) criteres.push('à la recherche « ' + $('ta-recherche').value.trim() + ' »');
+  return 'Aucun élément ne correspond ' + (criteres.length > 1 ? criteres.slice(0, -1).join(', ') + ' et ' + criteres[criteres.length - 1] : criteres[0]) + '.';
 }
 
 // Toucher une ligne : le panneau se ferme, la carte montre l'élément et sa bulle s'ouvre.
@@ -124,6 +142,13 @@ $('btn-miseenpage').addEventListener('click', () => document.body.classList.remo
 $('ta-fermer').onclick = () => document.body.classList.remove('table');
 $('ta-recherche').addEventListener('input', dessinerTable);
 ['ta-type', 'ta-cat'].forEach(id => $(id).addEventListener('change', dessinerTable));
+// « Tout afficher » : la recherche est vidée et les deux listes reviennent à « tous ».
+$('ta-tout').onclick = () => {
+  $('ta-recherche').value = '';
+  $('ta-type').value = '';
+  $('ta-cat').value = '';
+  dessinerTable();
+};
 // Toucher un titre de colonne trie le tableau ; le toucher encore inverse l'ordre.
 $('ta-tete').addEventListener('click', e => {
   const th = e.target.closest('th[data-cle]');

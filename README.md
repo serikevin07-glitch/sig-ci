@@ -95,12 +95,14 @@ Le bouton 📋 montre tous les points, lignes et zones collectés dans un tablea
 - Toucher un titre de colonne trie le tableau ; le toucher encore inverse l'ordre. Au départ, les plus récents sont en haut. Les numéros sont rangés dans l'ordre (« Point 2 » avant « Point 10 »).
 - La recherche trouve un nom, une catégorie, une description, une région, un district ou un département, avec ou sans accents (« korhogo » trouve « Korhogo », « gbeke » trouve « Gbêkê »).
 - Les deux listes ne gardent qu'un type (points, lignes ou zones) ou qu'une catégorie.
+- Une recherche ou une liste qui cache des éléments apparaît en bleu, et le bouton « Tout afficher » remet tout. Si rien ne correspond, le panneau dit pourquoi (par exemple « Tu n'as encore aucune ligne. »).
 - Sous le tableau, le résumé donne le nombre d'éléments affichés, la longueur totale des lignes et la surface totale des zones.
 - Toucher une ligne ferme le panneau, montre l'élément sur la carte et ouvre sa bulle.
+- Le tableau montre seulement les relevés faits dans l'application, pas les fichiers importés avec le bouton 📂.
 
 ## Publier une modification
 
 1. Augmenter `VERSION_APP` dans `js/carte.js`.
-2. Dans `index.html`, mettre le même numéro après `?v=` (par exemple `js/app.js?v=2.4`).
-3. Changer `VERSION` dans `sw.js` (par exemple `sig-ci-v16`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
+2. Dans `index.html`, mettre le même numéro après `?v=` (par exemple `js/app.js?v=2.5`).
+3. Changer `VERSION` dans `sw.js` (par exemple `sig-ci-v17`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
 4. Dans GitHub Desktop : écrire un résumé, cliquer sur **Commit to main**, puis sur **Push origin**.
