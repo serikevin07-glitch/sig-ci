@@ -1,6 +1,6 @@
 # SIG CI
 
-Application SIG (système d'information géographique) pour la Côte d'Ivoire : carte, GPS, collecte de points, de lignes et de zones avec photo, mesure des longueurs et des surfaces, couches à afficher ou masquer, districts, régions et départements avec leur population, carte des points par région, carte de la densité de population, analyses (zone tampon, point le plus proche, carte de chaleur), cours d'eau et lacs, bassins versants, climat (carte de la pluie annuelle et diagramme ombrothermique), relief (carte des altitudes et profil topographique), géologie (grands ensembles), cartes thématiques (couleurs ou cercles proportionnels, avec légende automatique), mise en page de la carte (titre, légende, échelle, flèche du nord, sources) et export en image PNG ou en PDF, import de fichiers GeoJSON et CSV, et export GeoJSON. Elle s'installe sur le téléphone et fonctionne aussi sans connexion.
+Application SIG (système d'information géographique) pour la Côte d'Ivoire : carte, GPS, collecte de points, de lignes et de zones avec photo, mesure des longueurs et des surfaces, couches à afficher ou masquer, districts, régions et départements avec leur population, carte des points par région, carte de la densité de population, analyses (zone tampon, point le plus proche, carte de chaleur), cours d'eau et lacs, bassins versants, climat (carte de la pluie annuelle et diagramme ombrothermique), relief (carte des altitudes et profil topographique), géologie (grands ensembles), cartes thématiques (couleurs ou cercles proportionnels, avec légende automatique), mise en page de la carte (titre, légende, échelle, flèche du nord, sources) et export en image PNG ou en PDF, table attributaire (tous les éléments collectés dans un tableau, à trier et à filtrer), import de fichiers GeoJSON et CSV, et export GeoJSON. Elle s'installe sur le téléphone et fonctionne aussi sans connexion.
 
 **Application en ligne :** https://serikevin07-glitch.github.io/sig-ci/
 
@@ -20,6 +20,7 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 | `js/climat.js` | Le climat : la carte de la pluie annuelle, le climat en mode Info et le diagramme ombrothermique |
 | `js/cartes.js` | Les cartes thématiques : couleurs (carte choroplèthe) ou cercles proportionnels, discrétisation et légende automatique |
 | `js/miseenpage.js` | La mise en page de la carte sur une page A4 et son export en image (PNG) ou en PDF (bouton 🖨) |
+| `js/table.js` | La table attributaire : tous les éléments collectés dans un tableau, à trier et à filtrer (bouton 📋) |
 | `js/geologie.js` | La géologie : les grands ensembles géologiques et la ligne « Géologie » du mode Info |
 | `js/relief.js` | Le relief : la carte des altitudes, l'altitude en mode Info et le profil topographique des lignes |
 | `js/imports.js` | L'import de fichiers GeoJSON et CSV (bouton 📂) |
@@ -87,9 +88,19 @@ Le bouton 🖨 met la carte sur une page A4 à l'horizontale, avec tout ce qu'un
 
 La page reprend la carte thématique (bouton 🗺) et les limites. Les fonds de carte (Plan, Relief, Satellite), les autres couches et les fichiers importés n'y sont pas repris.
 
+## La table attributaire
+
+Le bouton 📋 montre tous les points, lignes et zones collectés dans un tableau, comme la table attributaire de QGIS : le nom, le type, la catégorie, la mesure (longueur ou surface), la région, le département, la date, la description et les coordonnées. Sur un téléphone, le tableau glisse sur le côté et la colonne du nom reste visible à gauche.
+
+- Toucher un titre de colonne trie le tableau ; le toucher encore inverse l'ordre. Au départ, les plus récents sont en haut. Les numéros sont rangés dans l'ordre (« Point 2 » avant « Point 10 »).
+- La recherche trouve un nom, une catégorie, une description, une région, un district ou un département, avec ou sans accents (« korhogo » trouve « Korhogo », « gbeke » trouve « Gbêkê »).
+- Les deux listes ne gardent qu'un type (points, lignes ou zones) ou qu'une catégorie.
+- Sous le tableau, le résumé donne le nombre d'éléments affichés, la longueur totale des lignes et la surface totale des zones.
+- Toucher une ligne ferme le panneau, montre l'élément sur la carte et ouvre sa bulle.
+
 ## Publier une modification
 
 1. Augmenter `VERSION_APP` dans `js/carte.js`.
-2. Dans `index.html`, mettre le même numéro après `?v=` (par exemple `js/app.js?v=2.3`).
-3. Changer `VERSION` dans `sw.js` (par exemple `sig-ci-v15`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
+2. Dans `index.html`, mettre le même numéro après `?v=` (par exemple `js/app.js?v=2.4`).
+3. Changer `VERSION` dans `sw.js` (par exemple `sig-ci-v16`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
 4. Dans GitHub Desktop : écrire un résumé, cliquer sur **Commit to main**, puis sur **Push origin**.

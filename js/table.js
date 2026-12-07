@@ -1,0 +1,146 @@
+// SIG CI : la table attributaire (phase 7) : tous les éléments collectés dans un tableau, à trier et à filtrer.
+// Toucher une ligne du tableau ferme le panneau, centre la carte sur l'élément et ouvre sa bulle.
+// A besoin de carte.js, mesures.js, app.js et regions.js, chargés avant lui.
+
+// Le nom est la première colonne : elle reste visible à gauche quand on fait glisser le tableau (voir style.css).
+const COLONNES_TABLE = [
+  {cle: 'nom', titre: 'Nom'},
+  {cle: 'type', titre: 'Type'},
+  {cle: 'cat', titre: 'Catégorie'},
+  {cle: 'mesure', titre: 'Mesure'},
+  {cle: 'region', titre: 'Région'},
+  {cle: 'departement', titre: 'Département'},
+  {cle: 'date', titre: 'Date'},
+  {cle: 'desc', titre: 'Description'},
+  {cle: 'lieu', titre: 'Coordonnées'}
+];
+const NOMS_TYPES = {point: 'Point', ligne: 'Ligne', zone: 'Zone'};
+const ORDRE_TYPES = {point: 0, ligne: 1, zone: 2};
+let lignesTable = [];                   // une ligne par élément : ses textes et ses clés de tri
+let triTable = {cle: 'date', sens: -1}; // au départ, les plus récents d'abord
+
+// Pour chercher et trier sans tenir compte des accents ni des majuscules : « Marché » = « marche »
+const sansAccents = t => String(t || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+// « 06/12/2026 14:05:33 » (la date enregistrée avec l'élément) → 20261206140533, un nombre qu'on peut trier
+function cleDate(el) {
+  const m = String(el.date || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})\D*(\d{1,2})?\D?(\d{1,2})?\D?(\d{1,2})?/);
+  if (!m) return 0;
+  const deux = x => String(x || 0).padStart(2, '0');
+  return Number(m[3] + deux(m[2]) + deux(m[1]) + deux(m[4]) + deux(m[5]) + deux(m[6]));
+}
+
+// Les lignes du tableau, recalculées quand les éléments changent ou quand on ouvre le panneau
+// (la région et le département ne sont connus qu'une fois les limites chargées).
+function preparerTable() {
+  lignesTable = elements.map(el => {
+    const type = typeDe(el), region = regionDeElement(el), dep = departementDeElement(el), [lat, lng] = centreDe(el);
+    const valeur = type === 'ligne' ? el.longueur || 0 : type === 'zone' ? el.surface || 0 : 0;
+    return {
+      el, type,
+      texte: {
+        type: NOMS_TYPES[type], nom: el.nom || '', cat: el.cat || '',
+        mesure: type === 'ligne' ? texteLongueur(valeur) : type === 'zone' ? texteSurface(valeur) : '—',
+        region: region ? texteRegion(region) : '—', departement: dep ? dep.nom : '—',
+        date: el.date || '', desc: el.desc || '',
+        lieu: type === 'point' ? lat.toFixed(5) + ', ' + lng.toFixed(5) : pluriel(el.coords.length, 'sommet')
+      },
+      tri: { // les mesures se trient par type : les points, puis les lignes par longueur, puis les zones par surface
+        type: ORDRE_TYPES[type], nom: sansAccents(el.nom), cat: sansAccents(el.cat),
+        mesure: ORDRE_TYPES[type] * 1e12 + valeur,
+        region: region ? sansAccents(region.nom) : '~', departement: dep ? sansAccents(dep.nom) : '~',
+        date: cleDate(el), desc: sansAccents(el.desc),
+        lieu: type === 'point' ? lat : 1000 + el.coords.length
+      },
+      recherche: sansAccents([el.nom, el.cat, el.desc, region && region.nom, region && region.district, dep && dep.nom].join(' '))
+    };
+  });
+  // La liste des catégories présentes, en gardant le choix en cours s'il existe encore
+  const choix = $('ta-cat').value, cats = [...new Set(elements.map(el => el.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+  $('ta-cat').innerHTML = '<option value="">Toutes catégories</option>' + cats.map(c => '<option>' + esc(c) + '</option>').join('');
+  $('ta-cat').value = cats.includes(choix) ? choix : '';
+}
+
+function dessinerTable() {
+  const q = sansAccents($('ta-recherche').value.trim()), type = $('ta-type').value, cat = $('ta-cat').value;
+  const visibles = lignesTable.filter(l => (!type || l.type === type) && (!cat || l.el.cat === cat) && (!q || l.recherche.includes(q)));
+  const {cle, sens} = triTable;
+  // Les nombres dans les textes sont rangés dans l'ordre : « Point 2 » avant « Point 10 »
+  visibles.sort((a, b) => {
+    const x = a.tri[cle], y = b.tri[cle], d = typeof x === 'string' ? x.localeCompare(y, 'fr', {numeric: true}) : x - y;
+    return (d || (a.el.id || 0) - (b.el.id || 0)) * sens;
+  });
+  $('ta-tete').innerHTML = COLONNES_TABLE.map(c => '<th data-cle="' + c.cle + '" title="Trier par ' + c.titre.toLowerCase() + '"' + (c.cle === cle ? ' class="trie"' : '') + '>' +
+    c.titre + (c.cle === cle ? (sens > 0 ? ' ▲' : ' ▼') : '') + '</th>').join('');
+  const pastille = t => '<span class="ta-pastille ta-' + t + '" style="background:' + couleurs[t + 's'] + '"></span>';
+  // Devant le nom, une pastille de la couleur de sa couche (point, ligne ou zone)
+  $('ta-corps').innerHTML = visibles.map(l => '<tr data-id="' + Number(l.el.id) + '">' + COLONNES_TABLE.map(c =>
+    '<td class="ta-' + c.cle + '">' + (c.cle === 'nom' ? pastille(l.type) : '') + esc(l.texte[c.cle]) + '</td>').join('') + '</tr>').join('');
+  // Le nombre d'éléments, et le résumé de ce qui est affiché
+  const total = lignesTable.length;
+  $('ta-compte').textContent = visibles.length === total ? pluriel(total, 'élément') : visibles.length + ' sur ' + pluriel(total, 'élément');
+  const parType = t => visibles.filter(l => l.type === t), lignes = parType('ligne'), zones = parType('zone'), resume = [];
+  if (parType('point').length) resume.push(pluriel(parType('point').length, 'point'));
+  if (lignes.length) resume.push(pluriel(lignes.length, 'ligne') + ' (' + texteLongueur(lignes.reduce((s, l) => s + (l.el.longueur || 0), 0)) + ')');
+  if (zones.length) resume.push(pluriel(zones.length, 'zone') + ' (' + texteSurface(zones.reduce((s, l) => s + (l.el.surface || 0), 0)) + ')');
+  $('ta-resume').textContent = resume.join(' · ');
+  $('ta-vide').textContent = !total ? 'Tu n\'as encore rien collecté. Touche la carte pour ajouter un point, ou dessine une ligne ou une zone.'
+    : !visibles.length ? 'Aucun élément ne correspond à ta recherche.'
+    : !regions.length ? 'Les régions et les départements ne sont pas encore chargés. S\'ils n\'arrivent pas, ouvre l\'application une fois avec internet.' : '';
+  $('ta-conteneur').style.display = visibles.length ? '' : 'none';
+  $('ta-aide').style.display = visibles.length ? '' : 'none';
+}
+
+// Toucher une ligne : le panneau se ferme, la carte montre l'élément et sa bulle s'ouvre.
+function allerAElement(el) {
+  const type = typeDe(el);
+  document.body.classList.remove('table');
+  if (!map.hasLayer(coucheDe[type])) map.addLayer(coucheDe[type]); // la couche était peut-être masquée
+  if (type === 'point') map.setView([el.lat, el.lng], Math.max(map.getZoom(), 16), {animate: false});
+  else map.fitBounds(L.latLngBounds(el.coords), {padding: [40, 40], maxZoom: 17, animate: false});
+  ouvrirBulle(el, type === 'ligne' ? el.coords[Math.floor(el.coords.length / 2)] : centreDe(el)); // dans app.js
+}
+
+// ---------- Le bouton 📋 et le panneau ----------
+const ControleTable = L.Control.extend({
+  options: {position: 'topright'},
+  onAdd() {
+    const div = L.DomUtil.create('div', 'leaflet-bar controle-import');
+    div.innerHTML = '<a href="#" id="btn-table" title="Table attributaire : tous tes éléments dans un tableau" role="button">📋</a>';
+    L.DomEvent.disableClickPropagation(div);
+    return div;
+  }
+});
+new ControleTable().addTo(map);
+$('btn-table').onclick = e => {
+  e.preventDefault();
+  map.closePopup();
+  document.body.classList.remove('thematique', 'miseenpage');
+  if (!document.body.classList.toggle('table')) return;
+  preparerTable();
+  dessinerTable();
+};
+$('btn-thematique').addEventListener('click', () => document.body.classList.remove('table'));
+$('btn-miseenpage').addEventListener('click', () => document.body.classList.remove('table'));
+$('ta-fermer').onclick = () => document.body.classList.remove('table');
+$('ta-recherche').addEventListener('input', dessinerTable);
+['ta-type', 'ta-cat'].forEach(id => $(id).addEventListener('change', dessinerTable));
+// Toucher un titre de colonne trie le tableau ; le toucher encore inverse l'ordre.
+$('ta-tete').addEventListener('click', e => {
+  const th = e.target.closest('th[data-cle]');
+  if (!th) return;
+  const cle = th.dataset.cle;
+  triTable = triTable.cle === cle ? {cle, sens: -triTable.sens} : {cle, sens: cle === 'date' || cle === 'mesure' ? -1 : 1};
+  dessinerTable();
+});
+$('ta-corps').addEventListener('click', e => {
+  const tr = e.target.closest('tr[data-id]');
+  const el = tr && elements.find(x => x.id === Number(tr.dataset.id));
+  if (el) allerAElement(el);
+});
+// Un élément ajouté ou supprimé pendant que le panneau est ouvert, ou les limites qui finissent de se charger
+// (connexion lente) : le tableau se met à jour.
+map.on('elementschange limiteschargees', () => {
+  if (!document.body.classList.contains('table')) return;
+  preparerTable();
+  dessinerTable();
+});

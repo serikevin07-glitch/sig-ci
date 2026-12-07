@@ -233,6 +233,7 @@ async function chargerLimites() {
     coucheComptage.addData(reg);
     coucheDensite.addData(dep);
     majComptage();
+    map.fire('limiteschargees'); // prévient table.js : la table attributaire peut écrire les régions et les départements
   } catch (e) {
     console.warn('Limites des régions indisponibles :', e);
   }
