@@ -1,6 +1,6 @@
 # SIG CI
 
-Application SIG (système d'information géographique) pour la Côte d'Ivoire : carte, GPS, collecte de points, de lignes et de zones avec photo, mesure des longueurs et des surfaces, couches à afficher ou masquer, districts, régions et départements avec leur population, carte des points par région, carte de la densité de population, analyses (zone tampon, point le plus proche, carte de chaleur), cours d'eau et lacs, bassins versants, climat (carte de la pluie annuelle et diagramme ombrothermique), relief (carte des altitudes et profil topographique), géologie (grands ensembles), cartes thématiques (couleurs ou cercles proportionnels, avec légende automatique), mise en page de la carte (titre, légende, échelle, flèche du nord, sources) et export en image PNG ou en PDF, table attributaire (tous les éléments collectés dans un tableau, à trier et à filtrer), import de fichiers GeoJSON et CSV, et export GeoJSON. Elle s'installe sur le téléphone et fonctionne aussi sans connexion.
+Application SIG (système d'information géographique) pour la Côte d'Ivoire : carte, GPS, collecte de points, de lignes et de zones avec photo, mesure des longueurs et des surfaces, couches à afficher ou masquer, districts, régions et départements avec leur population, carte des points par région, carte de la densité de population, analyses (zone tampon, point le plus proche, carte de chaleur), cours d'eau et lacs, bassins versants, climat (carte de la pluie annuelle et diagramme ombrothermique), relief (carte des altitudes et profil topographique), géologie (grands ensembles), cartes thématiques (couleurs ou cercles proportionnels, avec légende automatique), mise en page de la carte (titre, légende, échelle, flèche du nord, sources) et export en image PNG ou en PDF, table attributaire (tous les éléments collectés dans un tableau, à trier et à filtrer), recherche de lieu par son nom (villes, villages, cours d'eau, montagnes, forêts classées, régions et départements), import de fichiers GeoJSON et CSV, et export GeoJSON. Elle s'installe sur le téléphone et fonctionne aussi sans connexion.
 
 **Application en ligne :** https://serikevin07-glitch.github.io/sig-ci/
 
@@ -21,6 +21,7 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 | `js/cartes.js` | Les cartes thématiques : couleurs (carte choroplèthe) ou cercles proportionnels, discrétisation et légende automatique |
 | `js/miseenpage.js` | La mise en page de la carte sur une page A4 et son export en image (PNG) ou en PDF (bouton 🖨) |
 | `js/table.js` | La table attributaire : tous les éléments collectés dans un tableau, à trier et à filtrer (bouton 📋) |
+| `js/recherche.js` | La recherche d'un lieu par son nom : ville, village, cours d'eau, région… (bouton 🔍) |
 | `js/geologie.js` | La géologie : les grands ensembles géologiques et la ligne « Géologie » du mode Info |
 | `js/relief.js` | Le relief : la carte des altitudes, l'altitude en mode Info et le profil topographique des lignes |
 | `js/imports.js` | L'import de fichiers GeoJSON et CSV (bouton 📂) |
@@ -36,6 +37,7 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 | `donnees/altitude.json` | Les altitudes, par carrés d'environ 925 m (30 secondes d'arc) |
 | `donnees/relief.png` | La carte des altitudes, en classes |
 | `donnees/geologie.geojson` | Les grands ensembles géologiques (licence CC BY-SA 4.0, voir les sources) |
+| `donnees/lieux.json` | Les 18 853 lieux de la recherche : villes, villages, cours d'eau, montagnes, forêts… (GeoNames, licence CC BY 4.0) |
 | `sw.js` | La copie pour fonctionner sans connexion (service worker) |
 | `manifest.json` | La carte d'identité de l'application installable |
 | `icon-192.png`, `icon-512.png` | Les icônes de l'application |
@@ -50,6 +52,7 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 - Climat : [TerraClimate v1.1](https://www.climatologylab.org/terraclimate.html) (J. T. Abatzoglou, K. C. Hegewisch, C. Yin et D. A. Kalashnikov, 2026, *Scientific Data*, University of California Merced), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr). Données modifiées pour SIG CI : les moyennes de 1991 à 2020 sont calculées à partir des 30 années de données mensuelles (pluie, températures maximales et minimales), en gardant une valeur sur trois de la grille d'origine (une valeur tous les 11 km environ). La température d'un mois est la moyenne de sa maximale et de sa minimale. Le mode Info donne la moyenne d'un carré d'environ 22 km ; la carte de la pluie est légèrement lissée. Ce sont des estimations calculées sur une grille, pas les mesures d'une station météo.
 - Géologie : British Geological Survey, *Africa Groundwater Atlas Country Hydrogeology Maps* (2019/2021), échelle 1:5 000 000, licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.fr). Données modifiées pour SIG CI : unités regroupées en 4 classes, tracés simplifiés, noms traduits en français. Le fichier `donnees/geologie.geojson` est publié sous la même licence CC BY-SA 4.0.
 - Altitudes : SRTM (Shuttle Radar Topography Mission, NASA ; données fournies par l'U.S. Geological Survey), d'après les [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) de Mapzen sur AWS (niveau de zoom 10, environ 150 m). Les données SRTM sont libres de droits. SIG CI en a tiré l'altitude moyenne de carrés de 30 secondes d'arc (environ 925 m) : les sommets réels sont plus hauts que sur la carte (le mont Nimba culmine à 1 752 m). Quelques pixels faux et isolés ont été retirés.
+- Lieux de la recherche (villes, villages, quartiers, cours d'eau, lacs, lagunes, montagnes, collines, îles, forêts classées, parcs, aéroports, barrages, ruines) : [GeoNames](https://www.geonames.org), extrait pour la Côte d'Ivoire du 7 décembre 2026, licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr). Données modifiées pour SIG CI : 18 853 lieux gardés sur 19 254 (les limites administratives viennent des contours de l'application), coordonnées arrondies à 4 décimales, type traduit en français ; un village d'au moins 5 000 habitants (chiffre GeoNames) est appelé « Ville ». GeoNames fournit ces données « telles quelles » : certaines positions sont approchées, et un même nom peut désigner plusieurs villages.
 - Cours d'eau et lacs : © [contributeurs OpenStreetMap](https://www.openstreetmap.org/copyright). Le fichier `donnees/eau.geojson` est tiré d'OpenStreetMap : il reste sous licence ODbL. Les tracés sont simplifiés ; les longueurs et les surfaces affichées sont celles des tracés, pas des chiffres officiels.
 
 ## Importer ses fichiers
@@ -88,6 +91,16 @@ Le bouton 🖨 met la carte sur une page A4 à l'horizontale, avec tout ce qu'un
 
 La page reprend la carte thématique (bouton 🗺) et les limites. Les fonds de carte (Plan, Relief, Satellite), les autres couches et les fichiers importés n'y sont pas repris.
 
+## La recherche de lieu
+
+Le bouton 🔍, sous les boutons + et −, cherche un lieu par son nom, avec ou sans accents : une ville, un village, un quartier, un cours d'eau, un lac, une montagne, une forêt classée, un parc national, ou une région, un département, un district.
+
+- Il suffit d'écrire le début du nom : « grand bas » trouve Grand-Bassam, « nimba » trouve le mont Nimba.
+- Chaque résultat dit ce qu'est le lieu et où il se trouve (département et région), pour distinguer les villages qui portent le même nom.
+- Toucher un résultat centre la carte sur le lieu et y pose un repère rouge. Pour une région, un département ou un district, son contour s'affiche en rouge.
+- Dans la bulle du repère, « Ajouter un point ici » ouvre le formulaire d'un nouveau point à cet endroit, avec le nom déjà écrit.
+- La recherche marche sans connexion : la liste des lieux est gardée sur le téléphone.
+
 ## La table attributaire
 
 Le bouton 📋 montre tous les points, lignes et zones collectés dans un tableau, comme la table attributaire de QGIS : le nom, le type, la catégorie, la mesure (longueur ou surface), la région, le département, la date, la description et les coordonnées. Sur un téléphone, le tableau glisse sur le côté et la colonne du nom reste visible à gauche.
@@ -103,6 +116,6 @@ Le bouton 📋 montre tous les points, lignes et zones collectés dans un tablea
 ## Publier une modification
 
 1. Augmenter `VERSION_APP` dans `js/carte.js`.
-2. Dans `index.html`, mettre le même numéro après `?v=` (par exemple `js/app.js?v=2.5`).
-3. Changer `VERSION` dans `sw.js` (par exemple `sig-ci-v17`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
+2. Dans `index.html`, mettre le même numéro après `?v=` (par exemple `js/app.js?v=2.6`).
+3. Changer `VERSION` dans `sw.js` (par exemple `sig-ci-v18`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
 4. Dans GitHub Desktop : écrire un résumé, cliquer sur **Commit to main**, puis sur **Push origin**.

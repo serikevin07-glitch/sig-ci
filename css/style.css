@@ -187,3 +187,17 @@ body.table #panneau-table{display:flex}
 #ta-tout{display:none;width:100%;box-sizing:border-box;margin:4px 0 8px;padding:10px;font-size:15px;border:1px solid #1a73e8;border-radius:8px;background:#e8f0fe;color:#1a73e8;cursor:pointer}
 #ta-imports{display:none;font-size:12px;color:#8e24aa;margin:0 0 10px}
 #ta-fermer{background:#eee}
+
+/* La recherche de lieu (bouton 🔍) : en haut de l'écran, pour que les résultats restent visibles au-dessus du clavier du téléphone */
+#panneau-recherche{display:none;position:absolute;z-index:2000;top:10px;left:10px;right:10px;box-sizing:border-box;max-height:60vh;flex-direction:column;background:#fff;padding:14px 16px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+body.recherche #panneau-recherche{display:flex}
+@media (min-width:700px){#panneau-recherche{right:auto;left:56px;width:440px;max-height:75vh}}
+#re-texte{width:100%;box-sizing:border-box;margin:10px 0 6px;padding:10px;font-size:16px;border:1px solid #ccc;border-radius:8px}
+#re-info{margin:2px 0 6px;font-size:13px;color:#555}
+#re-resultats{list-style:none;margin:0;padding:0;overflow:auto;flex:1 1 auto;min-height:0;border-top:1px solid #eee}
+#re-resultats li{padding:9px 4px;border-bottom:1px solid #eee;cursor:pointer;line-height:1.35}
+#re-resultats li:hover,#re-resultats li:active{background:#e8f0fe}
+#re-resultats .re-type{font-size:12px;color:#fff;background:#5f6368;border-radius:10px;padding:1px 7px;margin-left:4px;white-space:nowrap}
+#re-resultats small{display:block;color:#666;font-size:12px}
+#re-source{display:block;font-size:11px;color:#777;margin:8px 0}
+#re-fermer{background:#eee}
