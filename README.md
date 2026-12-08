@@ -1,6 +1,6 @@
 # SIG CI
 
-Application SIG (système d'information géographique) pour la Côte d'Ivoire : carte, GPS (avec sa précision), coordonnées UTM (fuseaux 29N et 30N), collecte de points, de lignes et de zones avec photo, tracé des lignes et des zones au GPS en marchant (un trajet, le tour d'un champ), mesure des longueurs et des surfaces, couches à afficher ou masquer, districts, régions et départements avec leur population, carte des points par région, carte de la densité de population, analyses (zone tampon, point le plus proche, carte de chaleur), cours d'eau et lacs, bassins versants, climat (carte de la pluie annuelle et diagramme ombrothermique), relief (carte des altitudes et profil topographique), géologie (grands ensembles), cartes thématiques (couleurs ou cercles proportionnels, avec légende automatique), mise en page de la carte (titre, légende, échelle, flèche du nord, sources) et export en image PNG ou en PDF, table attributaire (tous les éléments collectés dans un tableau, à trier et à filtrer), recherche de lieu par son nom (villes, villages, cours d'eau, montagnes, forêts classées, régions et départements) ou par ses coordonnées, projets séparés (un par enquête), formulaires personnalisés (les questions de chaque projet, comme dans KoboToolbox), modification des éléments déjà collectés, import de fichiers GeoJSON et CSV, et export GeoJSON du projet ouvert. Elle s'installe sur le téléphone et fonctionne aussi sans connexion : le fond de carte « Plan » déjà regardé reste affiché 7 jours quand le réseau manque.
+Application SIG (système d'information géographique) pour la Côte d'Ivoire : carte, GPS (avec sa précision), coordonnées UTM (fuseaux 29N et 30N), collecte de points, de lignes et de zones avec photo, tracé des lignes et des zones au GPS en marchant (un trajet, le tour d'un champ), mesure des longueurs et des surfaces, couches à afficher ou masquer, districts, régions et départements avec leur population, carte des points par région, carte de la densité de population, analyses (zone tampon, point le plus proche, carte de chaleur), cours d'eau et lacs, bassins versants, climat (carte de la pluie annuelle et diagramme ombrothermique), relief (carte des altitudes et profil topographique), géologie (grands ensembles), cartes thématiques (couleurs ou cercles proportionnels, avec légende automatique), mise en page de la carte (titre, légende, échelle, flèche du nord, sources) et export en image PNG ou en PDF, table attributaire (tous les éléments collectés dans un tableau, à trier et à filtrer), recherche de lieu par son nom (villes, villages, cours d'eau, montagnes, forêts classées, régions et départements) ou par ses coordonnées, projets séparés (un par enquête), formulaires personnalisés (les questions de chaque projet, comme dans KoboToolbox), modification des éléments déjà collectés, import de fichiers GeoJSON et CSV, et export du projet ouvert en GeoJSON, avec les photos en fichiers JPEG géolocalisés (ZIP). Elle s'installe sur le téléphone et fonctionne aussi sans connexion : le fond de carte « Plan » déjà regardé reste affiché 7 jours quand le réseau manque.
 
 **Application en ligne :** https://serikevin07-glitch.github.io/sig-ci/
 
@@ -29,6 +29,7 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 | `js/imports.js` | L'import de fichiers GeoJSON et CSV (bouton 📂) |
 | `js/dessin.js` | Le dessin des lignes et des zones, et ce que fait un toucher sur la carte |
 | `js/parcours.js` | Le tracé d'une ligne ou d'une zone au GPS, en marchant, avec les mesures en direct |
+| `js/export.js` | L'export du projet ouvert (bouton « ⬇ Exporter ») : GeoJSON + photos en fichiers JPEG avec leur position GPS (ZIP), ou GeoJSON seul |
 | `js/horsligne.js` | La carte sans connexion : le panneau « 📶 Carte sans connexion », les zones gardées en violet, le message quand le réseau manque |
 | `donnees/regions.geojson` | Les 31 régions et les 2 districts autonomes |
 | `donnees/districts.geojson` | Les 14 districts |
@@ -102,7 +103,7 @@ Chaque point, ligne ou zone appartient à un projet, par exemple « Marché de B
 - Toucher un projet l'ouvre : la carte ne montre plus que ses éléments et se cadre sur eux. La table attributaire, les analyses, les cartes thématiques, la mise en page et l'export ne prennent aussi que le projet ouvert.
 - Ce qu'on ajoute (point, ligne, zone) va dans le projet ouvert. Pour ranger un élément dans un autre projet, on le touche sur la carte : sa bulle a une liste « Projet ».
 - « ➕ Créer » ajoute un projet vide et l'ouvre. « ✏️ Renommer » change le nom du projet ouvert. « 🗑 Supprimer » efface le projet ouvert avec ses éléments, après confirmation ; le dernier projet ne peut pas être supprimé.
-- « ⬇ Exporter » enregistre le projet ouvert, dans un fichier qui porte son nom (par exemple `sig-ci-marche-de-bouake.geojson`).
+- « ⬇ Exporter » enregistre le projet ouvert, dans un fichier qui porte son nom (par exemple `sig-ci-marche-de-bouake.zip` ou `.geojson`) : voir « L'export et les photos ».
 - Les fichiers importés (📂) sont communs à tous les projets.
 - À la mise à jour vers la version 2.6, tout ce qui était déjà collecté est rangé dans un premier projet, « Mon projet ».
 
@@ -150,6 +151,17 @@ Sur le terrain, le réseau manque souvent. Le fond de carte **Plan** (OpenStreet
 - **Pour préparer le terrain** : avec internet, regarde ta zone avec le fond Plan, en zoomant jusqu'au niveau dont tu auras besoin (17 ou 18 pour voir les maisons), dans les 7 jours avant d'y aller.
 - Les fonds **Relief** (OpenTopoMap) et **Satellite** (Esri) ne sont pas gardés.
 
+## L'export et les photos
+
+Le bouton « ⬇ Exporter » ouvre un panneau qui résume le projet ouvert (nombre de points, de lignes, de zones et de photos) et propose deux fichiers :
+
+- **🗂 GeoJSON + photos (.zip)**, le plus complet : le GeoJSON, un dossier `photos` avec chaque photo en vrai fichier JPEG, et un mode d'emploi `LISEZMOI.txt`. Chaque photo porte la position de son élément dans ses données EXIF, comme une photo d'appareil photo : la latitude et la longitude (pour une ligne ou une zone, son centre), l'altitude et la précision du GPS quand elles sont connues, et la date. C'est aussi la meilleure sauvegarde.
+- **🗺 GeoJSON seul (.geojson)** : le même GeoJSON, sans les photos.
+
+Dans le GeoJSON, la propriété `photo` donne le nom du fichier de la photo (par exemple `photos/12-marche-central.jpg`), ou reste vide. Avant la version 3.1, la photo elle-même y était écrite en texte (illisible dans QGIS).
+
+Dans QGIS : décompresser le ZIP dans un dossier, glisser le `.geojson` dans QGIS, puis lancer l'outil « Import geotagged photos » (Boîte à outils de traitements, chercher « photos ») sur le dossier `photos` : QGIS crée une couche de points, et la photo s'affiche quand on identifie un point. Une photo d'un autre format (PNG) est enregistrée en JPEG.
+
 ## La recherche de lieu
 
 Le bouton 🔍, sous les boutons + et −, cherche un lieu par son nom, avec ou sans accents : une ville, un village, un quartier, un cours d'eau, un lac, une montagne, une forêt classée, un parc national, ou une région, un département, un district.
@@ -188,6 +200,6 @@ Si une page et ses fichiers ne sont quand même pas de la même version, le mess
 ## Publier une modification
 
 1. Augmenter `VERSION_APP` dans `js/carte.js`.
-2. Dans `index.html`, mettre le même numéro dans `VERSION_PAGE` et après chaque `?v=` (par exemple `js/app.js?v=3.1`).
-3. Dans `sw.js`, mettre le même numéro dans `APP` (par exemple `3.1`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
+2. Dans `index.html`, mettre le même numéro dans `VERSION_PAGE` et après chaque `?v=` (par exemple `js/app.js?v=3.2`).
+3. Dans `sw.js`, mettre le même numéro dans `APP` (par exemple `3.2`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
 4. Dans GitHub Desktop : écrire un résumé, cliquer sur **Commit to main**, puis sur **Push origin**.

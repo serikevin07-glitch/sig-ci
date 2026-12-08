@@ -348,3 +348,16 @@ body.horsligne #panneau-horsligne{display:block}
 .hl-croix::after{top:13px;left:0;width:28px;height:2px}
 #annonce{position:absolute;z-index:2500;top:104px;left:50%;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:min(90vw,420px);padding:10px 14px;border-radius:10px;background:rgba(32,33,36,.92);color:#fff;font-size:14px;line-height:1.4;text-align:center;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .3s}
 #annonce.visible{opacity:1;visibility:visible}
+
+/* L'export (bouton « ⬇ Exporter », export.js) : un panneau avec un grand bouton par format */
+#panneau-export{display:none;position:absolute;z-index:2000;left:12px;right:12px;bottom:12px;box-sizing:border-box;max-height:85vh;overflow-y:auto;background:#fff;padding:16px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+body.export #panneau-export{display:block}
+@media (min-width:700px){#panneau-export{left:auto;right:64px;width:440px}}
+#ex-resume{font-size:14px;color:#444;margin:6px 0 10px;line-height:1.4}
+.ex-choix{display:block;width:100%;box-sizing:border-box;margin:0 0 10px;padding:12px;text-align:left;border:1px solid #c6dafc;border-radius:10px;background:#f8fbff;color:#222;cursor:pointer;font-size:15px}
+.ex-choix b{display:block;margin-bottom:4px}
+.ex-choix small{display:block;color:#555;font-size:13px;line-height:1.35}
+.ex-choix:disabled{opacity:.55;cursor:default}
+#ex-message{font-size:13px;color:#1a73e8;margin:4px 0}
+#ex-message:empty{display:none}
+#ex-fermer{background:#eee}

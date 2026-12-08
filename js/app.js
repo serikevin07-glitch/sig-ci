@@ -374,11 +374,12 @@ map.on('locationfound', e => {
 });
 map.on('locationerror', e => alert('Position impossible : ' + e.message));
 
-// ---------- Export GeoJSON (points, lignes et zones du projet ouvert) ----------
-$('export').onclick = () => {
-  if (!elements.length) { alert('Rien à exporter pour le moment dans le projet « ' + nomProjetActif() + ' ».'); return; }
+// ---------- Le GeoJSON du projet ouvert (points, lignes et zones), pour l'export (bouton « ⬇ Exporter » : export.js) ----------
+// photoDe(el) : ce qu'écrit la propriété « photo » : le nom du fichier de la photo dans l'export ZIP (« photos/12-marche.jpg »),
+// ou '' pour un élément sans photo. Les photos elles-mêmes ne sont plus dans le GeoJSON (depuis la version 3.1).
+function geojsonDuProjet(photoDe) {
   const lngLat = c => [c[1], c[0]]; // le GeoJSON met la longitude en premier
-  const geo = {type: 'FeatureCollection', features: elements.map(el => {
+  return {type: 'FeatureCollection', features: elements.map(el => {
     const type = typeDe(el);
     const geometry = type === 'point' ? {type: 'Point', coordinates: [el.lng, el.lat]}
       : type === 'ligne' ? {type: 'LineString', coordinates: el.coords.map(lngLat)}
@@ -386,7 +387,7 @@ $('export').onclick = () => {
     // Les réponses aux questions du projet viennent après la description, une propriété par question (formulaires.js).
     const properties = {type, nom: el.nom, categorie: el.cat, description: el.desc};
     if (typeof proprietesReponses === 'function') Object.assign(properties, proprietesReponses(el));
-    Object.assign(properties, {date: el.date, projet: nomProjetActif(), photo: el.photo || ''});
+    Object.assign(properties, {date: el.date, projet: nomProjetActif(), photo: photoDe(el)});
     if (el.modifie) properties.modifie = el.modifie;
     if (type === 'point') {
       // Comment la position a été obtenue, et les coordonnées UTM (fuseau 29N ou 30N, X et Y en mètres)
@@ -410,13 +411,10 @@ $('export').onclick = () => {
     if (dep) properties.departement = dep.nom;
     return {type: 'Feature', geometry, properties};
   })};
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(geo, null, 2)], {type: 'application/geo+json'}));
-  // Le nom du fichier dit de quel projet il vient : « sig-ci-marche-de-bouake.geojson »
-  const nomFichier = nomProjetActif().normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-  a.download = 'sig-ci-' + (nomFichier || 'projet') + '.geojson';
-  a.click();
-};
+}
+// Le nom des fichiers exportés dit de quel projet ils viennent : « sig-ci-marche-de-bouake »
+const enSlug = t => String(t || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const nomExport = () => 'sig-ci-' + (enSlug(nomProjetActif()) || 'projet');
 
 // ---------- Démarrage ----------
 async function demarrer() {

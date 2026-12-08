@@ -2,7 +2,7 @@
 // Il garde une copie de l'application pour qu'elle s'ouvre sans connexion.
 // Une page ne mélange jamais deux versions : tous ses fichiers sont de la version de la page, qu'elle vienne
 // d'internet ou de la copie gardée sur le téléphone (depuis la version 2.7.1).
-const APP = '3.0';             // la version de l'application : la même que VERSION_APP (js/carte.js) et VERSION_PAGE (index.html)
+const APP = '3.1';             // la version de l'application : la même que VERSION_APP (js/carte.js) et VERSION_PAGE (index.html)
 const VERSION = 'sig-ci-' + APP; // le nom de la copie gardée sur le téléphone
 const FICHIERS = [
   './',
@@ -27,6 +27,7 @@ const FICHIERS = [
   './js/dessin.js',
   './js/parcours.js',
   './js/horsligne.js',
+  './js/export.js',
   './donnees/regions.geojson',
   './donnees/districts.geojson',
   './donnees/departements.geojson',
@@ -121,7 +122,7 @@ async function page(e) {
 }
 function noter(page, version) { if (page) versionDesPages.set(page, version); }
 
-// Les autres fichiers. La version voulue est écrite dans l'adresse (?v=3.0), sinon c'est celle de la page.
+// Les autres fichiers. La version voulue est écrite dans l'adresse (?v=3.1), sinon c'est celle de la page.
 // - Même version que la copie : la copie (tout de suite, même avec une connexion lente).
 //   Les fichiers de unpkg ont leur version dans l'adresse (leaflet@1.9.4) : la copie aussi.
 // - Autre version (une mise à jour qui vient d'être publiée) : internet, sans limite de temps,
