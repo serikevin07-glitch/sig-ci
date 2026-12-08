@@ -239,10 +239,14 @@ function afficherCoords() {
   $('coords').innerHTML = lignes.join('<br>') + '<div id="gps-message"></div>';
 }
 
-// Le cercle bleu autour de la position du GPS : sa taille est la précision.
+// Le cercle bleu autour de la position du GPS : sa taille est la précision. Il disparaît quand le formulaire se ferme.
 function montrerCercle(latlng, rayon) {
   if (cercle) map.removeLayer(cercle);
   cercle = L.circle(latlng, {radius: rayon, interactive: false}).addTo(map);
+}
+function effacerCercle() {
+  if (cercle) map.removeLayer(cercle);
+  cercle = null;
 }
 
 // « 🎯 Préciser » : on redemande la position au GPS, et on garde la plus précise des deux. Ce qui est déjà écrit reste.
@@ -307,6 +311,7 @@ $('photo').onchange = () => {
 };
 $('annuler').onclick = () => {
   $('form').style.display = 'none';
+  effacerCercle();
   if (enCours && enCours.parcours) { revenirAuParcours(); return; } // parcours.js : le tracé au GPS n'est pas perdu
   if (enCours && !enCours.el && enCours.type !== 'point') choisirMode('point'); // choisirMode est dans dessin.js
 };
@@ -338,6 +343,7 @@ $('enregistrer').onclick = async () => {
   if (!map.hasLayer(coucheDe[type])) map.addLayer(coucheDe[type]);
   afficher();
   $('form').style.display = 'none';
+  effacerCercle();
   if (depuisParcours) parcoursEnregistre(); // parcours.js : le tracé au GPS est fini
   if (type !== 'point') choisirMode('point');
 };

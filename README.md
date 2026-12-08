@@ -1,6 +1,6 @@
 # SIG CI
 
-Application SIG (système d'information géographique) pour la Côte d'Ivoire : carte, GPS (avec sa précision), coordonnées UTM (fuseaux 29N et 30N), collecte de points, de lignes et de zones avec photo, tracé des lignes et des zones au GPS en marchant (un trajet, le tour d'un champ), mesure des longueurs et des surfaces, couches à afficher ou masquer, districts, régions et départements avec leur population, carte des points par région, carte de la densité de population, analyses (zone tampon, point le plus proche, carte de chaleur), cours d'eau et lacs, bassins versants, climat (carte de la pluie annuelle et diagramme ombrothermique), relief (carte des altitudes et profil topographique), géologie (grands ensembles), cartes thématiques (couleurs ou cercles proportionnels, avec légende automatique), mise en page de la carte (titre, légende, échelle, flèche du nord, sources) et export en image PNG ou en PDF, table attributaire (tous les éléments collectés dans un tableau, à trier et à filtrer), recherche de lieu par son nom (villes, villages, cours d'eau, montagnes, forêts classées, régions et départements) ou par ses coordonnées, projets séparés (un par enquête), formulaires personnalisés (les questions de chaque projet, comme dans KoboToolbox), modification des éléments déjà collectés, import de fichiers GeoJSON et CSV, et export GeoJSON du projet ouvert. Elle s'installe sur le téléphone et fonctionne aussi sans connexion.
+Application SIG (système d'information géographique) pour la Côte d'Ivoire : carte, GPS (avec sa précision), coordonnées UTM (fuseaux 29N et 30N), collecte de points, de lignes et de zones avec photo, tracé des lignes et des zones au GPS en marchant (un trajet, le tour d'un champ), mesure des longueurs et des surfaces, couches à afficher ou masquer, districts, régions et départements avec leur population, carte des points par région, carte de la densité de population, analyses (zone tampon, point le plus proche, carte de chaleur), cours d'eau et lacs, bassins versants, climat (carte de la pluie annuelle et diagramme ombrothermique), relief (carte des altitudes et profil topographique), géologie (grands ensembles), cartes thématiques (couleurs ou cercles proportionnels, avec légende automatique), mise en page de la carte (titre, légende, échelle, flèche du nord, sources) et export en image PNG ou en PDF, table attributaire (tous les éléments collectés dans un tableau, à trier et à filtrer), recherche de lieu par son nom (villes, villages, cours d'eau, montagnes, forêts classées, régions et départements) ou par ses coordonnées, projets séparés (un par enquête), formulaires personnalisés (les questions de chaque projet, comme dans KoboToolbox), modification des éléments déjà collectés, import de fichiers GeoJSON et CSV, et export GeoJSON du projet ouvert. Elle s'installe sur le téléphone et fonctionne aussi sans connexion : le fond de carte « Plan » déjà regardé reste affiché 7 jours quand le réseau manque.
 
 **Application en ligne :** https://serikevin07-glitch.github.io/sig-ci/
 
@@ -29,6 +29,7 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 | `js/imports.js` | L'import de fichiers GeoJSON et CSV (bouton 📂) |
 | `js/dessin.js` | Le dessin des lignes et des zones, et ce que fait un toucher sur la carte |
 | `js/parcours.js` | Le tracé d'une ligne ou d'une zone au GPS, en marchant, avec les mesures en direct |
+| `js/horsligne.js` | La carte sans connexion : le panneau « 📶 Carte sans connexion », les zones gardées en violet, le message quand le réseau manque |
 | `donnees/regions.geojson` | Les 31 régions et les 2 districts autonomes |
 | `donnees/districts.geojson` | Les 14 districts |
 | `donnees/departements.geojson` | Les 108 départements |
@@ -41,7 +42,7 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 | `donnees/relief.png` | La carte des altitudes, en classes |
 | `donnees/geologie.geojson` | Les grands ensembles géologiques (licence CC BY-SA 4.0, voir les sources) |
 | `donnees/lieux.json` | Les 18 853 lieux de la recherche : villes, villages, cours d'eau, montagnes, forêts… (GeoNames, licence CC BY 4.0) |
-| `sw.js` | La copie pour fonctionner sans connexion (service worker), et les fichiers de la bonne version pour chaque page |
+| `sw.js` | La copie pour fonctionner sans connexion (service worker), les fichiers de la bonne version pour chaque page, et le fond Plan déjà regardé (gardé 7 jours) |
 | `manifest.json` | La carte d'identité de l'application installable |
 | `icon-192.png`, `icon-512.png` | Les icônes de l'application |
 
@@ -138,6 +139,17 @@ Pour mesurer un trajet ou un champ sur le terrain : choisir **Ligne** (un trajet
 - **L'écran doit rester allumé et l'application ouverte** : un téléphone arrête le GPS d'une page cachée. Pendant l'enregistrement, l'application demande au téléphone de garder l'écran allumé (s'il le permet). Si l'application se ferme quand même, le tracé n'est pas perdu : on le retrouve en la rouvrant, en pause.
 - **La précision** : le GPS d'un téléphone se trompe de quelques mètres, et l'erreur compte plus sur un petit champ. Avec un GPS à ± 4 m, compter environ 3 % d'erreur sur la surface d'un champ d'1 ha (100 m × 100 m), 5 à 6 % pour 50 m × 50 m, 10 à 15 % pour 20 m × 20 m ; l'erreur double avec un GPS à ± 8 m (estimations par simulation). Il faut aussi marcher bien sur la limite : marcher à 1 m à l'intérieur d'un champ d'1 ha fait perdre 4 % de sa surface.
 
+## La carte sans connexion
+
+Sur le terrain, le réseau manque souvent. Le fond de carte **Plan** (OpenStreetMap) que tu as regardé avec internet est gardé sur le téléphone, et s'affiche quand le réseau ne répond pas (ou pas en 6 secondes) :
+
+- **Ce qui est gardé** : seulement les morceaux de carte (tuiles) que tu as vraiment regardés, avec le fond Plan, à chaque zoom. Rien n'est jamais téléchargé à l'avance ni en plus.
+- **Combien de temps** : 7 jours après la dernière fois que tu les as regardés avec internet. C'est la durée que le serveur d'OpenStreetMap autorise (`stale-if-error=604800`) : ses règles interdisent de télécharger la carte à l'avance pour s'en servir sans connexion ([operations.osmfoundation.org/policies/tiles](https://operations.osmfoundation.org/policies/tiles/)). Au plus 2 000 morceaux sont gardés (environ 40 à 60 Mo) : au-delà, les plus anciens partent.
+- **Sans réseau** : là où la carte a été regardée, elle s'affiche normalement. Si tu zoomes plus près que ce que tu as regardé, tu vois la carte d'un zoom plus petit, agrandie et floue. Ailleurs, la carte est hachurée, et un message le dit.
+- **Le panneau « 📶 Carte sans connexion »**, en bas du menu des couches (là où on choisit Plan, Relief ou Satellite), dit combien de morceaux sont gardés et jusqu'à quand, et pour quels zooms à l'endroit de la croix violette. La case « Montrer en violet les zones gardées » les dessine sur la carte (zooms 13 et plus). « 🗑 Effacer » libère la place.
+- **Pour préparer le terrain** : avec internet, regarde ta zone avec le fond Plan, en zoomant jusqu'au niveau dont tu auras besoin (17 ou 18 pour voir les maisons), dans les 7 jours avant d'y aller.
+- Les fonds **Relief** (OpenTopoMap) et **Satellite** (Esri) ne sont pas gardés.
+
 ## La recherche de lieu
 
 Le bouton 🔍, sous les boutons + et −, cherche un lieu par son nom, avec ou sans accents : une ville, un village, un quartier, un cours d'eau, un lac, une montagne, une forêt classée, un parc national, ou une région, un département, un district.
@@ -168,13 +180,14 @@ Le téléphone garde une copie complète de l'application (service worker `sw.js
 - si la page arrive d'internet en moins de 6 secondes, c'est la dernière version publiée ;
 - sinon (pas de connexion, ou connexion trop lente), c'est la version gardée sur le téléphone ;
 - dans les deux cas, tous les fichiers de la page sont de la même version : jamais une ancienne page avec de nouveaux fichiers ;
-- une nouvelle version se télécharge en arrière-plan, et sert dès l'ouverture suivante.
+- une nouvelle version se télécharge en arrière-plan, et sert dès l'ouverture suivante ;
+- le fond Plan déjà regardé est gardé à part (voir « La carte sans connexion ») : une mise à jour ne l'efface pas.
 
 Si une page et ses fichiers ne sont quand même pas de la même version, le message « Mise à jour en cours… » s'affiche et l'application redémarre toute seule quand la nouvelle version est prête. Si ça recommence dans les 2 minutes, le message demande de vérifier la connexion, puis de fermer et rouvrir l'application.
 
 ## Publier une modification
 
 1. Augmenter `VERSION_APP` dans `js/carte.js`.
-2. Dans `index.html`, mettre le même numéro dans `VERSION_PAGE` et après chaque `?v=` (par exemple `js/app.js?v=3.0`).
-3. Dans `sw.js`, mettre le même numéro dans `APP` (par exemple `3.0`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
+2. Dans `index.html`, mettre le même numéro dans `VERSION_PAGE` et après chaque `?v=` (par exemple `js/app.js?v=3.1`).
+3. Dans `sw.js`, mettre le même numéro dans `APP` (par exemple `3.1`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
 4. Dans GitHub Desktop : écrire un résumé, cliquer sur **Commit to main**, puis sur **Push origin**.

@@ -2,7 +2,7 @@
 // Il garde une copie de l'application pour qu'elle s'ouvre sans connexion.
 // Une page ne mélange jamais deux versions : tous ses fichiers sont de la version de la page, qu'elle vienne
 // d'internet ou de la copie gardée sur le téléphone (depuis la version 2.7.1).
-const APP = '2.9';             // la version de l'application : la même que VERSION_APP (js/carte.js) et VERSION_PAGE (index.html)
+const APP = '3.0';             // la version de l'application : la même que VERSION_APP (js/carte.js) et VERSION_PAGE (index.html)
 const VERSION = 'sig-ci-' + APP; // le nom de la copie gardée sur le téléphone
 const FICHIERS = [
   './',
@@ -26,6 +26,7 @@ const FICHIERS = [
   './js/formulaires.js',
   './js/dessin.js',
   './js/parcours.js',
+  './js/horsligne.js',
   './donnees/regions.geojson',
   './donnees/districts.geojson',
   './donnees/departements.geojson',
@@ -53,6 +54,13 @@ const FICHIERS = [
 // La page, sa présentation et son code : sans eux, l'application ne s'ouvre pas.
 const essentiel = f => f === './' || /\.(js|css)$/.test(f);
 
+// Le fond de carte « Plan » (OpenStreetMap) déjà regardé, pour quand le réseau manque (version 3.0, voir la fin du fichier).
+// Il est gardé à part : une mise à jour de l'application ne l'efface pas.
+const TUILES = 'sig-ci-plan';
+const MAX_TUILES = 2000;                       // environ 40 à 60 Mo
+const DUREE_DEFAUT = 7 * 24 * 3600;            // en secondes, si le serveur ne donne pas de durée
+const TUILE_PLAN = /^https:\/\/tile\.openstreetmap\.org\/(\d+)\/(\d+)\/(\d+)\.png$/;
+
 // 1. Installation : on met une copie des fichiers de côté (deux essais par fichier).
 //    « reload » : on prend les fichiers sur le serveur, jamais une vieille copie du navigateur.
 //    S'il manque un fichier essentiel, la nouvelle version n'est pas installée : l'ancienne reste, entière,
@@ -69,11 +77,11 @@ self.addEventListener('install', e => {
   );
 });
 
-// 2. Activation : on efface les copies des anciennes versions.
+// 2. Activation : on efface les copies des anciennes versions (le fond de carte gardé reste).
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(noms => Promise.all(noms.filter(n => n !== VERSION).map(n => caches.delete(n))))
+      .then(noms => Promise.all(noms.filter(n => n !== VERSION && n !== TUILES).map(n => caches.delete(n))))
       .then(() => self.clients.claim())
   );
 });
@@ -86,7 +94,10 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   const memeSite = url.origin === self.location.origin;
-  // Les tuiles des fonds de carte ne passent pas par ici.
+  // Le fond « Plan » : gardé pour quand le réseau manque (4.)
+  const tuile = req.url.match(TUILE_PLAN);
+  if (tuile) { e.respondWith(tuilePlan(e, Number(tuile[1]), Number(tuile[2]), Number(tuile[3]))); return; }
+  // Les tuiles des autres fonds de carte (Relief, Satellite) ne passent pas par ici : elles ne sont pas gardées.
   if (!memeSite && url.hostname !== 'unpkg.com') return;
   if (req.mode === 'navigate' && memeSite && /\/(index\.html)?$/.test(url.pathname)) e.respondWith(page(e));
   else e.respondWith(fichier(e, url, memeSite));
@@ -110,7 +121,7 @@ async function page(e) {
 }
 function noter(page, version) { if (page) versionDesPages.set(page, version); }
 
-// Les autres fichiers. La version voulue est écrite dans l'adresse (?v=2.9), sinon c'est celle de la page.
+// Les autres fichiers. La version voulue est écrite dans l'adresse (?v=3.0), sinon c'est celle de la page.
 // - Même version que la copie : la copie (tout de suite, même avec une connexion lente).
 //   Les fichiers de unpkg ont leur version dans l'adresse (leaflet@1.9.4) : la copie aussi.
 // - Autre version (une mise à jour qui vient d'être publiée) : internet, sans limite de temps,
@@ -145,4 +156,108 @@ function limite(promesse, ms) {
     const t = setTimeout(() => ko(new Error('trop lent')), ms);
     promesse.then(r => { clearTimeout(t); ok(r); }, err => { clearTimeout(t); ko(err); });
   });
+}
+
+// 4. Le fond de carte « Plan » quand le réseau manque.
+// Les règles d'OpenStreetMap (operations.osmfoundation.org/policies/tiles) interdisent de télécharger la carte
+// à l'avance pour s'en servir sans connexion : on ne demande jamais une tuile que la carte n'affiche pas.
+// Elles demandent aussi de respecter les durées de conservation que donne le serveur. Il envoie
+// « stale-if-error=604800 » : une tuile déjà reçue peut resservir pendant 7 jours quand le serveur ne répond pas.
+// Donc : chaque tuile regardée avec internet est gardée, avec l'heure. Le réseau passe toujours d'abord ;
+// s'il ne répond pas (ou pas en 6 secondes), on ressert la tuile gardée tant qu'elle a moins de 7 jours.
+// Sinon, la tuile d'un zoom plus petit, agrandie (floue) ; sinon, des hachures.
+let ajoutsTuiles = 0, tuilesRangees = false, prevenuA = 0;
+
+async function tuilePlan(e, z, x, y) {
+  const url = e.request.url;
+  if (!tuilesRangees) { tuilesRangees = true; try { e.waitUntil(caches.has(TUILES).then(oui => oui ? caches.open(TUILES).then(ranger) : null).catch(() => {})); } catch (x) {} }
+  // Une demande « cors » pour pouvoir lire la réponse et sa durée (la carte la fait déjà ainsi : crossOrigin dans carte.js).
+  const req = e.request.mode === 'cors' ? e.request : new Request(url, { mode: 'cors', credentials: 'omit' });
+  const reseau = fetch(req).then(rep => {
+    if (rep.status >= 500) throw new Error('serveur en panne'); // « stale-if-error » : comme sans réseau
+    if (rep.ok && rep.type === 'cors') {
+      const garde = garderTuile(url, z, x, y, rep.clone()).catch(() => {});
+      try { e.waitUntil(garde); } catch (x) {}
+    }
+    return rep;
+  });
+  reseau.catch(() => {});
+  try { return await limite(reseau, 6000); } catch (err) {}
+  // Le réseau ne répond pas, ou trop lentement : la tuile gardée, si elle a moins de 7 jours.
+  const gardee = await tuileGardee(url);
+  if (gardee) { prevenir(e); return gardee; }
+  try { return await reseau; } catch (err) {} // rien de gardé : on attend encore le réseau, s'il finit par répondre
+  prevenir(e);
+  return (await tuileAgrandie(z, x, y)) || hachures();
+}
+
+// Garder une tuile reçue, avec l'heure et la durée donnée par le serveur (stale-if-error, sinon max-age, sinon 7 jours).
+async function garderTuile(url, z, x, y, rep) {
+  const cc = rep.headers.get('cache-control') || '';
+  const m = cc.match(/stale-if-error=(\d+)/) || cc.match(/max-age=(\d+)/);
+  const duree = m ? Number(m[1]) : DUREE_DEFAUT;
+  const corps = await rep.blob();
+  const c = await caches.open(TUILES);
+  await c.delete(url); // elle passe en dernier : les plus anciennes partent d'abord
+  await c.put(url, new Response(corps, { headers: {
+    'content-type': rep.headers.get('content-type') || 'image/png',
+    'x-tuile': z + '/' + x + '/' + y, 'x-gardee': String(Date.now()), 'x-duree': String(duree), 'x-octets': String(corps.size)
+  } }));
+  if (++ajoutsTuiles % 50 === 0) await ranger(c);
+}
+const encoreValable = r => Date.now() - Number(r.headers.get('x-gardee') || 0) <= Number(r.headers.get('x-duree') || DUREE_DEFAUT) * 1000;
+
+// (caches.match avec cacheName : chercher sans créer la copie du fond de carte quand rien n'a encore été gardé)
+async function tuileGardee(url) {
+  const r = await caches.match(url, { cacheName: TUILES });
+  if (!r) return null;
+  if (encoreValable(r)) return r;
+  await (await caches.open(TUILES)).delete(url); // plus de 7 jours : elle ne sert plus
+  return null;
+}
+
+// Ranger : effacer les tuiles de plus de 7 jours, puis les plus anciennes au-delà de MAX_TUILES.
+async function ranger(c) {
+  const cles = await c.keys(), restantes = [];
+  for (const k of cles) {
+    const r = await c.match(k);
+    if (r && encoreValable(r)) restantes.push(k); else await c.delete(k);
+  }
+  for (let i = 0; i < restantes.length - MAX_TUILES; i++) await c.delete(restantes[i]);
+}
+
+// Une tuile jamais regardée à ce zoom : la tuile gardée d'un zoom plus petit (jusqu'à 6 de moins), agrandie.
+async function tuileAgrandie(z, x, y) {
+  if (typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap === 'undefined') return null;
+  for (let d = 1; d <= 6 && d <= z; d++) {
+    const xp = x >> d, yp = y >> d;
+    const r = await caches.match('https://tile.openstreetmap.org/' + (z - d) + '/' + xp + '/' + yp + '.png', { cacheName: TUILES });
+    if (!r || !encoreValable(r)) continue;
+    try {
+      const image = await createImageBitmap(await r.blob());
+      const part = image.width / (1 << d); // la part de la tuile parente, en pixels
+      const toile = new OffscreenCanvas(256, 256), ctx = toile.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(image, (x - (xp << d)) * part, (y - (yp << d)) * part, part, part, 0, 0, 256, 256);
+      const blob = await toile.convertToBlob({ type: 'image/png' });
+      return new Response(blob, { headers: { 'content-type': 'image/png', 'x-sig-ci': 'agrandie-depuis-' + (z - d) } });
+    } catch (err) {}
+  }
+  return null;
+}
+
+// Rien de gardé ici : des hachures grises (elles se raccordent d'une tuile à l'autre).
+function hachures() {
+  let traits = '';
+  for (let k = 0; k <= 8; k++) traits += 'M' + (64 * k + 8) + ' -8L-8 ' + (64 * k + 8);
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#ebe8e3"/>' +
+    '<path d="' + traits + '" stroke="#d9d4cc" stroke-width="12"/></svg>';
+  return new Response(svg, { headers: { 'content-type': 'image/svg+xml', 'x-sig-ci': 'hachures' } });
+}
+
+// Prévenir la page (au plus une fois par minute) : elle affiche « Pas de réseau pour le fond de carte… » (horsligne.js).
+function prevenir(e) {
+  if (Date.now() - prevenuA < 60000) return;
+  prevenuA = Date.now();
+  self.clients.get(e.clientId).then(c => { if (c) c.postMessage({ type: 'plan-sans-reseau' }); }).catch(() => {});
 }
