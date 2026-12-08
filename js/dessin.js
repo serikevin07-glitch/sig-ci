@@ -40,12 +40,15 @@ function dessinerBrouillon() {
   if (mode === 'zone' && n > 2) texte += ' · ' + texteSurface(surfaceM2(sommets)) + ' · périmètre ' + texteLongueur(perimetreM(sommets));
   if (n === 0) texte = 'Touche la carte pour placer le premier sommet.';
   $('mesure-dessin').textContent = texte;
+  // Avant le premier sommet : on peut aussi tracer la ligne ou la zone au GPS, en marchant (parcours.js)
+  $('dessin-gps').style.display = n ? 'none' : '';
 }
 
 // Un toucher sur la carte : un point en mode Point, un sommet en mode Ligne ou Zone,
 // la région touchée en mode Info. En mode Point, un toucher qui vient de fermer une bulle ne fait rien d'autre.
 map.on('popupclose', () => { bulleFermeeA = Date.now(); });
 map.on('click', e => {
+  if (document.body.classList.contains('pa-reglages')) return; // les réglages du tracé au GPS sont ouverts (parcours.js)
   if (mode === 'info') { ouvrirInfo(e.latlng); return; } // ouvrirInfo est dans regions.js
   if (Date.now() - bulleFermeeA < 100) return;
   if (enCours && enCours.el && $('form').style.display === 'block') return; // un élément en cours de modification : on ne le perd pas
@@ -76,5 +79,5 @@ $('annuler-dessin').onclick = () => choisirMode('point');
 $('terminer').onclick = () => {
   const minimum = mode === 'zone' ? 3 : 2;
   if (sommets.length < minimum) { alert('Place au moins ' + minimum + ' sommets.'); return; }
-  ouvrirFormulaire(mode, sommets.slice());
+  ouvrirFormulaire(mode, sommets.slice(), null, {origine: 'carte'}); // une ligne ou une zone dessinée à la main sur la carte
 };

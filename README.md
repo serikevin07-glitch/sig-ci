@@ -1,6 +1,6 @@
 # SIG CI
 
-Application SIG (système d'information géographique) pour la Côte d'Ivoire : carte, GPS (avec sa précision), coordonnées UTM (fuseaux 29N et 30N), collecte de points, de lignes et de zones avec photo, mesure des longueurs et des surfaces, couches à afficher ou masquer, districts, régions et départements avec leur population, carte des points par région, carte de la densité de population, analyses (zone tampon, point le plus proche, carte de chaleur), cours d'eau et lacs, bassins versants, climat (carte de la pluie annuelle et diagramme ombrothermique), relief (carte des altitudes et profil topographique), géologie (grands ensembles), cartes thématiques (couleurs ou cercles proportionnels, avec légende automatique), mise en page de la carte (titre, légende, échelle, flèche du nord, sources) et export en image PNG ou en PDF, table attributaire (tous les éléments collectés dans un tableau, à trier et à filtrer), recherche de lieu par son nom (villes, villages, cours d'eau, montagnes, forêts classées, régions et départements) ou par ses coordonnées, projets séparés (un par enquête), formulaires personnalisés (les questions de chaque projet, comme dans KoboToolbox), modification des éléments déjà collectés, import de fichiers GeoJSON et CSV, et export GeoJSON du projet ouvert. Elle s'installe sur le téléphone et fonctionne aussi sans connexion.
+Application SIG (système d'information géographique) pour la Côte d'Ivoire : carte, GPS (avec sa précision), coordonnées UTM (fuseaux 29N et 30N), collecte de points, de lignes et de zones avec photo, tracé des lignes et des zones au GPS en marchant (un trajet, le tour d'un champ), mesure des longueurs et des surfaces, couches à afficher ou masquer, districts, régions et départements avec leur population, carte des points par région, carte de la densité de population, analyses (zone tampon, point le plus proche, carte de chaleur), cours d'eau et lacs, bassins versants, climat (carte de la pluie annuelle et diagramme ombrothermique), relief (carte des altitudes et profil topographique), géologie (grands ensembles), cartes thématiques (couleurs ou cercles proportionnels, avec légende automatique), mise en page de la carte (titre, légende, échelle, flèche du nord, sources) et export en image PNG ou en PDF, table attributaire (tous les éléments collectés dans un tableau, à trier et à filtrer), recherche de lieu par son nom (villes, villages, cours d'eau, montagnes, forêts classées, régions et départements) ou par ses coordonnées, projets séparés (un par enquête), formulaires personnalisés (les questions de chaque projet, comme dans KoboToolbox), modification des éléments déjà collectés, import de fichiers GeoJSON et CSV, et export GeoJSON du projet ouvert. Elle s'installe sur le téléphone et fonctionne aussi sans connexion.
 
 **Application en ligne :** https://serikevin07-glitch.github.io/sig-ci/
 
@@ -28,6 +28,7 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 | `js/relief.js` | Le relief : la carte des altitudes, l'altitude en mode Info et le profil topographique des lignes |
 | `js/imports.js` | L'import de fichiers GeoJSON et CSV (bouton 📂) |
 | `js/dessin.js` | Le dessin des lignes et des zones, et ce que fait un toucher sur la carte |
+| `js/parcours.js` | Le tracé d'une ligne ou d'une zone au GPS, en marchant, avec les mesures en direct |
 | `donnees/regions.geojson` | Les 31 régions et les 2 districts autonomes |
 | `donnees/districts.geojson` | Les 14 districts |
 | `donnees/departements.geojson` | Les 108 départements |
@@ -127,6 +128,16 @@ Chaque point garde la façon dont sa position a été obtenue : au GPS (« 📍 
 - **Les coordonnées UTM** (WGS 84) s'affichent dans le formulaire, dans la bulle des points, en mode Info et dans la table : X et Y en mètres, dans le fuseau 29N à l'ouest de la longitude 6° Ouest (Man, Odienné, San-Pédro) ou 30N à l'est (Bouaké, Abidjan, Korhogo). Elles sont calculées comme dans QGIS (EPSG:32629 et EPSG:32630), au millimètre près.
 - **L'export** ajoute pour chaque point : `origine` (gps, carte, lieu ou coordonnees), `precision_m` et `altitude_m` (au GPS), `utm_zone`, `utm_x` et `utm_y`.
 
+## Tracer une ligne ou une zone au GPS, en marchant
+
+Pour mesurer un trajet ou un champ sur le terrain : choisir **Ligne** (un trajet, une route, une piste) ou **Zone** (un champ, un quartier), puis toucher « 🚶 Ou tracer au GPS, en marchant ».
+
+- **Les réglages** : les sommets s'ajoutent tout seuls pendant qu'on avance (un sommet tous les 5 à 25 m, selon la précision du GPS), ou seulement quand on touche « 📍 Sommet ici » (à chaque coin d'un champ). On choisit aussi la précision demandée au GPS (± 10, 20 ou 50 m) : tant que le GPS est moins précis, rien n'est enregistré.
+- **Pendant la marche**, le panneau donne en direct la longueur (ligne), ou la surface et le périmètre (zone), le nombre de sommets, la durée et la précision du GPS. Pour une zone, il dit à quelle distance est le point de départ. La carte suit la position. « ⏸ Pause » arrête l'enregistrement, « ↶ Retirer » enlève le dernier sommet. Toucher le point bleu ajoute un point (puits, école…) à l'endroit où l'on est, sans arrêter le tracé.
+- **« ✓ Terminer »** ouvre le formulaire de la ligne ou de la zone (« Annuler » y revient au tracé, sans le perdre). Elle garde comment elle a été tracée : au GPS, avec la précision moyenne de ses sommets et la durée. C'est écrit dans sa bulle, dans la table (colonne Position) et dans l'export (`origine`, `precision_m`, `duree_s`). Une ligne ou une zone dessinée à la main garde `origine` = carte.
+- **L'écran doit rester allumé et l'application ouverte** : un téléphone arrête le GPS d'une page cachée. Pendant l'enregistrement, l'application demande au téléphone de garder l'écran allumé (s'il le permet). Si l'application se ferme quand même, le tracé n'est pas perdu : on le retrouve en la rouvrant, en pause.
+- **La précision** : le GPS d'un téléphone se trompe de quelques mètres, et l'erreur compte plus sur un petit champ. Avec un GPS à ± 4 m, compter environ 3 % d'erreur sur la surface d'un champ d'1 ha (100 m × 100 m), 5 à 6 % pour 50 m × 50 m, 10 à 15 % pour 20 m × 20 m ; l'erreur double avec un GPS à ± 8 m (estimations par simulation). Il faut aussi marcher bien sur la limite : marcher à 1 m à l'intérieur d'un champ d'1 ha fait perdre 4 % de sa surface.
+
 ## La recherche de lieu
 
 Le bouton 🔍, sous les boutons + et −, cherche un lieu par son nom, avec ou sans accents : une ville, un village, un quartier, un cours d'eau, un lac, une montagne, une forêt classée, un parc national, ou une région, un département, un district.
@@ -140,7 +151,7 @@ Le bouton 🔍, sous les boutons + et −, cherche un lieu par son nom, avec ou 
 
 ## La table attributaire
 
-Le bouton 📋 montre tous les points, lignes et zones collectés dans un tableau, comme la table attributaire de QGIS : le nom, le type, la catégorie, les réponses aux questions du projet (une colonne par question), la mesure (longueur ou surface), la région, le département, la date, la description, les coordonnées, les coordonnées UTM et l'origine de la position (GPS avec sa précision, carte, recherche ou coordonnées). Sur un téléphone, le tableau glisse sur le côté et la colonne du nom reste visible à gauche.
+Le bouton 📋 montre tous les points, lignes et zones collectés dans un tableau, comme la table attributaire de QGIS : le nom, le type, la catégorie, les réponses aux questions du projet (une colonne par question), la mesure (longueur ou surface), la région, le département, la date, la description, les coordonnées, les coordonnées UTM et l'origine de la position (GPS avec sa précision, carte, recherche ou coordonnées ; pour une ligne ou une zone : GPS avec la précision moyenne, ou carte). Sur un téléphone, le tableau glisse sur le côté et la colonne du nom reste visible à gauche.
 
 - Toucher un titre de colonne trie le tableau ; le toucher encore inverse l'ordre. Au départ, les plus récents sont en haut. Les numéros sont rangés dans l'ordre (« Point 2 » avant « Point 10 »).
 - La recherche trouve un nom, une catégorie, une description, une réponse, une région, un district ou un département, avec ou sans accents (« korhogo » trouve « Korhogo », « gbeke » trouve « Gbêkê »).
@@ -164,6 +175,6 @@ Si une page et ses fichiers ne sont quand même pas de la même version, le mess
 ## Publier une modification
 
 1. Augmenter `VERSION_APP` dans `js/carte.js`.
-2. Dans `index.html`, mettre le même numéro dans `VERSION_PAGE` et après chaque `?v=` (par exemple `js/app.js?v=2.9`).
-3. Dans `sw.js`, mettre le même numéro dans `APP` (par exemple `2.9`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
+2. Dans `index.html`, mettre le même numéro dans `VERSION_PAGE` et après chaque `?v=` (par exemple `js/app.js?v=3.0`).
+3. Dans `sw.js`, mettre le même numéro dans `APP` (par exemple `3.0`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
 4. Dans GitHub Desktop : écrire un résumé, cliquer sur **Commit to main**, puis sur **Push origin**.

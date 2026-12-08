@@ -59,7 +59,7 @@ function htmlReponses(el) {
 // Les réponses dans l'export GeoJSON : une propriété par question, au nom de la question (appelée par app.js).
 // Les nombres restent des nombres (pour QGIS), les dates sont écrites AAAA-MM-JJ, plusieurs choix sont séparés par « ; ».
 const PROPRIETES_RESERVEES = ['type', 'nom', 'categorie', 'description', 'date', 'modifie', 'projet', 'photo', 'origine', 'precision_m', 'altitude_m',
-  'precision_altitude_m', 'utm_zone', 'utm_x', 'utm_y', 'longueur_m', 'surface_m2', 'perimetre_m', 'region', 'district', 'departement'];
+  'precision_altitude_m', 'utm_zone', 'utm_x', 'utm_y', 'duree_s', 'longueur_m', 'surface_m2', 'perimetre_m', 'region', 'district', 'departement'];
 function proprietesReponses(el) {
   const props = {}, rep = el.reponses || {};
   questionsDe(el).forEach(q => {

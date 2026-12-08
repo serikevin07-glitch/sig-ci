@@ -8,12 +8,12 @@
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#1a73e8">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<!-- ?v=2.8 et VERSION_PAGE : à changer à chaque version (comme VERSION_APP dans js/carte.js et APP dans sw.js). -->
-<link rel="stylesheet" href="css/style.css?v=2.8">
+<!-- ?v=2.9 et VERSION_PAGE : à changer à chaque version (comme VERSION_APP dans js/carte.js et APP dans sw.js). -->
+<link rel="stylesheet" href="css/style.css?v=2.9">
 <!-- La version de cette page (les fichiers js/ doivent avoir la même : voir js/carte.js), et le service worker (sw.js) :
      à chaque ouverture, on vérifie s'il existe une nouvelle version. -->
 <script>
-var VERSION_PAGE = '2.8';
+var VERSION_PAGE = '2.9';
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}));
 </script>
 </head>
@@ -37,10 +37,53 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 <!-- Le panneau affiché pendant le dessin d'une ligne ou d'une zone -->
 <div id="panneau-dessin">
   <div id="mesure-dessin"></div>
+  <!-- Avant le premier sommet : tracer la ligne ou la zone au GPS, en marchant (parcours.js) -->
+  <button id="dessin-gps" type="button">🚶 Ou tracer au GPS, en marchant</button>
   <div class="row">
     <button id="retirer">↶ Retirer</button>
     <button id="annuler-dessin">✕ Annuler</button>
     <button id="terminer">✓ Terminer</button>
+  </div>
+</div>
+
+<!-- Une ligne (un trajet) ou une zone (le tour d'un champ) tracée au GPS, en marchant (parcours.js) :
+     d'abord les réglages, puis l'enregistrement, avec les mesures en direct -->
+<div id="panneau-parcours">
+  <div id="pa-reglages">
+    <b id="pa-titre">Ligne au GPS</b>
+    <small id="pa-explication"></small>
+    <label for="pa-mode">Les sommets</label>
+    <select id="pa-mode">
+      <option value="auto">Tout seuls, en avançant (conseillé)</option>
+      <option value="coins">Quand je touche « 📍 Sommet ici »</option>
+    </select>
+    <label for="pa-seuil">Précision demandée au GPS</label>
+    <select id="pa-seuil">
+      <option value="10">± 10 m : très précis, parfois long</option>
+      <option value="20">± 20 m : conseillé</option>
+      <option value="50">± 50 m : sous les arbres, en ville</option>
+    </select>
+    <small class="pa-note">Garde l'application ouverte et l'écran allumé pendant toute la marche : si l'écran s'éteint ou si tu changes d'application, l'enregistrement s'arrête jusqu'à ton retour. Le GPS et l'écran allumé usent la batterie : charge ton téléphone avant une longue marche.</small>
+    <div class="row">
+      <button id="pa-fermer" type="button">Annuler</button>
+      <button id="pa-commencer" type="button">▶ Commencer</button>
+    </div>
+  </div>
+  <div id="pa-enregistrement">
+    <div id="pa-etat"></div>
+    <div id="pa-mesure"></div>
+    <div id="pa-message"></div>
+    <small id="pa-conseil"></small>
+    <button id="pa-suivre" type="button">🎯 Revenir sur ma position</button>
+    <div class="row">
+      <button id="pa-sommet" type="button">📍 Sommet ici</button>
+      <button id="pa-pause" type="button">⏸ Pause</button>
+    </div>
+    <div class="row">
+      <button id="pa-retirer" type="button">↶ Retirer</button>
+      <button id="pa-annuler" type="button">✕ Annuler</button>
+      <button id="pa-terminer" type="button">✓ Terminer</button>
+    </div>
   </div>
 </div>
 
@@ -204,24 +247,25 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 <!-- La bibliothèque de carte et son extension « carte de chaleur », puis les fichiers de l'application, dans cet ordre. -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
-<script src="js/carte.js?v=2.8"></script>
-<script src="js/mesures.js?v=2.8"></script>
-<script src="js/db.js?v=2.8"></script>
-<script src="js/app.js?v=2.8"></script>
-<script src="js/regions.js?v=2.8"></script>
-<script src="js/analyses.js?v=2.8"></script>
-<script src="js/themes.js?v=2.8"></script>
-<script src="js/climat.js?v=2.8"></script>
-<script src="js/relief.js?v=2.8"></script>
-<script src="js/geologie.js?v=2.8"></script>
-<script src="js/imports.js?v=2.8"></script>
-<script src="js/cartes.js?v=2.8"></script>
-<script src="js/miseenpage.js?v=2.8"></script>
-<script src="js/table.js?v=2.8"></script>
-<script src="js/recherche.js?v=2.8"></script>
-<script src="js/projets.js?v=2.8"></script>
-<script src="js/formulaires.js?v=2.8"></script>
-<script src="js/dessin.js?v=2.8"></script>
+<script src="js/carte.js?v=2.9"></script>
+<script src="js/mesures.js?v=2.9"></script>
+<script src="js/db.js?v=2.9"></script>
+<script src="js/app.js?v=2.9"></script>
+<script src="js/regions.js?v=2.9"></script>
+<script src="js/analyses.js?v=2.9"></script>
+<script src="js/themes.js?v=2.9"></script>
+<script src="js/climat.js?v=2.9"></script>
+<script src="js/relief.js?v=2.9"></script>
+<script src="js/geologie.js?v=2.9"></script>
+<script src="js/imports.js?v=2.9"></script>
+<script src="js/cartes.js?v=2.9"></script>
+<script src="js/miseenpage.js?v=2.9"></script>
+<script src="js/table.js?v=2.9"></script>
+<script src="js/recherche.js?v=2.9"></script>
+<script src="js/projets.js?v=2.9"></script>
+<script src="js/formulaires.js?v=2.9"></script>
+<script src="js/dessin.js?v=2.9"></script>
+<script src="js/parcours.js?v=2.9"></script>
 <!-- Les fichiers js/ sont-ils de la même version que cette page ? Sinon (connexion lente juste après une mise à jour),
      la page se recharge : voir miseAJourIncomplete dans js/carte.js. -->
 <script>

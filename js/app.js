@@ -70,6 +70,7 @@ function htmlBulle(el) {
   if (typeDe(el) === 'ligne') html += '<br>Longueur : ' + texteLongueur(el.longueur);
   if (typeDe(el) === 'zone') html += '<br>Surface : ' + texteSurface(el.surface) + '<br>Périmètre : ' + texteLongueur(el.perimetre);
   if (typeDe(el) === 'point') html += '<br><small class="bulle-position">' + htmlPosition(el) + '</small>';
+  else if (texteTrace(el, el.coords.length)) html += '<br><small class="bulle-position">' + esc(texteTrace(el, el.coords.length)) + '</small>';
   html += '<br><small>' + esc(el.date) + (el.modifie ? ' · modifié le ' + esc(el.modifie) : '') + '</small>';
   if (el.photo && String(el.photo).startsWith('data:image/')) html += '<br><img class="popup-photo" src="' + esc(el.photo) + '">';
   if (typeof htmlAnalyses === 'function') html += htmlAnalyses(el); // dans analyses.js
@@ -106,6 +107,20 @@ function texteAltitudeGPS(p) {
 function htmlPosition(el) {
   return ['Lat ' + el.lat.toFixed(5) + ' · Lng ' + el.lng.toFixed(5), texteUTM(el.lat, el.lng), textePosition(el), texteAltitudeGPS(el)]
     .filter(Boolean).map(esc).join('<br>');
+}
+// ---------- Le tracé d'une ligne ou d'une zone (phase 8.4) : dessiné sur la carte, ou enregistré au GPS en marchant (parcours.js) ----------
+// Une durée en secondes : « 45 s », « 12 min 05 s », « 1 h 05 min »
+function texteDuree(s) {
+  s = Math.max(0, Math.round(s));
+  const h = Math.floor(s / 3600), min = Math.floor(s % 3600 / 60), sec = s % 60, deux = x => String(x).padStart(2, '0');
+  return h ? h + ' h ' + deux(min) + ' min' : min ? min + ' min' + (sec ? ' ' + deux(sec) + ' s' : '') : sec + ' s';
+}
+// « Tracée au GPS en 12 min 05 s : 48 sommets · précision moyenne ± 6 m » ; « Dessinée sur la carte : 5 sommets »
+function texteTrace(el, n) {
+  if (el.origine === 'carte') return 'Dessinée sur la carte : ' + pluriel(n, 'sommet');
+  if (el.origine !== 'gps') return '';
+  return 'Tracée au GPS' + (typeof el.duree === 'number' ? ' en ' + texteDuree(el.duree) : '') + ' : ' + pluriel(n, 'sommet') +
+    (typeof el.precision === 'number' ? ' · précision moyenne ± ' + nombreFr(el.precision, 0) + ' m' : '');
 }
 
 // La bulle d'information : au-dessus de l'épingle pour un point, là où on a touché pour une ligne ou une zone.
@@ -170,8 +185,10 @@ Object.keys(COULEURS_DEFAUT).forEach(k => {
 // ---------- Le formulaire ----------
 // type : 'point', 'ligne' ou 'zone' ; geom : une position (point) ou la liste des sommets ;
 // el : l'élément à modifier (bouton « ✏️ Modifier » de sa bulle), ou rien pour un nouvel élément ;
-// position (un nouveau point) : comment elle a été obtenue, {origine: 'gps' | 'carte' | 'lieu' | 'coordonnees', precision…}.
+// position (un nouveau point) : comment elle a été obtenue, {origine: 'gps' | 'carte' | 'lieu' | 'coordonnees', precision…} ;
+// (une nouvelle ligne ou zone) : comment elle a été tracée, {origine: 'carte'} ou {origine: 'gps', precision (moyenne), duree (en s)}.
 // Les questions du projet (formulaires.js) s'ajoutent sous la description.
+// Un tracé au GPS (parcours.js) met enCours.parcours à true : « Annuler » revient alors au tracé, sans le perdre.
 function ouvrirFormulaire(type, geom, el, position) {
   const projet = el ? projetDe(el) : projetActif;
   const questions = typeof questionsDuProjet === 'function' ? questionsDuProjet(type, projet) : [];
@@ -203,8 +220,17 @@ function afficherCoords() {
         (el ? '' : ' <button type="button" id="preciser" onclick="preciserPosition()">🎯 Préciser</button>'));
       if (!el && q === 'faible') lignes.push('<span class="gps-conseil">Va à l\'air libre et attends quelques secondes, puis touche « 🎯 Préciser ».</span>');
     } else if (ORIGINES[p.origine]) lignes.push(esc('Position : ' + ORIGINES[p.origine]));
-  } else if (type === 'ligne') lignes.push(esc('Longueur : ' + texteLongueur(longueurM(geom))));
-  else lignes.push(esc('Surface : ' + texteSurface(surfaceM2(geom)) + ' · Périmètre : ' + texteLongueur(perimetreM(geom))));
+  } else {
+    lignes.push(esc(type === 'ligne' ? 'Longueur : ' + texteLongueur(longueurM(geom))
+      : 'Surface : ' + texteSurface(surfaceM2(geom)) + ' · Périmètre : ' + texteLongueur(perimetreM(geom))));
+    // Comment elle a été tracée : au GPS (la précision moyenne de ses sommets, en couleur), ou sur la carte
+    const p = el || enCours.position || {};
+    if (p.origine === 'gps') {
+      const q = typeof p.precision === 'number' ? qualiteGPS(p.precision) : '';
+      lignes.push((q ? '<span class="gps-' + q + '">📡 Tracée au GPS : précision moyenne ± ' + nombreFr(p.precision, 0) + ' m (' + q + ')</span>' : '📡 Tracée au GPS') +
+        '<br>' + esc(pluriel(geom.length, 'sommet') + (typeof p.duree === 'number' ? ' · ' + texteDuree(p.duree) : '')));
+    } else if (p.origine === 'carte') lignes.push(esc('Dessinée sur la carte : ' + pluriel(geom.length, 'sommet')));
+  }
   const ici = type === 'point' ? {lat: geom.lat, lng: geom.lng} : {coords: geom};
   const region = typeof regionDeElement === 'function' ? regionDeElement(ici) : null; // dans regions.js
   const dep = typeof departementDeElement === 'function' ? departementDeElement(ici) : null;
@@ -281,12 +307,13 @@ $('photo').onchange = () => {
 };
 $('annuler').onclick = () => {
   $('form').style.display = 'none';
+  if (enCours && enCours.parcours) { revenirAuParcours(); return; } // parcours.js : le tracé au GPS n'est pas perdu
   if (enCours && !enCours.el && enCours.type !== 'point') choisirMode('point'); // choisirMode est dans dessin.js
 };
 $('enregistrer').onclick = async () => {
   const nom = $('nom').value.trim();
   if (!nom) { alert('Donne un nom à cet élément.'); return; }
-  const {type, geom, el: ancien, projet, questions} = enCours;
+  const {type, geom, el: ancien, projet, questions, parcours: depuisParcours} = enCours;
   const reponses = questions.length ? reponsesDuFormulaire(questions) : {}; // dans formulaires.js
   if (!reponses) return; // une question obligatoire sans réponse, ou un nombre mal écrit : le formulaire reste ouvert
   const champs = {nom, cat: $('cat').value, desc: $('desc').value.trim(), photo: photoEnCours};
@@ -298,6 +325,8 @@ $('enregistrer').onclick = async () => {
     el.coords = geom;
     if (type === 'ligne') el.longueur = longueurM(geom);
     else { el.surface = surfaceM2(geom); el.perimetre = perimetreM(geom); }
+    // Une ligne ou une zone garde comment elle a été tracée : sur la carte, ou au GPS (précision moyenne, durée).
+    Object.assign(el, enCours.position || {});
   }
   $('enregistrer').disabled = true;
   try { el.id = await DB.ajouter(el); }
@@ -309,6 +338,7 @@ $('enregistrer').onclick = async () => {
   if (!map.hasLayer(coucheDe[type])) map.addLayer(coucheDe[type]);
   afficher();
   $('form').style.display = 'none';
+  if (depuisParcours) parcoursEnregistre(); // parcours.js : le tracé au GPS est fini
   if (type !== 'point') choisirMode('point');
 };
 // Un élément modifié : sa date de collecte ne change pas, la date de la modification est ajoutée.
@@ -360,6 +390,11 @@ $('export').onclick = () => {
       if (typeof el.precisionAltitude === 'number') properties.precision_altitude_m = el.precisionAltitude;
       const u = versUTM(el.lat, el.lng);
       Object.assign(properties, {utm_zone: nomFuseau(u), utm_x: Math.round(u.x * 100) / 100, utm_y: Math.round(u.y * 100) / 100});
+    } else {
+      // Comment la ligne ou la zone a été tracée : sur la carte, ou au GPS (précision moyenne des sommets, durée en secondes)
+      if (el.origine === 'gps' || el.origine === 'carte') properties.origine = el.origine;
+      if (typeof el.precision === 'number') properties.precision_m = el.precision;
+      if (typeof el.duree === 'number') properties.duree_s = el.duree;
     }
     if (type === 'ligne') properties.longueur_m = Math.round(el.longueur);
     if (type === 'zone') { properties.surface_m2 = Math.round(el.surface); properties.perimetre_m = Math.round(el.perimetre); }

@@ -14,10 +14,13 @@ const COLONNES_TABLE = [
   {cle: 'desc', titre: 'Description'},
   {cle: 'lieu', titre: 'Coordonnées'},
   {cle: 'utm', titre: 'UTM'},          // phase 8 : fuseau, X et Y en mètres (points)
-  {cle: 'origine', titre: 'Position'}  // phase 8 : GPS (avec sa précision), carte, recherche ou coordonnées
+  {cle: 'origine', titre: 'Position'}  // phase 8 : GPS (avec sa précision), carte, recherche ou coordonnées ;
+                                       // une ligne ou une zone : GPS (précision moyenne de ses sommets) ou carte
 ];
-// Pour trier la colonne Position : les points du GPS du plus précis au moins précis, puis la carte, la recherche, les coordonnées
+// Pour trier la colonne Position : les éléments du GPS du plus précis au moins précis, puis la carte, la recherche, les coordonnées
 const ORDRE_ORIGINES = {carte: 1e6, lieu: 2e6, coordonnees: 3e6};
+// Une origine connue : pour un point, l'une des quatre ; pour une ligne ou une zone, GPS ou carte (avant la version 2.9 : aucune)
+const aOrigine = el => typeDe(el) === 'point' ? Boolean(ORIGINES_COURTES[el.origine]) : el.origine === 'gps' || el.origine === 'carte';
 const NOMS_TYPES = {point: 'Point', ligne: 'Ligne', zone: 'Zone'};
 const ORDRE_TYPES = {point: 0, ligne: 1, zone: 2};
 let lignesTable = [];                   // une ligne par élément : ses textes et ses clés de tri
@@ -58,7 +61,7 @@ function preparerTable() {
         date: el.date || '', desc: el.desc || '',
         lieu: type === 'point' ? lat.toFixed(5) + ', ' + lng.toFixed(5) : pluriel(el.coords.length, 'sommet'),
         utm: type === 'point' ? texteUTMCourt(lat, lng) : '—',
-        origine: type !== 'point' || !ORIGINES_COURTES[el.origine] ? '—'
+        origine: !aOrigine(el) ? '—'
           : ORIGINES_COURTES[el.origine] + (el.origine === 'gps' && typeof el.precision === 'number' ? ' ± ' + nombreFr(el.precision, 0) + ' m' : '')
       },
       tri: { // les mesures se trient par type : les points, puis les lignes par longueur, puis les zones par surface
@@ -68,7 +71,7 @@ function preparerTable() {
         date: cleDate(el), desc: sansAccents(el.desc),
         lieu: type === 'point' ? lat : 1000 + el.coords.length,
         utm: type === 'point' ? (u => u.fuseau * 1e7 + u.x)(versUTM(lat, lng)) : null,
-        origine: type !== 'point' || !ORIGINES_COURTES[el.origine] ? null
+        origine: !aOrigine(el) ? null
           : el.origine === 'gps' ? (typeof el.precision === 'number' ? el.precision : 999999) : ORDRE_ORIGINES[el.origine]
       },
       recherche: sansAccents([el.nom, el.cat, el.desc, region && region.nom, region && region.district, dep && dep.nom].join(' '))
