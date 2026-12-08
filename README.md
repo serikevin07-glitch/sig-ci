@@ -40,7 +40,7 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 | `donnees/relief.png` | La carte des altitudes, en classes |
 | `donnees/geologie.geojson` | Les grands ensembles géologiques (licence CC BY-SA 4.0, voir les sources) |
 | `donnees/lieux.json` | Les 18 853 lieux de la recherche : villes, villages, cours d'eau, montagnes, forêts… (GeoNames, licence CC BY 4.0) |
-| `sw.js` | La copie pour fonctionner sans connexion (service worker) |
+| `sw.js` | La copie pour fonctionner sans connexion (service worker), et les fichiers de la bonne version pour chaque page |
 | `manifest.json` | La carte d'identité de l'application installable |
 | `icon-192.png`, `icon-512.png` | Les icônes de l'application |
 
@@ -141,9 +141,20 @@ Le bouton 📋 montre tous les points, lignes et zones collectés dans un tablea
 - Toucher une ligne ferme le panneau, montre l'élément sur la carte et ouvre sa bulle.
 - Le tableau montre seulement les relevés faits dans l'application, pas les fichiers importés avec le bouton 📂.
 
+## Les mises à jour et le mode sans connexion
+
+Le téléphone garde une copie complète de l'application (service worker `sw.js`). À chaque ouverture :
+
+- si la page arrive d'internet en moins de 6 secondes, c'est la dernière version publiée ;
+- sinon (pas de connexion, ou connexion trop lente), c'est la version gardée sur le téléphone ;
+- dans les deux cas, tous les fichiers de la page sont de la même version : jamais une ancienne page avec de nouveaux fichiers ;
+- une nouvelle version se télécharge en arrière-plan, et sert dès l'ouverture suivante.
+
+Si une page et ses fichiers ne sont quand même pas de la même version, le message « Mise à jour en cours… » s'affiche et l'application redémarre toute seule quand la nouvelle version est prête. Si ça recommence dans les 2 minutes, le message demande de vérifier la connexion, puis de fermer et rouvrir l'application.
+
 ## Publier une modification
 
 1. Augmenter `VERSION_APP` dans `js/carte.js`.
-2. Dans `index.html`, mettre le même numéro après `?v=` (par exemple `js/app.js?v=2.8`).
-3. Changer `VERSION` dans `sw.js` (par exemple `sig-ci-v20`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
+2. Dans `index.html`, mettre le même numéro dans `VERSION_PAGE` et après chaque `?v=` (par exemple `js/app.js?v=2.8`).
+3. Dans `sw.js`, mettre le même numéro dans `APP` (par exemple `2.8`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
 4. Dans GitHub Desktop : écrire un résumé, cliquer sur **Commit to main**, puis sur **Push origin**.

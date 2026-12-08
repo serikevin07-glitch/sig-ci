@@ -8,10 +8,14 @@
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#1a73e8">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<!-- ?v=2.7 : à changer à chaque version (comme VERSION_APP) pour que le téléphone prenne les nouveaux fichiers. -->
-<link rel="stylesheet" href="css/style.css?v=2.7">
-<!-- Le service worker (sw.js) : à chaque ouverture, on vérifie s'il existe une nouvelle version. -->
-<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}));</script>
+<!-- ?v=2.7.1 et VERSION_PAGE : à changer à chaque version (comme VERSION_APP dans js/carte.js et APP dans sw.js). -->
+<link rel="stylesheet" href="css/style.css?v=2.7.1">
+<!-- La version de cette page (les fichiers js/ doivent avoir la même : voir js/carte.js), et le service worker (sw.js) :
+     à chaque ouverture, on vérifie s'il existe une nouvelle version. -->
+<script>
+var VERSION_PAGE = '2.7.1';
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}));
+</script>
 </head>
 <body>
 <div id="map"></div>
@@ -200,23 +204,31 @@
 <!-- La bibliothèque de carte et son extension « carte de chaleur », puis les fichiers de l'application, dans cet ordre. -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
-<script src="js/carte.js?v=2.7"></script>
-<script src="js/mesures.js?v=2.7"></script>
-<script src="js/db.js?v=2.7"></script>
-<script src="js/app.js?v=2.7"></script>
-<script src="js/regions.js?v=2.7"></script>
-<script src="js/analyses.js?v=2.7"></script>
-<script src="js/themes.js?v=2.7"></script>
-<script src="js/climat.js?v=2.7"></script>
-<script src="js/relief.js?v=2.7"></script>
-<script src="js/geologie.js?v=2.7"></script>
-<script src="js/imports.js?v=2.7"></script>
-<script src="js/cartes.js?v=2.7"></script>
-<script src="js/miseenpage.js?v=2.7"></script>
-<script src="js/table.js?v=2.7"></script>
-<script src="js/recherche.js?v=2.7"></script>
-<script src="js/projets.js?v=2.7"></script>
-<script src="js/formulaires.js?v=2.7"></script>
-<script src="js/dessin.js?v=2.7"></script>
+<script src="js/carte.js?v=2.7.1"></script>
+<script src="js/mesures.js?v=2.7.1"></script>
+<script src="js/db.js?v=2.7.1"></script>
+<script src="js/app.js?v=2.7.1"></script>
+<script src="js/regions.js?v=2.7.1"></script>
+<script src="js/analyses.js?v=2.7.1"></script>
+<script src="js/themes.js?v=2.7.1"></script>
+<script src="js/climat.js?v=2.7.1"></script>
+<script src="js/relief.js?v=2.7.1"></script>
+<script src="js/geologie.js?v=2.7.1"></script>
+<script src="js/imports.js?v=2.7.1"></script>
+<script src="js/cartes.js?v=2.7.1"></script>
+<script src="js/miseenpage.js?v=2.7.1"></script>
+<script src="js/table.js?v=2.7.1"></script>
+<script src="js/recherche.js?v=2.7.1"></script>
+<script src="js/projets.js?v=2.7.1"></script>
+<script src="js/formulaires.js?v=2.7.1"></script>
+<script src="js/dessin.js?v=2.7.1"></script>
+<!-- Les fichiers js/ sont-ils de la même version que cette page ? Sinon (connexion lente juste après une mise à jour),
+     la page se recharge : voir miseAJourIncomplete dans js/carte.js. -->
+<script>
+if (typeof VERSION_APP === 'undefined' || VERSION_APP !== VERSION_PAGE) {
+  if (typeof miseAJourIncomplete === 'function') miseAJourIncomplete();
+  else try { if (!sessionStorage.getItem('maj-incomplete')) { sessionStorage.setItem('maj-incomplete', String(Date.now())); location.reload(); } } catch (e) {}
+}
+</script>
 </body>
 </html>
