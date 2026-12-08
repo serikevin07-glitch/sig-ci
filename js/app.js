@@ -40,6 +40,7 @@ const CATEGORIES = {
   zone: ['Champ', 'Quartier', 'Forêt', 'Zone inondable', "Plan d'eau", 'Autre']
 };
 const TITRES = {point: 'Nouveau point', ligne: 'Nouvelle ligne', zone: 'Nouvelle zone'};
+const TITRES_MODIF = {point: 'Modifier le point', ligne: 'Modifier la ligne', zone: 'Modifier la zone'};
 const EXEMPLES = {point: 'Ex : Marché central', ligne: 'Ex : Route de Bouaké', zone: 'Ex : Champ de cacao'};
 
 // La base s'appelle « points » depuis la première version, mais elle garde aussi les lignes et les zones.
@@ -65,15 +66,16 @@ function htmlBulle(el) {
   const dep = typeof departementDeElement === 'function' ? departementDeElement(el) : null; // dans regions.js
   if (dep) html += '<br>Département : ' + esc(dep.nom);
   if (el.desc) html += '<br>' + esc(el.desc);
+  if (typeof htmlReponses === 'function') html += htmlReponses(el); // les réponses aux questions du projet (formulaires.js)
   if (typeDe(el) === 'ligne') html += '<br>Longueur : ' + texteLongueur(el.longueur);
   if (typeDe(el) === 'zone') html += '<br>Surface : ' + texteSurface(el.surface) + '<br>Périmètre : ' + texteLongueur(el.perimetre);
-  html += '<br><small>' + esc(el.date) + '</small>';
+  html += '<br><small>' + esc(el.date) + (el.modifie ? ' · modifié le ' + esc(el.modifie) : '') + '</small>';
   if (el.photo && String(el.photo).startsWith('data:image/')) html += '<br><img class="popup-photo" src="' + esc(el.photo) + '">';
   if (typeof htmlAnalyses === 'function') html += htmlAnalyses(el); // dans analyses.js
   // Avec plusieurs projets : la liste pour ranger l'élément dans un autre projet (deplacerElement est dans projets.js).
   if (projets.length > 1) html += '<br><label class="bulle-projet">Projet : <select onchange="deplacerElement(' + Number(el.id) + ', this.value)">' +
     projets.map(p => '<option value="' + Number(p.id) + '"' + (p.id === projetDe(el) ? ' selected' : '') + '>' + esc(p.nom) + '</option>').join('') + '</select></label>';
-  html += '<br><button onclick="supprimer(' + Number(el.id) + ')">Supprimer</button>';
+  html += '<br><button onclick="modifierElement(' + Number(el.id) + ')">✏️ Modifier</button> <button onclick="supprimer(' + Number(el.id) + ')">Supprimer</button>';
   return html;
 }
 // La bulle d'information : au-dessus de l'épingle pour un point, là où on a touché pour une ligne ou une zone.
@@ -136,12 +138,18 @@ Object.keys(COULEURS_DEFAUT).forEach(k => {
 });
 
 // ---------- Le formulaire ----------
-// type : 'point', 'ligne' ou 'zone' ; geom : une position (point) ou la liste des sommets.
-function ouvrirFormulaire(type, geom) {
-  enCours = {type, geom};
-  photoEnCours = '';
-  $('titre-form').textContent = TITRES[type];
-  $('cat').innerHTML = CATEGORIES[type].map(c => '<option>' + esc(c) + '</option>').join('');
+// type : 'point', 'ligne' ou 'zone' ; geom : une position (point) ou la liste des sommets ;
+// el : l'élément à modifier (bouton « ✏️ Modifier » de sa bulle), ou rien pour un nouvel élément.
+// Les questions du projet (formulaires.js) s'ajoutent sous la description.
+function ouvrirFormulaire(type, geom, el) {
+  const projet = el ? projetDe(el) : projetActif;
+  const questions = typeof questionsDuProjet === 'function' ? questionsDuProjet(type, projet) : [];
+  enCours = {type, geom, el: el || null, projet, questions};
+  photoEnCours = el && String(el.photo || '').startsWith('data:image/') ? el.photo : '';
+  $('titre-form').textContent = el ? TITRES_MODIF[type] : TITRES[type];
+  // Une catégorie qui n'est plus dans la liste reste proposée à l'élément qui l'a.
+  const cats = CATEGORIES[type].concat(el && el.cat && !CATEGORIES[type].includes(el.cat) ? [el.cat] : []);
+  $('cat').innerHTML = cats.map(c => '<option>' + esc(c) + '</option>').join('');
   if (type === 'point') $('coords').textContent = 'Lat ' + geom.lat.toFixed(5) + ' , Lng ' + geom.lng.toFixed(5);
   else if (type === 'ligne') $('coords').textContent = 'Longueur : ' + texteLongueur(longueurM(geom));
   else $('coords').textContent = 'Surface : ' + texteSurface(surfaceM2(geom)) + ' · Périmètre : ' + texteLongueur(perimetreM(geom));
@@ -149,11 +157,30 @@ function ouvrirFormulaire(type, geom) {
   if (region) $('coords').textContent += ' · Région : ' + texteRegion(region);
   const dep = typeof departementDeElement === 'function' ? departementDeElement(type === 'point' ? {lat: geom.lat, lng: geom.lng} : {coords: geom}) : null;
   if (dep) $('coords').textContent += ' · Département : ' + dep.nom;
-  $('nom').value = ''; $('nom').placeholder = EXEMPLES[type];
-  $('desc').value = ''; $('photo').value = '';
-  $('apercu').style.display = 'none';
+  $('nom').value = el ? el.nom || '' : ''; $('nom').placeholder = EXEMPLES[type];
+  if (el && el.cat) $('cat').value = el.cat;
+  $('desc').value = el ? el.desc || '' : ''; $('photo').value = '';
+  montrerPhoto();
+  $('questions-form').innerHTML = questions.length ? htmlChampsQuestions(questions, el && el.reponses) : '';
   $('form').style.display = 'block';
+  $('form').scrollTop = 0;
 }
+// Le bouton « ✏️ Modifier » de la bulle : le formulaire s'ouvre avec ce qui est déjà écrit.
+// On peut changer le nom, la catégorie, la description, la photo et les réponses ; la position ne change pas.
+function modifierElement(id) {
+  const el = tousLesElements.find(x => x.id === id);
+  if (!el) return;
+  map.closePopup();
+  const type = typeDe(el);
+  ouvrirFormulaire(type, type === 'point' ? {lat: el.lat, lng: el.lng} : el.coords, el);
+}
+// L'aperçu de la photo, et le bouton pour la retirer
+function montrerPhoto() {
+  if (photoEnCours) $('apercu').src = photoEnCours;
+  $('apercu').style.display = photoEnCours ? 'block' : 'none';
+  $('retirer-photo').style.display = photoEnCours ? 'inline-block' : 'none';
+}
+$('retirer-photo').onclick = () => { photoEnCours = ''; $('photo').value = ''; montrerPhoto(); };
 $('photo').onchange = () => {
   const fichier = $('photo').files[0];
   if (!fichier) return;
@@ -165,8 +192,7 @@ $('photo').onchange = () => {
     c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
     photoEnCours = c.toDataURL('image/jpeg', 0.6);
-    $('apercu').src = photoEnCours;
-    $('apercu').style.display = 'block';
+    montrerPhoto();
     URL.revokeObjectURL(img.src);
   };
   img.onerror = () => alert('Impossible de lire cette photo.');
@@ -174,14 +200,17 @@ $('photo').onchange = () => {
 };
 $('annuler').onclick = () => {
   $('form').style.display = 'none';
-  if (enCours && enCours.type !== 'point') choisirMode('point'); // choisirMode est dans dessin.js
+  if (enCours && !enCours.el && enCours.type !== 'point') choisirMode('point'); // choisirMode est dans dessin.js
 };
 $('enregistrer').onclick = async () => {
   const nom = $('nom').value.trim();
   if (!nom) { alert('Donne un nom à cet élément.'); return; }
-  const {type, geom} = enCours;
-  const el = {type, nom, cat: $('cat').value, desc: $('desc').value.trim(), photo: photoEnCours,
-    date: new Date().toLocaleString('fr-FR'), projet: projetActif};
+  const {type, geom, el: ancien, projet, questions} = enCours;
+  const reponses = questions.length ? reponsesDuFormulaire(questions) : {}; // dans formulaires.js
+  if (!reponses) return; // une question obligatoire sans réponse, ou un nombre mal écrit : le formulaire reste ouvert
+  const champs = {nom, cat: $('cat').value, desc: $('desc').value.trim(), photo: photoEnCours};
+  if (ancien) { enregistrerModification(ancien, champs, reponses, questions); return; }
+  const el = {type, ...champs, reponses, date: new Date().toLocaleString('fr-FR'), projet};
   if (type === 'point') { el.lat = geom.lat; el.lng = geom.lng; }
   else {
     el.coords = geom;
@@ -200,6 +229,23 @@ $('enregistrer').onclick = async () => {
   $('form').style.display = 'none';
   if (type !== 'point') choisirMode('point');
 };
+// Un élément modifié : sa date de collecte ne change pas, la date de la modification est ajoutée.
+// Les réponses aux questions du formulaire sont remplacées ; les autres (question supprimée depuis) sont gardées.
+async function enregistrerModification(ancien, champs, reponses, questions) {
+  const gardees = {...(ancien.reponses || {})};
+  questions.forEach(q => { delete gardees[q.id]; });
+  const modifie = {...ancien, ...champs, reponses: {...gardees, ...reponses}, modifie: new Date().toLocaleString('fr-FR')};
+  $('enregistrer').disabled = true;
+  try { await DB.modifier(modifie); }
+  catch (e) { alert("Impossible d'enregistrer : " + e.message); return; }
+  finally { $('enregistrer').disabled = false; }
+  Object.assign(ancien, modifie);
+  afficher();
+  $('form').style.display = 'none';
+  // La bulle se rouvre, avec ce qui vient d'être changé.
+  const type = typeDe(ancien);
+  ouvrirBulle(ancien, type === 'ligne' ? ancien.coords[Math.floor(ancien.coords.length / 2)] : centreDe(ancien)); // centreDe est dans regions.js
+}
 
 // ---------- GPS ----------
 $('gps').onclick = () => map.locate({setView: true, maxZoom: 17, enableHighAccuracy: true});
@@ -219,7 +265,11 @@ $('export').onclick = () => {
     const geometry = type === 'point' ? {type: 'Point', coordinates: [el.lng, el.lat]}
       : type === 'ligne' ? {type: 'LineString', coordinates: el.coords.map(lngLat)}
       : {type: 'Polygon', coordinates: [[...el.coords, el.coords[0]].map(lngLat)]};
-    const properties = {type, nom: el.nom, categorie: el.cat, description: el.desc, date: el.date, projet: nomProjetActif(), photo: el.photo || ''};
+    // Les réponses aux questions du projet viennent après la description, une propriété par question (formulaires.js).
+    const properties = {type, nom: el.nom, categorie: el.cat, description: el.desc};
+    if (typeof proprietesReponses === 'function') Object.assign(properties, proprietesReponses(el));
+    Object.assign(properties, {date: el.date, projet: nomProjetActif(), photo: el.photo || ''});
+    if (el.modifie) properties.modifie = el.modifie;
     if (type === 'ligne') properties.longueur_m = Math.round(el.longueur);
     if (type === 'zone') { properties.surface_m2 = Math.round(el.surface); properties.perimetre_m = Math.round(el.perimetre); }
     const region = typeof regionDeElement === 'function' ? regionDeElement(el) : null;

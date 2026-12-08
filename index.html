@@ -8,8 +8,8 @@
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#1a73e8">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<!-- ?v=2.6 : à changer à chaque version (comme VERSION_APP) pour que le téléphone prenne les nouveaux fichiers. -->
-<link rel="stylesheet" href="css/style.css?v=2.6">
+<!-- ?v=2.7 : à changer à chaque version (comme VERSION_APP) pour que le téléphone prenne les nouveaux fichiers. -->
+<link rel="stylesheet" href="css/style.css?v=2.7">
 <!-- Le service worker (sw.js) : à chaque ouverture, on vérifie s'il existe une nouvelle version. -->
 <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}));</script>
 </head>
@@ -134,12 +134,46 @@
     <button id="pr-creer">➕ Créer</button>
   </div>
   <div class="pr-actions">Projet ouvert : <b id="pr-actuel"></b></div>
+  <!-- Les questions que ce projet ajoute au formulaire de ses points, lignes et zones (formulaires.js) -->
+  <button id="pr-questions" type="button">📝 Questions du formulaire</button>
   <div class="row">
     <button id="pr-renommer">✏️ Renommer</button>
     <button id="pr-supprimer">🗑 Supprimer</button>
   </div>
   <small id="pr-aide">Les points, lignes et zones que tu ajoutes vont dans le projet ouvert. Pour ranger un élément dans un autre projet, touche-le sur la carte : sa bulle a une liste « Projet ». Les fichiers importés (📂) sont communs à tous les projets.</small>
   <div class="row"><button id="pr-fermer">Fermer</button></div>
+</div>
+
+<!-- Les questions du formulaire du projet ouvert (bouton 📝 de « Mes projets »), comme dans KoboToolbox -->
+<div id="panneau-questions">
+  <b>Questions du formulaire</b>
+  <small class="fq-explication">Projet « <span id="fq-projet"></span> » : ces questions s'ajoutent au formulaire de chaque point, ligne ou zone de ce projet. Les réponses sont dans la bulle de l'élément, la table attributaire et l'export.</small>
+  <ul id="fq-liste"></ul>
+  <p id="fq-vide">Ce projet n'a pas encore de question. Par exemple : « Nombre de vendeurs » (un nombre), « Produits vendus » (plusieurs choix dans une liste), « Marché couvert » (oui ou non).</p>
+  <div id="fq-edition">
+    <b id="fq-titre-edition">Nouvelle question</b>
+    <label for="fq-libelle">La question</label>
+    <input id="fq-libelle" maxlength="80" placeholder="Ex : Nombre de vendeurs" autocomplete="off">
+    <label for="fq-type">Type de réponse</label>
+    <select id="fq-type"></select>
+    <small id="fq-type-bloque"></small>
+    <div id="fq-zone-choix">
+      <label for="fq-choix">Les choix possibles, un par ligne</label>
+      <textarea id="fq-choix" rows="4" placeholder="Igname&#10;Manioc&#10;Banane plantain"></textarea>
+    </div>
+    <label for="fq-pour">Pour quels éléments ?</label>
+    <select id="fq-pour"></select>
+    <label class="case"><input type="checkbox" id="fq-obligatoire"> <span>Réponse obligatoire</span></label>
+    <div class="row">
+      <button id="fq-annuler" type="button">Annuler</button>
+      <button id="fq-enregistrer" type="button">➕ Ajouter la question</button>
+    </div>
+  </div>
+  <div id="fq-copie">
+    <label for="fq-source">Copier les questions d'un autre projet</label>
+    <div class="fq-ligne"><select id="fq-source"></select><button id="fq-copier" type="button">Copier</button></div>
+  </div>
+  <div class="row fq-fin"><button id="fq-fermer">Fermer</button></div>
 </div>
 
 <div id="form">
@@ -151,9 +185,12 @@
   <select id="cat"></select>
   <label>Description</label>
   <textarea id="desc" rows="2"></textarea>
+  <!-- Les questions du projet ouvert (formulaires.js) -->
+  <div id="questions-form"></div>
   <label>Photo (facultatif)</label>
   <input id="photo" type="file" accept="image/*">
   <img id="apercu" alt="">
+  <button id="retirer-photo" type="button">✕ Retirer la photo</button>
   <div class="row">
     <button id="annuler">Annuler</button>
     <button id="enregistrer">Enregistrer</button>
@@ -163,22 +200,23 @@
 <!-- La bibliothèque de carte et son extension « carte de chaleur », puis les fichiers de l'application, dans cet ordre. -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
-<script src="js/carte.js?v=2.6"></script>
-<script src="js/mesures.js?v=2.6"></script>
-<script src="js/db.js?v=2.6"></script>
-<script src="js/app.js?v=2.6"></script>
-<script src="js/regions.js?v=2.6"></script>
-<script src="js/analyses.js?v=2.6"></script>
-<script src="js/themes.js?v=2.6"></script>
-<script src="js/climat.js?v=2.6"></script>
-<script src="js/relief.js?v=2.6"></script>
-<script src="js/geologie.js?v=2.6"></script>
-<script src="js/imports.js?v=2.6"></script>
-<script src="js/cartes.js?v=2.6"></script>
-<script src="js/miseenpage.js?v=2.6"></script>
-<script src="js/table.js?v=2.6"></script>
-<script src="js/recherche.js?v=2.6"></script>
-<script src="js/projets.js?v=2.6"></script>
-<script src="js/dessin.js?v=2.6"></script>
+<script src="js/carte.js?v=2.7"></script>
+<script src="js/mesures.js?v=2.7"></script>
+<script src="js/db.js?v=2.7"></script>
+<script src="js/app.js?v=2.7"></script>
+<script src="js/regions.js?v=2.7"></script>
+<script src="js/analyses.js?v=2.7"></script>
+<script src="js/themes.js?v=2.7"></script>
+<script src="js/climat.js?v=2.7"></script>
+<script src="js/relief.js?v=2.7"></script>
+<script src="js/geologie.js?v=2.7"></script>
+<script src="js/imports.js?v=2.7"></script>
+<script src="js/cartes.js?v=2.7"></script>
+<script src="js/miseenpage.js?v=2.7"></script>
+<script src="js/table.js?v=2.7"></script>
+<script src="js/recherche.js?v=2.7"></script>
+<script src="js/projets.js?v=2.7"></script>
+<script src="js/formulaires.js?v=2.7"></script>
+<script src="js/dessin.js?v=2.7"></script>
 </body>
 </html>

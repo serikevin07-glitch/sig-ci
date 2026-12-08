@@ -18,6 +18,15 @@ const NOMS_TYPES = {point: 'Point', ligne: 'Ligne', zone: 'Zone'};
 const ORDRE_TYPES = {point: 0, ligne: 1, zone: 2};
 let lignesTable = [];                   // une ligne par élément : ses textes et ses clés de tri
 let triTable = {cle: 'date', sens: -1}; // au départ, les plus récents d'abord
+let colonnesTable = COLONNES_TABLE;     // avec une colonne par question du projet ouvert
+
+// Les questions du projet ouvert (formulaires.js) ont chacune leur colonne, juste après la catégorie.
+function calculerColonnes() {
+  const qs = typeof questionsDuProjet === 'function' ? questionsDuProjet() : [];
+  const i = COLONNES_TABLE.findIndex(c => c.cle === 'cat') + 1;
+  colonnesTable = COLONNES_TABLE.slice(0, i)
+    .concat(qs.map(q => ({cle: 'q-' + q.id, titre: q.libelle, q, classe: 'ta-q' + (q.type === 'nombre' ? ' ta-nb' : '')})), COLONNES_TABLE.slice(i));
+}
 
 // Pour chercher et trier sans tenir compte des accents ni des majuscules : « Marché » = « marche »
 const sansAccents = t => String(t || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -32,10 +41,11 @@ function cleDate(el) {
 // Les lignes du tableau, recalculées quand les éléments changent ou quand on ouvre le panneau
 // (la région et le département ne sont connus qu'une fois les limites chargées).
 function preparerTable() {
+  calculerColonnes();
   lignesTable = elements.map(el => {
     const type = typeDe(el), region = regionDeElement(el), dep = departementDeElement(el), [lat, lng] = centreDe(el);
     const valeur = type === 'ligne' ? el.longueur || 0 : type === 'zone' ? el.surface || 0 : 0;
-    return {
+    const ligne = {
       el, type,
       texte: {
         type: NOMS_TYPES[type], nom: el.nom || '', cat: el.cat || '',
@@ -53,6 +63,17 @@ function preparerTable() {
       },
       recherche: sansAccents([el.nom, el.cat, el.desc, region && region.nom, region && region.district, dep && dep.nom].join(' '))
     };
+    // Les réponses : « — » quand l'élément n'a pas répondu, une case vide quand la question n'est pas posée
+    // pour ce type d'élément (par exemple une question « points seulement » sur la ligne d'une route).
+    const rep = el.reponses || {};
+    colonnesTable.forEach(c => {
+      if (!c.q) return;
+      const posee = c.q.pour === 'tous' || c.q.pour === type, v = rep[c.q.id], t = posee ? texteReponse(c.q, v) : '';
+      ligne.texte[c.cle] = posee && !t ? '—' : t;
+      ligne.tri[c.cle] = posee ? cleTriReponse(c.q, v) : null;
+      if (t) ligne.recherche += ' ' + sansAccents(t);
+    });
+    return ligne;
   });
   // La liste des catégories présentes, en gardant le choix en cours s'il existe encore
   const choix = $('ta-cat').value, cats = [...new Set(elements.map(el => el.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
@@ -63,18 +84,22 @@ function preparerTable() {
 function dessinerTable() {
   const q = sansAccents($('ta-recherche').value.trim()), type = $('ta-type').value, cat = $('ta-cat').value;
   const visibles = lignesTable.filter(l => (!type || l.type === type) && (!cat || l.el.cat === cat) && (!q || l.recherche.includes(q)));
+  if (!colonnesTable.some(c => c.cle === triTable.cle)) triTable = {cle: 'date', sens: -1}; // la question triée a été supprimée
   const {cle, sens} = triTable;
-  // Les nombres dans les textes sont rangés dans l'ordre : « Point 2 » avant « Point 10 »
+  // Les nombres dans les textes sont rangés dans l'ordre : « Point 2 » avant « Point 10 ».
+  // Les éléments sans réponse à une question restent à la fin, dans les deux sens de tri.
   visibles.sort((a, b) => {
-    const x = a.tri[cle], y = b.tri[cle], d = typeof x === 'string' ? x.localeCompare(y, 'fr', {numeric: true}) : x - y;
+    const x = a.tri[cle], y = b.tri[cle];
+    if ((x === null) !== (y === null)) return x === null ? 1 : -1;
+    const d = x === null ? 0 : typeof x === 'string' ? x.localeCompare(y, 'fr', {numeric: true}) : x - y;
     return (d || (a.el.id || 0) - (b.el.id || 0)) * sens;
   });
-  $('ta-tete').innerHTML = COLONNES_TABLE.map(c => '<th data-cle="' + c.cle + '" title="Trier par ' + c.titre.toLowerCase() + '"' + (c.cle === cle ? ' class="trie"' : '') + '>' +
-    c.titre + (c.cle === cle ? (sens > 0 ? ' ▲' : ' ▼') : '') + '</th>').join('');
+  $('ta-tete').innerHTML = colonnesTable.map(c => '<th data-cle="' + esc(c.cle) + '" title="Trier par ' + esc(c.q ? '« ' + c.titre + ' »' : c.titre.toLowerCase()) + '"' +
+    (c.cle === cle ? ' class="trie"' : '') + '>' + esc(c.titre) + (c.cle === cle ? (sens > 0 ? ' ▲' : ' ▼') : '') + '</th>').join('');
   const pastille = t => '<span class="ta-pastille ta-' + t + '" style="background:' + couleurs[t + 's'] + '"></span>';
   // Devant le nom, une pastille de la couleur de sa couche (point, ligne ou zone)
-  $('ta-corps').innerHTML = visibles.map(l => '<tr data-id="' + Number(l.el.id) + '">' + COLONNES_TABLE.map(c =>
-    '<td class="ta-' + c.cle + '">' + (c.cle === 'nom' ? pastille(l.type) : '') + esc(l.texte[c.cle]) + '</td>').join('') + '</tr>').join('');
+  $('ta-corps').innerHTML = visibles.map(l => '<tr data-id="' + Number(l.el.id) + '">' + colonnesTable.map(c =>
+    '<td class="' + (c.classe || 'ta-' + c.cle) + '">' + (c.cle === 'nom' ? pastille(l.type) : '') + esc(l.texte[c.cle]) + '</td>').join('') + '</tr>').join('');
   // Le nombre d'éléments, et le résumé de ce qui est affiché
   const total = lignesTable.length;
   $('ta-compte').textContent = visibles.length === total ? pluriel(total, 'élément') : visibles.length + ' sur ' + pluriel(total, 'élément');
@@ -153,8 +178,10 @@ $('ta-tout').onclick = () => {
 $('ta-tete').addEventListener('click', e => {
   const th = e.target.closest('th[data-cle]');
   if (!th) return;
-  const cle = th.dataset.cle;
-  triTable = triTable.cle === cle ? {cle, sens: -triTable.sens} : {cle, sens: cle === 'date' || cle === 'mesure' ? -1 : 1};
+  const cle = th.dataset.cle, col = colonnesTable.find(c => c.cle === cle);
+  // Au premier toucher : les plus récents, les plus grandes mesures et les plus grands nombres d'abord ; les textes de A à Z.
+  const decroissant = cle === 'date' || cle === 'mesure' || Boolean(col && col.q && col.q.type === 'nombre');
+  triTable = triTable.cle === cle ? {cle, sens: -triTable.sens} : {cle, sens: decroissant ? -1 : 1};
   dessinerTable();
 });
 $('ta-corps').addEventListener('click', e => {

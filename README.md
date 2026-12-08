@@ -1,6 +1,6 @@
 # SIG CI
 
-Application SIG (système d'information géographique) pour la Côte d'Ivoire : carte, GPS, collecte de points, de lignes et de zones avec photo, mesure des longueurs et des surfaces, couches à afficher ou masquer, districts, régions et départements avec leur population, carte des points par région, carte de la densité de population, analyses (zone tampon, point le plus proche, carte de chaleur), cours d'eau et lacs, bassins versants, climat (carte de la pluie annuelle et diagramme ombrothermique), relief (carte des altitudes et profil topographique), géologie (grands ensembles), cartes thématiques (couleurs ou cercles proportionnels, avec légende automatique), mise en page de la carte (titre, légende, échelle, flèche du nord, sources) et export en image PNG ou en PDF, table attributaire (tous les éléments collectés dans un tableau, à trier et à filtrer), recherche de lieu par son nom (villes, villages, cours d'eau, montagnes, forêts classées, régions et départements), projets séparés (un par enquête), import de fichiers GeoJSON et CSV, et export GeoJSON du projet ouvert. Elle s'installe sur le téléphone et fonctionne aussi sans connexion.
+Application SIG (système d'information géographique) pour la Côte d'Ivoire : carte, GPS, collecte de points, de lignes et de zones avec photo, mesure des longueurs et des surfaces, couches à afficher ou masquer, districts, régions et départements avec leur population, carte des points par région, carte de la densité de population, analyses (zone tampon, point le plus proche, carte de chaleur), cours d'eau et lacs, bassins versants, climat (carte de la pluie annuelle et diagramme ombrothermique), relief (carte des altitudes et profil topographique), géologie (grands ensembles), cartes thématiques (couleurs ou cercles proportionnels, avec légende automatique), mise en page de la carte (titre, légende, échelle, flèche du nord, sources) et export en image PNG ou en PDF, table attributaire (tous les éléments collectés dans un tableau, à trier et à filtrer), recherche de lieu par son nom (villes, villages, cours d'eau, montagnes, forêts classées, régions et départements), projets séparés (un par enquête), formulaires personnalisés (les questions de chaque projet, comme dans KoboToolbox), modification des éléments déjà collectés, import de fichiers GeoJSON et CSV, et export GeoJSON du projet ouvert. Elle s'installe sur le téléphone et fonctionne aussi sans connexion.
 
 **Application en ligne :** https://serikevin07-glitch.github.io/sig-ci/
 
@@ -13,7 +13,7 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 | `js/carte.js` | La carte, les fonds de carte, le menu des couches et le numéro de version |
 | `js/mesures.js` | Le calcul des longueurs, des surfaces et des périmètres |
 | `js/db.js` | La base de données du téléphone (IndexedDB) |
-| `js/app.js` | Les couches, les couleurs, le formulaire, le GPS et l'export |
+| `js/app.js` | Les couches, les couleurs, le formulaire (nouvel élément ou modification), le GPS et l'export |
 | `js/regions.js` | Les districts, les régions et les départements, leur population, le mode Info, la carte des points par région et la carte de la densité |
 | `js/analyses.js` | Les analyses : zone tampon, point le plus proche et carte de chaleur |
 | `js/themes.js` | Les couches thématiques : cours d'eau et lacs, bassins versants |
@@ -23,6 +23,7 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 | `js/table.js` | La table attributaire : tous les éléments collectés dans un tableau, à trier et à filtrer (bouton 📋) |
 | `js/recherche.js` | La recherche d'un lieu par son nom : ville, village, cours d'eau, région… (bouton 🔍) |
 | `js/projets.js` | Les projets : un par enquête, à ouvrir, créer, renommer ou supprimer (bouton 🗂 en haut) |
+| `js/formulaires.js` | Les formulaires : les questions de chaque projet, leurs réponses dans le formulaire, la bulle, la table et l'export |
 | `js/geologie.js` | La géologie : les grands ensembles géologiques et la ligne « Géologie » du mode Info |
 | `js/relief.js` | Le relief : la carte des altitudes, l'altitude en mode Info et le profil topographique des lignes |
 | `js/imports.js` | L'import de fichiers GeoJSON et CSV (bouton 📂) |
@@ -103,6 +104,21 @@ Chaque point, ligne ou zone appartient à un projet, par exemple « Marché de B
 - Les fichiers importés (📂) sont communs à tous les projets.
 - À la mise à jour vers la version 2.6, tout ce qui était déjà collecté est rangé dans un premier projet, « Mon projet ».
 
+## Les formulaires
+
+Comme dans KoboToolbox, chaque projet peut avoir ses propres questions. Elles s'ajoutent au formulaire de chaque point, ligne ou zone du projet, sous la description. Pour les écrire : toucher le nom du projet en haut de la carte, puis « 📝 Questions du formulaire ».
+
+- Une question a un **type de réponse** : texte, nombre, un choix dans une liste, plusieurs choix dans une liste, oui ou non, date.
+- Elle peut être **obligatoire** (une étoile rouge dans le formulaire) : l'élément ne s'enregistre pas tant qu'elle est sans réponse.
+- Elle peut être posée pour tous les éléments, ou seulement pour les points, les lignes ou les zones.
+- Les boutons ↑ et ↓ changent l'ordre des questions, ✏️ en modifie une, 🗑 la supprime. Quand des éléments ont déjà répondu, le type de réponse ne peut plus changer ; une question supprimée n'est plus affichée, mais ses réponses restent gardées.
+- « Copier les questions d'un autre projet » reprend les questions déjà écrites pour un autre projet.
+- Les réponses apparaissent dans la bulle de l'élément, dans la table attributaire (une colonne par question) et dans l'export GeoJSON (une propriété par question, au nom de la question : les nombres restent des nombres pour QGIS, les dates sont écrites AAAA-MM-JJ, plusieurs choix sont séparés par « ; »).
+
+## Modifier un élément
+
+Dans la bulle d'un point, d'une ligne ou d'une zone, le bouton « ✏️ Modifier » rouvre son formulaire avec ce qui est déjà écrit : on peut changer le nom, la catégorie, la description, la photo (« ✕ Retirer la photo » l'enlève) et les réponses aux questions. La position et le tracé ne changent pas. La date de collecte reste la même ; la date de la modification s'ajoute dans la bulle et dans l'export (propriété `modifie`).
+
 ## La recherche de lieu
 
 Le bouton 🔍, sous les boutons + et −, cherche un lieu par son nom, avec ou sans accents : une ville, un village, un quartier, un cours d'eau, un lac, une montagne, une forêt classée, un parc national, ou une région, un département, un district.
@@ -115,10 +131,10 @@ Le bouton 🔍, sous les boutons + et −, cherche un lieu par son nom, avec ou 
 
 ## La table attributaire
 
-Le bouton 📋 montre tous les points, lignes et zones collectés dans un tableau, comme la table attributaire de QGIS : le nom, le type, la catégorie, la mesure (longueur ou surface), la région, le département, la date, la description et les coordonnées. Sur un téléphone, le tableau glisse sur le côté et la colonne du nom reste visible à gauche.
+Le bouton 📋 montre tous les points, lignes et zones collectés dans un tableau, comme la table attributaire de QGIS : le nom, le type, la catégorie, les réponses aux questions du projet (une colonne par question), la mesure (longueur ou surface), la région, le département, la date, la description et les coordonnées. Sur un téléphone, le tableau glisse sur le côté et la colonne du nom reste visible à gauche.
 
 - Toucher un titre de colonne trie le tableau ; le toucher encore inverse l'ordre. Au départ, les plus récents sont en haut. Les numéros sont rangés dans l'ordre (« Point 2 » avant « Point 10 »).
-- La recherche trouve un nom, une catégorie, une description, une région, un district ou un département, avec ou sans accents (« korhogo » trouve « Korhogo », « gbeke » trouve « Gbêkê »).
+- La recherche trouve un nom, une catégorie, une description, une réponse, une région, un district ou un département, avec ou sans accents (« korhogo » trouve « Korhogo », « gbeke » trouve « Gbêkê »).
 - Les deux listes ne gardent qu'un type (points, lignes ou zones) ou qu'une catégorie.
 - Une recherche ou une liste qui cache des éléments apparaît en bleu, et le bouton « Tout afficher » remet tout. Si rien ne correspond, le panneau dit pourquoi (par exemple « Tu n'as encore aucune ligne. »).
 - Sous le tableau, le résumé donne le nombre d'éléments affichés, la longueur totale des lignes et la surface totale des zones.
@@ -128,6 +144,6 @@ Le bouton 📋 montre tous les points, lignes et zones collectés dans un tablea
 ## Publier une modification
 
 1. Augmenter `VERSION_APP` dans `js/carte.js`.
-2. Dans `index.html`, mettre le même numéro après `?v=` (par exemple `js/app.js?v=2.7`).
-3. Changer `VERSION` dans `sw.js` (par exemple `sig-ci-v19`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
+2. Dans `index.html`, mettre le même numéro après `?v=` (par exemple `js/app.js?v=2.8`).
+3. Changer `VERSION` dans `sw.js` (par exemple `sig-ci-v20`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
 4. Dans GitHub Desktop : écrire un résumé, cliquer sur **Commit to main**, puis sur **Push origin**.

@@ -2,6 +2,7 @@
 // Chaque point, ligne ou zone appartient à un projet. La carte, la table, les analyses, les cartes thématiques,
 // la mise en page et l'export ne montrent que le projet ouvert. Les fichiers importés (📂) restent communs à tous les projets.
 // La liste des projets et le projet ouvert sont dans app.js (projets, projetActif) ; la base dans db.js.
+// Les questions du formulaire de chaque projet sont dans formulaires.js (bouton « 📝 Questions du formulaire »).
 // A besoin de carte.js, db.js, app.js et analyses.js, chargés avant lui.
 
 // Le nom du projet ouvert, toujours visible sous les boutons Point / Ligne / Zone / Info ; le toucher ouvre « Mes projets ».
@@ -22,12 +23,17 @@ function contenuProjet(id) {
   return morceaux.length ? morceaux.join(' · ') : 'vide';
 }
 
+// Le nombre de questions du formulaire d'un projet (formulaires.js)
+const nbQuestions = p => (p.questions || []).length;
+
 function dessinerProjets() {
   const tries = [...projets].sort((a, b) => a.nom.localeCompare(b.nom, 'fr', {numeric: true}));
   $('pr-liste').innerHTML = tries.map(p => '<li data-id="' + Number(p.id) + '"' + (p.id === projetActif ? ' class="ouvert"' : '') + '>' +
     '<b>' + esc(p.nom) + '</b>' + (p.id === projetActif ? ' <span class="pr-ouvert">✓ ouvert</span>' : '') +
-    '<small>' + esc(contenuProjet(p.id)) + '</small></li>').join('');
+    '<small>' + esc(contenuProjet(p.id) + (nbQuestions(p) ? ' · formulaire : ' + pluriel(nbQuestions(p), 'question') : '')) + '</small></li>').join('');
   $('pr-actuel').textContent = nomProjetActif();
+  const ouvert = projets.find(p => p.id === projetActif), n = ouvert ? nbQuestions(ouvert) : 0;
+  $('pr-questions').textContent = '📝 Questions du formulaire' + (n ? ' (' + n + ')' : '');
   $('pr-supprimer').disabled = projets.length < 2;
 }
 
