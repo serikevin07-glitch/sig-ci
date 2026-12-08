@@ -8,12 +8,12 @@
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#1a73e8">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<!-- ?v=2.7.1 et VERSION_PAGE : à changer à chaque version (comme VERSION_APP dans js/carte.js et APP dans sw.js). -->
-<link rel="stylesheet" href="css/style.css?v=2.7.1">
+<!-- ?v=2.8 et VERSION_PAGE : à changer à chaque version (comme VERSION_APP dans js/carte.js et APP dans sw.js). -->
+<link rel="stylesheet" href="css/style.css?v=2.8">
 <!-- La version de cette page (les fichiers js/ doivent avoir la même : voir js/carte.js), et le service worker (sw.js) :
      à chaque ouverture, on vérifie s'il existe une nouvelle version. -->
 <script>
-var VERSION_PAGE = '2.7.1';
+var VERSION_PAGE = '2.8';
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}));
 </script>
 </head>
@@ -121,7 +121,7 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 <!-- La recherche de lieu (bouton 🔍) : une ville, un village, un cours d'eau, une région… par son nom -->
 <div id="panneau-recherche">
   <b>Rechercher un lieu</b>
-  <input id="re-texte" type="search" placeholder="Ville, village, cours d'eau, région…" autocomplete="off" enterkeyhint="search">
+  <input id="re-texte" type="search" placeholder="Lieu, ou coordonnées : 7.69, -5.03 · 30N 276020 850990" autocomplete="off" enterkeyhint="search">
   <p id="re-info"></p>
   <ul id="re-resultats"></ul>
   <small id="re-source">Villes, villages et nature : GeoNames (licence CC BY 4.0). Régions et départements : CNTIG et OCHA.</small>
@@ -204,24 +204,24 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 <!-- La bibliothèque de carte et son extension « carte de chaleur », puis les fichiers de l'application, dans cet ordre. -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
-<script src="js/carte.js?v=2.7.1"></script>
-<script src="js/mesures.js?v=2.7.1"></script>
-<script src="js/db.js?v=2.7.1"></script>
-<script src="js/app.js?v=2.7.1"></script>
-<script src="js/regions.js?v=2.7.1"></script>
-<script src="js/analyses.js?v=2.7.1"></script>
-<script src="js/themes.js?v=2.7.1"></script>
-<script src="js/climat.js?v=2.7.1"></script>
-<script src="js/relief.js?v=2.7.1"></script>
-<script src="js/geologie.js?v=2.7.1"></script>
-<script src="js/imports.js?v=2.7.1"></script>
-<script src="js/cartes.js?v=2.7.1"></script>
-<script src="js/miseenpage.js?v=2.7.1"></script>
-<script src="js/table.js?v=2.7.1"></script>
-<script src="js/recherche.js?v=2.7.1"></script>
-<script src="js/projets.js?v=2.7.1"></script>
-<script src="js/formulaires.js?v=2.7.1"></script>
-<script src="js/dessin.js?v=2.7.1"></script>
+<script src="js/carte.js?v=2.8"></script>
+<script src="js/mesures.js?v=2.8"></script>
+<script src="js/db.js?v=2.8"></script>
+<script src="js/app.js?v=2.8"></script>
+<script src="js/regions.js?v=2.8"></script>
+<script src="js/analyses.js?v=2.8"></script>
+<script src="js/themes.js?v=2.8"></script>
+<script src="js/climat.js?v=2.8"></script>
+<script src="js/relief.js?v=2.8"></script>
+<script src="js/geologie.js?v=2.8"></script>
+<script src="js/imports.js?v=2.8"></script>
+<script src="js/cartes.js?v=2.8"></script>
+<script src="js/miseenpage.js?v=2.8"></script>
+<script src="js/table.js?v=2.8"></script>
+<script src="js/recherche.js?v=2.8"></script>
+<script src="js/projets.js?v=2.8"></script>
+<script src="js/formulaires.js?v=2.8"></script>
+<script src="js/dessin.js?v=2.8"></script>
 <!-- Les fichiers js/ sont-ils de la même version que cette page ? Sinon (connexion lente juste après une mise à jour),
      la page se recharge : voir miseAJourIncomplete dans js/carte.js. -->
 <script>

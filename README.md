@@ -1,6 +1,6 @@
 # SIG CI
 
-Application SIG (système d'information géographique) pour la Côte d'Ivoire : carte, GPS, collecte de points, de lignes et de zones avec photo, mesure des longueurs et des surfaces, couches à afficher ou masquer, districts, régions et départements avec leur population, carte des points par région, carte de la densité de population, analyses (zone tampon, point le plus proche, carte de chaleur), cours d'eau et lacs, bassins versants, climat (carte de la pluie annuelle et diagramme ombrothermique), relief (carte des altitudes et profil topographique), géologie (grands ensembles), cartes thématiques (couleurs ou cercles proportionnels, avec légende automatique), mise en page de la carte (titre, légende, échelle, flèche du nord, sources) et export en image PNG ou en PDF, table attributaire (tous les éléments collectés dans un tableau, à trier et à filtrer), recherche de lieu par son nom (villes, villages, cours d'eau, montagnes, forêts classées, régions et départements), projets séparés (un par enquête), formulaires personnalisés (les questions de chaque projet, comme dans KoboToolbox), modification des éléments déjà collectés, import de fichiers GeoJSON et CSV, et export GeoJSON du projet ouvert. Elle s'installe sur le téléphone et fonctionne aussi sans connexion.
+Application SIG (système d'information géographique) pour la Côte d'Ivoire : carte, GPS (avec sa précision), coordonnées UTM (fuseaux 29N et 30N), collecte de points, de lignes et de zones avec photo, mesure des longueurs et des surfaces, couches à afficher ou masquer, districts, régions et départements avec leur population, carte des points par région, carte de la densité de population, analyses (zone tampon, point le plus proche, carte de chaleur), cours d'eau et lacs, bassins versants, climat (carte de la pluie annuelle et diagramme ombrothermique), relief (carte des altitudes et profil topographique), géologie (grands ensembles), cartes thématiques (couleurs ou cercles proportionnels, avec légende automatique), mise en page de la carte (titre, légende, échelle, flèche du nord, sources) et export en image PNG ou en PDF, table attributaire (tous les éléments collectés dans un tableau, à trier et à filtrer), recherche de lieu par son nom (villes, villages, cours d'eau, montagnes, forêts classées, régions et départements) ou par ses coordonnées, projets séparés (un par enquête), formulaires personnalisés (les questions de chaque projet, comme dans KoboToolbox), modification des éléments déjà collectés, import de fichiers GeoJSON et CSV, et export GeoJSON du projet ouvert. Elle s'installe sur le téléphone et fonctionne aussi sans connexion.
 
 **Application en ligne :** https://serikevin07-glitch.github.io/sig-ci/
 
@@ -11,9 +11,9 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 | `index.html` | La page : la carte, les boutons, les panneaux et le formulaire |
 | `css/style.css` | L'apparence |
 | `js/carte.js` | La carte, les fonds de carte, le menu des couches et le numéro de version |
-| `js/mesures.js` | Le calcul des longueurs, des surfaces et des périmètres |
+| `js/mesures.js` | Le calcul des longueurs, des surfaces et des périmètres, et les coordonnées UTM |
 | `js/db.js` | La base de données du téléphone (IndexedDB) |
-| `js/app.js` | Les couches, les couleurs, le formulaire (nouvel élément ou modification), le GPS et l'export |
+| `js/app.js` | Les couches, les couleurs, le formulaire (nouvel élément ou modification), le GPS et sa précision, et l'export |
 | `js/regions.js` | Les districts, les régions et les départements, leur population, le mode Info, la carte des points par région et la carte de la densité |
 | `js/analyses.js` | Les analyses : zone tampon, point le plus proche et carte de chaleur |
 | `js/themes.js` | Les couches thématiques : cours d'eau et lacs, bassins versants |
@@ -119,6 +119,14 @@ Comme dans KoboToolbox, chaque projet peut avoir ses propres questions. Elles s'
 
 Dans la bulle d'un point, d'une ligne ou d'une zone, le bouton « ✏️ Modifier » rouvre son formulaire avec ce qui est déjà écrit : on peut changer le nom, la catégorie, la description, la photo (« ✕ Retirer la photo » l'enlève) et les réponses aux questions. La position et le tracé ne changent pas. La date de collecte reste la même ; la date de la modification s'ajoute dans la bulle et dans l'export (propriété `modifie`).
 
+## La position des points et les coordonnées UTM
+
+Chaque point garde la façon dont sa position a été obtenue : au GPS (« 📍 Ma position »), en touchant la carte, depuis un lieu de la recherche, ou depuis des coordonnées écrites dans la recherche.
+
+- **Au GPS**, le point garde aussi la précision (le rayon du cercle bleu, en mètres) et l'altitude quand le téléphone la donne. Dans le formulaire, la précision est en vert jusqu'à 10 m (bonne), en orange jusqu'à 30 m (moyenne), en rouge au-delà (faible). Le bouton « 🎯 Préciser » redemande la position au GPS et garde la plus précise ; ce qui est déjà écrit dans le formulaire reste.
+- **Les coordonnées UTM** (WGS 84) s'affichent dans le formulaire, dans la bulle des points, en mode Info et dans la table : X et Y en mètres, dans le fuseau 29N à l'ouest de la longitude 6° Ouest (Man, Odienné, San-Pédro) ou 30N à l'est (Bouaké, Abidjan, Korhogo). Elles sont calculées comme dans QGIS (EPSG:32629 et EPSG:32630), au millimètre près.
+- **L'export** ajoute pour chaque point : `origine` (gps, carte, lieu ou coordonnees), `precision_m` et `altitude_m` (au GPS), `utm_zone`, `utm_x` et `utm_y`.
+
 ## La recherche de lieu
 
 Le bouton 🔍, sous les boutons + et −, cherche un lieu par son nom, avec ou sans accents : une ville, un village, un quartier, un cours d'eau, un lac, une montagne, une forêt classée, un parc national, ou une région, un département, un district.
@@ -127,11 +135,12 @@ Le bouton 🔍, sous les boutons + et −, cherche un lieu par son nom, avec ou 
 - Chaque résultat dit ce qu'est le lieu et où il se trouve (département et région), pour distinguer les villages qui portent le même nom.
 - Toucher un résultat centre la carte sur le lieu et y pose un repère rouge. Pour une région, un département ou un district, son contour s'affiche en rouge.
 - Dans la bulle du repère, « Ajouter un point ici » ouvre le formulaire d'un nouveau point à cet endroit, avec le nom déjà écrit.
+- On peut aussi écrire des **coordonnées** : en degrés (« 7.6939, -5.0306 » ou « 7°41'38" N 5°1'50" O ») ou en UTM (« 30N 276020 850990 »). Le résultat montre le lieu, avec « Ajouter un point ici ». Si la latitude et la longitude sont clairement inversées, elles sont remises dans l'ordre.
 - La recherche marche sans connexion : la liste des lieux est gardée sur le téléphone.
 
 ## La table attributaire
 
-Le bouton 📋 montre tous les points, lignes et zones collectés dans un tableau, comme la table attributaire de QGIS : le nom, le type, la catégorie, les réponses aux questions du projet (une colonne par question), la mesure (longueur ou surface), la région, le département, la date, la description et les coordonnées. Sur un téléphone, le tableau glisse sur le côté et la colonne du nom reste visible à gauche.
+Le bouton 📋 montre tous les points, lignes et zones collectés dans un tableau, comme la table attributaire de QGIS : le nom, le type, la catégorie, les réponses aux questions du projet (une colonne par question), la mesure (longueur ou surface), la région, le département, la date, la description, les coordonnées, les coordonnées UTM et l'origine de la position (GPS avec sa précision, carte, recherche ou coordonnées). Sur un téléphone, le tableau glisse sur le côté et la colonne du nom reste visible à gauche.
 
 - Toucher un titre de colonne trie le tableau ; le toucher encore inverse l'ordre. Au départ, les plus récents sont en haut. Les numéros sont rangés dans l'ordre (« Point 2 » avant « Point 10 »).
 - La recherche trouve un nom, une catégorie, une description, une réponse, une région, un district ou un département, avec ou sans accents (« korhogo » trouve « Korhogo », « gbeke » trouve « Gbêkê »).
@@ -155,6 +164,6 @@ Si une page et ses fichiers ne sont quand même pas de la même version, le mess
 ## Publier une modification
 
 1. Augmenter `VERSION_APP` dans `js/carte.js`.
-2. Dans `index.html`, mettre le même numéro dans `VERSION_PAGE` et après chaque `?v=` (par exemple `js/app.js?v=2.8`).
-3. Dans `sw.js`, mettre le même numéro dans `APP` (par exemple `2.8`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
+2. Dans `index.html`, mettre le même numéro dans `VERSION_PAGE` et après chaque `?v=` (par exemple `js/app.js?v=2.9`).
+3. Dans `sw.js`, mettre le même numéro dans `APP` (par exemple `2.9`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
 4. Dans GitHub Desktop : écrire un résumé, cliquer sur **Commit to main**, puis sur **Push origin**.

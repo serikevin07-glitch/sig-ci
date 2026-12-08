@@ -92,9 +92,11 @@ function ouvrirInfo(latlng) { // appelée par dessin.js
   map.closePopup();
   surbrillance.clearLayers();
   const r = regionA(latlng.lat, latlng.lng);
+  // Les coordonnées du lieu touché, en degrés et en UTM (phase 8)
+  const ici = '<br><small class="info-coords">Lat ' + latlng.lat.toFixed(5) + ' · Lng ' + latlng.lng.toFixed(5) + '<br>' + esc(texteUTM(latlng.lat, latlng.lng)) + '</small>';
   let html;
-  if (!regions.length) html = "Les régions ne sont pas encore chargées. Ouvre l'application une fois avec internet.";
-  else if (!r) html = "<b>Hors de la Côte d'Ivoire</b>";
+  if (!regions.length) html = "Les régions ne sont pas encore chargées. Ouvre l'application une fois avec internet." + ici;
+  else if (!r) html = "<b>Hors de la Côte d'Ivoire</b>" + ici;
   else {
     const p = r.properties, n = {point: 0, ligne: 0, zone: 0}, d = departementA(latlng.lat, latlng.lng);
     elements.forEach(el => { if (dansRegion(...centreDe(el), r)) n[typeDe(el)]++; });
@@ -117,7 +119,7 @@ function ouvrirInfo(latlng) { // appelée par dessin.js
       (alt !== null ? '<br>Altitude : ' + texteAltitude(alt) + ' <small>(moyenne sur 1 km²)</small>' : '') +
       (geo ? '<br>Géologie : ' + geo.nom + ' <small>(' + geo.aide + ')</small>' : '') +
       (c ? '<br>Climat (1991-2020) : ' + texteClimat(c) : '') +
-      '<br>Collecté dans la région : ' + pluriel(n.point, 'point') + ', ' + pluriel(n.ligne, 'ligne') + ', ' + pluriel(n.zone, 'zone') +
+      '<br>Collecté dans la région : ' + pluriel(n.point, 'point') + ', ' + pluriel(n.ligne, 'ligne') + ', ' + pluriel(n.zone, 'zone') + ici +
       (sources ? '<br><small>Sources : ' + sources + '</small>' : '') +
       (c ? '<br><button class="bouton-bulle" onclick="montrerDiagramme(' + latlng.lat + ', ' + latlng.lng + ')">📊 Diagramme ombrothermique</button>' : '');
     surbrillance.addData(r);

@@ -275,3 +275,15 @@ body.questions #panneau-questions{display:block}
 /* Les réponses dans la table attributaire : les textes longs sont coupés, les nombres alignés à droite */
 #ta-table td.ta-q{max-width:200px;overflow:hidden;text-overflow:ellipsis}
 #ta-table td.ta-nb{text-align:right}
+
+/* La position d'un point (phase 8) : la précision du GPS en couleur, et le bouton « 🎯 Préciser » */
+#coords{line-height:1.5;margin-bottom:10px}
+.gps-bonne{color:#188038;font-weight:bold}
+.gps-moyenne{color:#b06000;font-weight:bold}
+.gps-faible{color:#d93025;font-weight:bold}
+.gps-conseil{color:#5f6368;font-size:12px}
+#preciser{margin-left:4px;padding:4px 10px;font-size:13px;border:1px solid #1a73e8;border-radius:6px;background:#e8f0fe;color:#1a73e8;cursor:pointer}
+#preciser:disabled{opacity:.7;cursor:default}
+#gps-message{font-size:12px;color:#1a73e8}
+#gps-message:empty{display:none}
+.bulle-position,.info-coords{color:#5f6368;line-height:1.45}

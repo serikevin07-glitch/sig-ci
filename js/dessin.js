@@ -49,7 +49,7 @@ map.on('click', e => {
   if (mode === 'info') { ouvrirInfo(e.latlng); return; } // ouvrirInfo est dans regions.js
   if (Date.now() - bulleFermeeA < 100) return;
   if (enCours && enCours.el && $('form').style.display === 'block') return; // un élément en cours de modification : on ne le perd pas
-  if (mode === 'point') ouvrirFormulaire('point', e.latlng);
+  if (mode === 'point') ouvrirFormulaire('point', e.latlng, null, {origine: 'carte'}); // un point placé à la main sur la carte
   else ajouterSommet(e.latlng);
 });
 

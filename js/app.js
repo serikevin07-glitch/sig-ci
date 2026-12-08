@@ -69,6 +69,7 @@ function htmlBulle(el) {
   if (typeof htmlReponses === 'function') html += htmlReponses(el); // les réponses aux questions du projet (formulaires.js)
   if (typeDe(el) === 'ligne') html += '<br>Longueur : ' + texteLongueur(el.longueur);
   if (typeDe(el) === 'zone') html += '<br>Surface : ' + texteSurface(el.surface) + '<br>Périmètre : ' + texteLongueur(el.perimetre);
+  if (typeDe(el) === 'point') html += '<br><small class="bulle-position">' + htmlPosition(el) + '</small>';
   html += '<br><small>' + esc(el.date) + (el.modifie ? ' · modifié le ' + esc(el.modifie) : '') + '</small>';
   if (el.photo && String(el.photo).startsWith('data:image/')) html += '<br><img class="popup-photo" src="' + esc(el.photo) + '">';
   if (typeof htmlAnalyses === 'function') html += htmlAnalyses(el); // dans analyses.js
@@ -78,6 +79,35 @@ function htmlBulle(el) {
   html += '<br><button onclick="modifierElement(' + Number(el.id) + ')">✏️ Modifier</button> <button onclick="supprimer(' + Number(el.id) + ')">Supprimer</button>';
   return html;
 }
+// ---------- La position d'un point (phase 8) : ses coordonnées, et comment elle a été obtenue ----------
+const ORIGINES = {gps: 'GPS', carte: 'touchée sur la carte', lieu: 'lieu de la recherche (GeoNames)', coordonnees: 'coordonnées écrites dans la recherche'};
+const ORIGINES_COURTES = {gps: 'GPS', carte: 'Carte', lieu: 'Recherche', coordonnees: 'Coordonnées'};
+// La précision du GPS : bonne jusqu'à 10 m, moyenne jusqu'à 30 m, faible au-delà.
+const qualiteGPS = m => m <= 10 ? 'bonne' : m <= 30 ? 'moyenne' : 'faible';
+const arrondi1 = x => Math.round(x * 10) / 10;
+// Ce que le GPS du téléphone donne : la précision, et l'altitude quand il la connaît.
+function positionGPS(c) {
+  const p = {origine: 'gps', precision: arrondi1(c.accuracy)};
+  if (typeof c.altitude === 'number' && isFinite(c.altitude)) p.altitude = arrondi1(c.altitude);
+  if (typeof c.altitudeAccuracy === 'number' && isFinite(c.altitudeAccuracy)) p.precisionAltitude = arrondi1(c.altitudeAccuracy);
+  return p;
+}
+// « Position : GPS, précision ± 8 m »
+function textePosition(p) {
+  if (!p || !ORIGINES[p.origine]) return '';
+  return 'Position : ' + ORIGINES[p.origine] + (p.origine === 'gps' && typeof p.precision === 'number' ? ', précision ± ' + nombreFr(p.precision, 0) + ' m' : '');
+}
+// « Altitude (GPS) : 312 m (± 15 m) », quand le GPS l'a donnée
+function texteAltitudeGPS(p) {
+  if (typeof p.altitude !== 'number') return '';
+  return 'Altitude (GPS) : ' + nombreFr(p.altitude, 0) + ' m' + (typeof p.precisionAltitude === 'number' ? ' (± ' + nombreFr(p.precisionAltitude, 0) + ' m)' : '');
+}
+// Dans la bulle d'un point : latitude et longitude, coordonnées UTM, comment la position a été obtenue, l'altitude du GPS.
+function htmlPosition(el) {
+  return ['Lat ' + el.lat.toFixed(5) + ' · Lng ' + el.lng.toFixed(5), texteUTM(el.lat, el.lng), textePosition(el), texteAltitudeGPS(el)]
+    .filter(Boolean).map(esc).join('<br>');
+}
+
 // La bulle d'information : au-dessus de l'épingle pour un point, là où on a touché pour une ligne ou une zone.
 function ouvrirBulle(el, latlng) {
   const point = typeDe(el) === 'point';
@@ -139,24 +169,19 @@ Object.keys(COULEURS_DEFAUT).forEach(k => {
 
 // ---------- Le formulaire ----------
 // type : 'point', 'ligne' ou 'zone' ; geom : une position (point) ou la liste des sommets ;
-// el : l'élément à modifier (bouton « ✏️ Modifier » de sa bulle), ou rien pour un nouvel élément.
+// el : l'élément à modifier (bouton « ✏️ Modifier » de sa bulle), ou rien pour un nouvel élément ;
+// position (un nouveau point) : comment elle a été obtenue, {origine: 'gps' | 'carte' | 'lieu' | 'coordonnees', precision…}.
 // Les questions du projet (formulaires.js) s'ajoutent sous la description.
-function ouvrirFormulaire(type, geom, el) {
+function ouvrirFormulaire(type, geom, el, position) {
   const projet = el ? projetDe(el) : projetActif;
   const questions = typeof questionsDuProjet === 'function' ? questionsDuProjet(type, projet) : [];
-  enCours = {type, geom, el: el || null, projet, questions};
+  enCours = {type, geom, el: el || null, projet, questions, position: el ? null : position || null};
   photoEnCours = el && String(el.photo || '').startsWith('data:image/') ? el.photo : '';
   $('titre-form').textContent = el ? TITRES_MODIF[type] : TITRES[type];
   // Une catégorie qui n'est plus dans la liste reste proposée à l'élément qui l'a.
   const cats = CATEGORIES[type].concat(el && el.cat && !CATEGORIES[type].includes(el.cat) ? [el.cat] : []);
   $('cat').innerHTML = cats.map(c => '<option>' + esc(c) + '</option>').join('');
-  if (type === 'point') $('coords').textContent = 'Lat ' + geom.lat.toFixed(5) + ' , Lng ' + geom.lng.toFixed(5);
-  else if (type === 'ligne') $('coords').textContent = 'Longueur : ' + texteLongueur(longueurM(geom));
-  else $('coords').textContent = 'Surface : ' + texteSurface(surfaceM2(geom)) + ' · Périmètre : ' + texteLongueur(perimetreM(geom));
-  const region = typeof regionDeElement === 'function' ? regionDeElement(type === 'point' ? {lat: geom.lat, lng: geom.lng} : {coords: geom}) : null;
-  if (region) $('coords').textContent += ' · Région : ' + texteRegion(region);
-  const dep = typeof departementDeElement === 'function' ? departementDeElement(type === 'point' ? {lat: geom.lat, lng: geom.lng} : {coords: geom}) : null;
-  if (dep) $('coords').textContent += ' · Département : ' + dep.nom;
+  afficherCoords();
   $('nom').value = el ? el.nom || '' : ''; $('nom').placeholder = EXEMPLES[type];
   if (el && el.cat) $('cat').value = el.cat;
   $('desc').value = el ? el.desc || '' : ''; $('photo').value = '';
@@ -165,6 +190,62 @@ function ouvrirFormulaire(type, geom, el) {
   $('form').style.display = 'block';
   $('form').scrollTop = 0;
 }
+// Sous le titre du formulaire : la position (degrés et UTM) et comment elle a été obtenue, ou la mesure ; puis la région.
+// Pour un point pris au GPS, la précision, en vert (bonne), orange (moyenne) ou rouge (faible), et le bouton « 🎯 Préciser ».
+function afficherCoords() {
+  const {type, geom, el} = enCours, lignes = [];
+  if (type === 'point') {
+    lignes.push(esc('Lat ' + geom.lat.toFixed(5) + ' , Lng ' + geom.lng.toFixed(5)), esc(texteUTM(geom.lat, geom.lng)));
+    const p = el || enCours.position || {};
+    if (p.origine === 'gps' && typeof p.precision === 'number') {
+      const q = qualiteGPS(p.precision);
+      lignes.push('<span class="gps-' + q + '">📡 GPS : précision ± ' + nombreFr(p.precision, 0) + ' m (' + q + ')</span>' +
+        (el ? '' : ' <button type="button" id="preciser" onclick="preciserPosition()">🎯 Préciser</button>'));
+      if (!el && q === 'faible') lignes.push('<span class="gps-conseil">Va à l\'air libre et attends quelques secondes, puis touche « 🎯 Préciser ».</span>');
+    } else if (ORIGINES[p.origine]) lignes.push(esc('Position : ' + ORIGINES[p.origine]));
+  } else if (type === 'ligne') lignes.push(esc('Longueur : ' + texteLongueur(longueurM(geom))));
+  else lignes.push(esc('Surface : ' + texteSurface(surfaceM2(geom)) + ' · Périmètre : ' + texteLongueur(perimetreM(geom))));
+  const ici = type === 'point' ? {lat: geom.lat, lng: geom.lng} : {coords: geom};
+  const region = typeof regionDeElement === 'function' ? regionDeElement(ici) : null; // dans regions.js
+  const dep = typeof departementDeElement === 'function' ? departementDeElement(ici) : null;
+  const lieu = [region ? 'Région : ' + texteRegion(region) : '', dep ? 'Département : ' + dep.nom : ''].filter(Boolean).join(' · ');
+  if (lieu) lignes.push(esc(lieu));
+  $('coords').innerHTML = lignes.join('<br>') + '<div id="gps-message"></div>';
+}
+
+// Le cercle bleu autour de la position du GPS : sa taille est la précision.
+function montrerCercle(latlng, rayon) {
+  if (cercle) map.removeLayer(cercle);
+  cercle = L.circle(latlng, {radius: rayon, interactive: false}).addTo(map);
+}
+
+// « 🎯 Préciser » : on redemande la position au GPS, et on garde la plus précise des deux. Ce qui est déjà écrit reste.
+function preciserPosition() {
+  if (!enCours || enCours.el || enCours.type !== 'point' || !enCours.position || enCours.position.origine !== 'gps' || !$('preciser')) return;
+  const avant = enCours.position, message = t => { if ($('gps-message')) $('gps-message').textContent = t; };
+  if (!navigator.geolocation) { message('Ce téléphone ne donne pas sa position.'); return; }
+  $('preciser').disabled = true;
+  $('preciser').textContent = '📡 Recherche…';
+  navigator.geolocation.getCurrentPosition(p => {
+    if (enCours.position !== avant || $('form').style.display !== 'block') return; // le formulaire a changé entre-temps
+    const c = p.coords;
+    if (c.accuracy < avant.precision) {
+      enCours.geom = L.latLng(c.latitude, c.longitude);
+      enCours.position = positionGPS(c);
+      montrerCercle(enCours.geom, c.accuracy);
+      afficherCoords();
+      message('Position précisée : ± ' + nombreFr(c.accuracy, 0) + ' m (avant : ± ' + nombreFr(avant.precision, 0) + ' m).');
+    } else {
+      afficherCoords();
+      message('Pas mieux cette fois (± ' + nombreFr(c.accuracy, 0) + ' m) : on garde la position à ± ' + nombreFr(avant.precision, 0) + ' m. Réessaie dans quelques secondes.');
+    }
+  }, err => {
+    if (enCours.position !== avant) return;
+    afficherCoords();
+    message('Le GPS n\'a pas répondu (' + err.message + '). Réessaie à l\'air libre.');
+  }, {enableHighAccuracy: true, timeout: 20000, maximumAge: 0});
+}
+
 // Le bouton « ✏️ Modifier » de la bulle : le formulaire s'ouvre avec ce qui est déjà écrit.
 // On peut changer le nom, la catégorie, la description, la photo et les réponses ; la position ne change pas.
 function modifierElement(id) {
@@ -211,7 +292,8 @@ $('enregistrer').onclick = async () => {
   const champs = {nom, cat: $('cat').value, desc: $('desc').value.trim(), photo: photoEnCours};
   if (ancien) { enregistrerModification(ancien, champs, reponses, questions); return; }
   const el = {type, ...champs, reponses, date: new Date().toLocaleString('fr-FR'), projet};
-  if (type === 'point') { el.lat = geom.lat; el.lng = geom.lng; }
+  // Un point garde comment sa position a été obtenue (GPS avec sa précision, carte, recherche, coordonnées).
+  if (type === 'point') { el.lat = geom.lat; el.lng = geom.lng; Object.assign(el, enCours.position || {}); }
   else {
     el.coords = geom;
     if (type === 'ligne') el.longueur = longueurM(geom);
@@ -248,11 +330,11 @@ async function enregistrerModification(ancien, champs, reponses, questions) {
 }
 
 // ---------- GPS ----------
+// « 📍 Ma position » : un nouveau point là où est le téléphone, avec la précision du GPS (et son altitude s'il la connaît).
 $('gps').onclick = () => map.locate({setView: true, maxZoom: 17, enableHighAccuracy: true});
 map.on('locationfound', e => {
-  if (cercle) map.removeLayer(cercle);
-  cercle = L.circle(e.latlng, {radius: e.accuracy, interactive: false}).addTo(map);
-  ouvrirFormulaire('point', e.latlng);
+  montrerCercle(e.latlng, e.accuracy);
+  ouvrirFormulaire('point', e.latlng, null, positionGPS(e));
 });
 map.on('locationerror', e => alert('Position impossible : ' + e.message));
 
@@ -270,6 +352,15 @@ $('export').onclick = () => {
     if (typeof proprietesReponses === 'function') Object.assign(properties, proprietesReponses(el));
     Object.assign(properties, {date: el.date, projet: nomProjetActif(), photo: el.photo || ''});
     if (el.modifie) properties.modifie = el.modifie;
+    if (type === 'point') {
+      // Comment la position a été obtenue, et les coordonnées UTM (fuseau 29N ou 30N, X et Y en mètres)
+      if (ORIGINES[el.origine]) properties.origine = el.origine;
+      if (typeof el.precision === 'number') properties.precision_m = el.precision;
+      if (typeof el.altitude === 'number') properties.altitude_m = el.altitude;
+      if (typeof el.precisionAltitude === 'number') properties.precision_altitude_m = el.precisionAltitude;
+      const u = versUTM(el.lat, el.lng);
+      Object.assign(properties, {utm_zone: nomFuseau(u), utm_x: Math.round(u.x * 100) / 100, utm_y: Math.round(u.y * 100) / 100});
+    }
     if (type === 'ligne') properties.longueur_m = Math.round(el.longueur);
     if (type === 'zone') { properties.surface_m2 = Math.round(el.surface); properties.perimetre_m = Math.round(el.perimetre); }
     const region = typeof regionDeElement === 'function' ? regionDeElement(el) : null;

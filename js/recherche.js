@@ -1,5 +1,6 @@
 // SIG CI : rechercher un lieu par son nom (phase 7) : une ville, un village, un cours d'eau, une montagne, une forêt classée,
 // ou une région, un département, un district. Toucher un résultat centre la carte sur le lieu et y pose un repère rouge.
+// On peut aussi écrire des coordonnées (phase 8) : degrés, degrés minutes secondes ou UTM.
 // Les lieux viennent de GeoNames (licence CC BY 4.0, donnees/lieux.json) ; les régions, départements et districts viennent
 // des limites de l'application. Tout marche sans connexion.
 // A besoin de carte.js, mesures.js, app.js, regions.js et cartes.js, chargés avant lui.
@@ -41,6 +42,51 @@ function lieuxAdministratifs() {
   return liste;
 }
 
+// ---------- Des coordonnées écrites dans la recherche (phase 8) ----------
+// Degrés décimaux « 7.6939, -5.0306 », degrés minutes secondes « 7°41'38" N 5°1'50" O », ou UTM « 30N 276020 850990 ».
+// Sans lettre N, S, E, O (ou W), le premier nombre est la latitude ; si les deux sont clairement inversés (le lieu tomberait
+// hors de la Côte d'Ivoire, et dedans dans l'autre ordre), on les remet dans l'ordre.
+const enCoteDIvoire = (lat, lng) => lat > 4 && lat < 11 && lng > -9 && lng < -2.3;
+const nombreDe = t => Number(String(t).replace(',', '.'));
+// Un nombre de degrés, avec ou sans minutes (') et secondes (") ; la lettre est après (« 7.69 N ») ou avant (« N 7.69 »).
+const DEGRES = '([-+]?\\d{1,3}(?:[.,]\\d+)?)\\s*(?:°\\s*(?:(\\d{1,2}(?:[.,]\\d+)?)\\s*\'\\s*(?:(\\d{1,2}(?:[.,]\\d+)?)\\s*")?)?)?';
+const LETTRE_APRES = DEGRES + '\\s*([NSEWO])?', LETTRE_AVANT = '([NSEWO])\\s*' + DEGRES;
+const deuxCoordonnees = un => new RegExp('^' + un + '\\s*[,;/]?\\s*' + un + '$', 'i');
+const COORDONNEES_LETTRE_APRES = deuxCoordonnees(LETTRE_APRES), COORDONNEES_LETTRE_AVANT = deuxCoordonnees(LETTRE_AVANT);
+// Une coordonnée en degrés : sa valeur (négative au sud et à l'ouest) et son axe d'après sa lettre ('lat', 'lng' ou '')
+function lireDegres(d, mn, sec, lettreDonnee) {
+  const lettre = (lettreDonnee || '').toUpperCase(), m = mn ? nombreDe(mn) : 0, s = sec ? nombreDe(sec) : 0;
+  if (m >= 60 || s >= 60) return null;
+  let v = Math.abs(nombreDe(d)) + m / 60 + s / 3600;
+  if (String(d).startsWith('-') || (lettre && 'SWO'.includes(lettre))) v = -v;
+  return {v, axe: !lettre ? '' : 'NS'.includes(lettre) ? 'lat' : 'lng'};
+}
+// Renvoie {lat, lng} (avec utm si on a écrit de l'UTM, inverse si on a remis dans l'ordre), ou null.
+function lireCoordonnees(texte) {
+  const t = String(texte || '').trim().replace(/[′’]/g, "'").replace(/[″”]/g, '"').replace(/''/g, '"').replace(/\s+/g, ' ');
+  if (!/\d/.test(t)) return null;
+  // UTM : le fuseau (1 à 60), N ou P (hémisphère nord), puis X et Y en mètres
+  let m = t.match(/^(?:utm\s*)?(\d{1,2})\s*([np])?\s*[,;:]?\s*(?:x\s*=?\s*)?(\d{5,7}(?:[.,]\d+)?)\s*m?\s*[,;]?\s*(?:y\s*=?\s*)?(\d{5,8}(?:[.,]\d+)?)\s*m?$/i);
+  if (m) {
+    const fuseau = Number(m[1]), x = nombreDe(m[3]), y = nombreDe(m[4]);
+    if (fuseau < 1 || fuseau > 60 || x < 100000 || x > 900000 || y > 9400000) return null;
+    const [lat, lng] = depuisUTM(fuseau, x, y); // dans mesures.js
+    return {lat, lng, utm: {fuseau, x, y}};
+  }
+  let a, b;
+  if ((m = t.match(COORDONNEES_LETTRE_APRES))) { a = lireDegres(m[1], m[2], m[3], m[4]); b = lireDegres(m[5], m[6], m[7], m[8]); }
+  else if ((m = t.match(COORDONNEES_LETTRE_AVANT))) { a = lireDegres(m[2], m[3], m[4], m[1]); b = lireDegres(m[6], m[7], m[8], m[5]); }
+  if (!a || !b) return null;
+  let lat = a.v, lng = b.v, inverse = false;
+  if (a.axe === 'lng' || b.axe === 'lat') { // la longitude est écrite en premier
+    if (a.axe === 'lat' || b.axe === 'lng') return null; // deux latitudes, ou deux longitudes
+    [lat, lng] = [b.v, a.v];
+  }
+  if (!a.axe && !b.axe && !enCoteDIvoire(lat, lng) && enCoteDIvoire(lng, lat)) { [lat, lng] = [lng, lat]; inverse = true; }
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return {lat, lng, inverse};
+}
+
 // 0 : le nom entier ; 1 : le début du nom ou d'un de ses mots ; 2 : ailleurs dans le nom ; -1 : rien
 function correspondance(cle, q) {
   if (cle === q) return 0;
@@ -76,13 +122,23 @@ function ouSeTrouve(l) {
 }
 
 function afficherResultats() {
-  const texte = $('re-texte').value, q = normaliser(texte);
+  const texte = $('re-texte').value, q = normaliser(texte), c = lireCoordonnees(texte);
+  if (c) { // des coordonnées : un seul résultat, le lieu qu'elles désignent
+    const l = {nom: c.lat.toFixed(5) + ', ' + c.lng.toFixed(5), type: 'Coordonnées', lat: c.lat, lng: c.lng, coordonnees: true, importance: 0, pop: 0};
+    resultatsRecherche = [l];
+    $('re-resultats').innerHTML = '<li data-i="0"><b>' + esc(l.nom) + '</b> <span class="re-type">Coordonnées</span><small>' +
+      esc([texteUTM(c.lat, c.lng), enCoteDIvoire(c.lat, c.lng) ? ouSeTrouve(l) : ''].filter(Boolean).join(' · ')) + '</small></li>';
+    $('re-info').textContent = (c.utm ? 'Coordonnées UTM reconnues (fuseau ' + c.utm.fuseau + 'N).' : 'Coordonnées reconnues.') +
+      (c.inverse ? ' La latitude et la longitude étaient inversées : elles sont remises dans l\'ordre.' : '') +
+      (enCoteDIvoire(c.lat, c.lng) ? '' : ' Attention : ce lieu est hors de la Côte d\'Ivoire.') + ' Touche le résultat pour y aller.';
+    return;
+  }
   const liste = q.length < 2 ? [] : chercherLieux(texte);
   resultatsRecherche = liste.slice(0, MAX_RESULTATS);
   $('re-resultats').innerHTML = resultatsRecherche.map((l, i) => '<li data-i="' + i + '"><b>' + esc(l.nom) + '</b> <span class="re-type">' + esc(l.type) +
     '</span><small>' + esc(ouSeTrouve(l)) + '</small></li>').join('');
   let info = '';
-  if (q.length < 2) info = 'Écris au moins 2 lettres du nom. Par exemple : Korhogo, Bandama, Mont Nimba, Taï.';
+  if (q.length < 2) info = 'Écris au moins 2 lettres du nom. Par exemple : Korhogo, Bandama, Mont Nimba, Taï. Ou des coordonnées : 7.69, -5.03 ou 30N 276020 850990.';
   else if (!liste.length) info = 'Aucun lieu trouvé pour « ' + texte.trim() + ' ». Vérifie l\'orthographe, ou écris seulement le début du nom.';
   else if (liste.length > MAX_RESULTATS) info = 'Les ' + MAX_RESULTATS + ' plus proches sur ' + nombreFr(liste.length, 0) + ' lieux trouvés : écris plus de lettres pour préciser.';
   else info = liste.length + (liste.length > 1 ? ' lieux trouvés.' : ' lieu trouvé.');
@@ -91,7 +147,7 @@ function afficherResultats() {
 }
 
 // Le zoom qui convient : un village de près, une ville un peu moins, un cours d'eau ou une forêt de plus loin.
-const ZOOM_TYPE = {Capitale: 12, Ville: 13, Village: 15, Quartier: 15, 'Localité': 15, "Cours d'eau": 12, "Cours d'eau temporaire": 13,
+const ZOOM_TYPE = {Coordonnées: 15, Capitale: 12, Ville: 13, Village: 15, Quartier: 15, 'Localité': 15, "Cours d'eau": 12, "Cours d'eau temporaire": 13,
   Lac: 11, Lagune: 11, 'Parc national': 10, 'Forêt classée': 11, 'Réserve': 11, 'Réserve de faune': 11, 'Forêt': 12, Monts: 12};
 
 function allerAuLieu(l) {
@@ -122,18 +178,20 @@ function htmlLieu(l) {
     if (pop) html += '<br>Population : ' + nombreFr(pop[1], 0) + ' hab. en 2021';
     html += '<br><small>Limites : CNTIG et OCHA' + (pop ? ' · population : INS (RGPH 2021)' : '') + '</small>';
   } else {
-    html += '<br>' + l.lat.toFixed(4) + ', ' + l.lng.toFixed(4) + '<br><small>Source : GeoNames (position parfois approchée)</small>' +
+    html += (l.coordonnees ? '' : '<br>' + l.lat.toFixed(4) + ', ' + l.lng.toFixed(4)) + '<br>' + esc(texteUTM(l.lat, l.lng)) +
+      '<br><small>Source : ' + (l.coordonnees ? 'coordonnées écrites dans la recherche' : 'GeoNames (position parfois approchée)') + '</small>' +
       '<br><button class="bouton-bulle" onclick="ajouterPointAuLieu()">➕ Ajouter un point ici</button>';
   }
   return html + '<br><button class="bouton-bulle" onclick="retirerRepere()">✕ Retirer le repère</button>';
 }
 
-// « Ajouter un point ici » : le formulaire d'un nouveau point s'ouvre à cet endroit, avec le nom du lieu déjà écrit.
+// « Ajouter un point ici » : le formulaire d'un nouveau point s'ouvre à cet endroit, avec le nom du lieu déjà écrit
+// (pas pour des coordonnées : on écrit soi-même le nom). Le point garde l'origine de sa position.
 function ajouterPointAuLieu() {
   if (!lieuChoisi || lieuChoisi.f) return;
   map.closePopup();
-  ouvrirFormulaire('point', L.latLng(lieuChoisi.lat, lieuChoisi.lng)); // dans app.js
-  $('nom').value = lieuChoisi.nom;
+  ouvrirFormulaire('point', L.latLng(lieuChoisi.lat, lieuChoisi.lng), null, {origine: lieuChoisi.coordonnees ? 'coordonnees' : 'lieu'}); // dans app.js
+  if (!lieuChoisi.coordonnees) $('nom').value = lieuChoisi.nom;
 }
 function retirerRepere() {
   map.closePopup();
