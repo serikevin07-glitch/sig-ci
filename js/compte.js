@@ -31,7 +31,20 @@ const Compte = (() => {
   const ecrire = (cle, v) => { try { if (v == null) localStorage.removeItem(cle); else localStorage.setItem(cle, JSON.stringify(v)); } catch (e) {} };
   let emp = lire('sync-empreintes', {}), photos = lire('sync-photos', {}), touches = new Set(lire('sync-touches', []));
   let equipes = lire('sync-equipes', []); // les équipes du compte et leurs membres, gardées pour s'en servir sans réseau
-  const garder = () => { ecrire('sync-empreintes', emp); ecrire('sync-photos', photos); ecrire('sync-touches', [...touches]); };
+  // Version 3.5 : SIG CI peut être ouvert dans plusieurs onglets ou fenêtres du même appareil. Ils partagent la même base locale
+  // et ces petites listes : chaque synchronisation les relit avant de commencer, et une seule synchronisation a lieu à la fois.
+  const FORMAT = 2;        // 2 : version 3.5 (une relecture complète, une seule fois, pour réparer)
+  const ATTENTE = 30000;   // attente maximale de la synchronisation d'un autre onglet
+  const garder = () => { ecrire('sync-empreintes', emp); ecrire('sync-photos', photos); };
+  const relire = () => { emp = lire('sync-empreintes', {}); photos = lire('sync-photos', {}); touches = new Set(lire('sync-touches', [])); };
+  function majTouches(plus, moins) { // les changements « à envoyer », comptés pour tout l'appareil
+    const t = new Set(lire('sync-touches', []));
+    plus.forEach(c => t.add(c));
+    moins.forEach(c => t.delete(c));
+    touches = t;
+    ecrire('sync-touches', [...t]);
+  }
+  const autreQue = (r, moi) => (r.user_id && r.user_id !== moi ? r.user_id : null); // l'auteur (ou le chef) quand ce n'est pas moi
   const suppressions = () => { const s = lire('sync-suppressions', null) || {}; return {p: s.p || [], e: s.e || []}; };
   const enAttente = () => { const s = suppressions(); return touches.size + s.p.length + s.e.length + refuses; };
   const coupure = () => Object.assign(new Error('Pas de connexion Internet.'), {reseau: true});
@@ -201,9 +214,10 @@ const Compte = (() => {
 
   // Recevoir : ce qui a changé en ligne depuis la dernière fois (un autre appareil, par exemple).
   async function recevoir() {
-    const moi = utilisateur.id, s = suppressions(), curseur = lire('sync-curseur', null);
+    const moi = utilisateur.id, s = suppressions(), curseur = lire('sync-curseur', null), format = lire('sync-format', 0);
     const t = curseur ? Date.parse(curseur) : NaN;
-    const depuis = isFinite(t) ? new Date(t - MARGE).toISOString() : null; // sans date lisible : on relit tout
+    // Sans date lisible, ou une seule fois après la mise à jour 3.5 (pour réparer ce qui doit l'être) : on relit tout.
+    const depuis = format >= FORMAT && isFinite(t) ? new Date(t - MARGE).toISOString() : null;
     const rp = await lireTout('projets', COLS_P, depuis);
     const re = await lireTout('elements', COLS_E, depuis);
     const plusTard = [...rp, ...re].reduce((m, r) => (r.modifie_le > m ? r.modifie_le : m), curseur || '');
@@ -223,11 +237,16 @@ const Compte = (() => {
     }
     // Ce qui est déjà pareil ici (par exemple ce que cet appareil vient d'envoyer) est laissé de côté, sans rien relire.
     const aVoir = r => (r.supprime ? emp[r.id] !== undefined : true);
-    const projetsRecus = rp.filter(r => !s.p.includes(r.id) && aVoir(r) && (r.supprime || emp[r.id] !== empProjetEnLigne(r)));
+    // Réparation (version 3.5) : un élément d'un autre membre arrivé ici sans son auteur, ou un projet partagé arrivé sans son chef
+    // (par exemple reçu par une ancienne version de SIG CI restée ouverte dans un autre onglet), est reçu à nouveau.
+    const elIci = new Map(tousLesElements.filter(x => x.uid).map(x => [x.uid, x])), pIci = new Map(projets.filter(x => x.uid).map(x => [x.uid, x]));
+    const faux = (ici, r, champ) => { const l = ici.get(r.id); return !!l && !r.supprime && (l[champ] || null) !== autreQue(r, moi); };
+    const projetsRecus = rp.filter(r => !s.p.includes(r.id) && aVoir(r) && (r.supprime || emp[r.id] !== empProjetEnLigne(r) || faux(pIci, r, 'proprietaire')));
     const elementsRecus = re.filter(r => !s.e.includes(r.id) && aVoir(r) && (r.supprime || emp[r.id] === undefined
-      || !emp[r.id].startsWith(cleDonnees(r.donnees || {}, r.projet_id) + '|') || (photos[r.id] || null) !== (r.photo || null)));
+      || !emp[r.id].startsWith(cleDonnees(r.donnees || {}, r.projet_id) + '|') || (photos[r.id] || null) !== (r.photo || null) || faux(elIci, r, 'auteur')));
     if (projetsRecus.length || elementsRecus.length || perdus.length) await appliquer(moi, rp, projetsRecus, elementsRecus, perdus);
     if (plusTard) ecrire('sync-curseur', plusTard);
+    if (format < FORMAT) ecrire('sync-format', FORMAT);
   }
 
   async function appliquer(moi, rp, projetsRecus, elementsRecus, perdus) {
@@ -237,6 +256,10 @@ const Compte = (() => {
     const uidDe = id => (ps.find(p => p.id === id) || {}).uid;
     // L'élément d'un autre membre, dans un projet dont on n'est pas le chef, n'est jamais « à renvoyer » : la version en ligne gagne.
     const sale = el => ecrivable(el, ps, moi) && (!el.uid || emp[el.uid] !== empElement(el, uidDe));
+    // La même photo : le même fichier en ligne, ou un fichier dont le nom porte le résumé de cette photo (version 3.5).
+    const memePhoto = (el, r) => !!el.photo && !!r.photo && (photos[r.id] === r.photo || r.photo.endsWith('-' + hacher(el.photo) + '.jpg'));
+    // Déjà la même chose ici et en ligne : rien d'ici ne peut se perdre en recevant la version en ligne.
+    const pareil = (el, r) => cleDonnees(donneesDe(el), uidDe(projetDe(el))) === cleDonnees(r.donnees || {}, r.projet_id) && (el.photo ? memePhoto(el, r) : !r.photo);
     const effaces = new Set(rp.filter(r => r.supprime).map(r => r.id)); // projets supprimés en ligne
     let changes = 0, recus = 0;
     const partis = [];
@@ -261,12 +284,13 @@ const Compte = (() => {
       const local = ps.find(p => p.uid === r.id) || (r.id === moi ? ps.find(p => p.id === 1 && !p.uid) : null);
       const lie = !!(local && local.uid && emp[local.uid] !== undefined); // déjà échangé au moins une fois
       const aMoi = !r.user_id || r.user_id === moi;
-      if (aMoi && lie && emp[local.uid] !== empProjet(local)) return; // changé ici depuis : c'est la version d'ici qui partira
+      // Changé ici depuis : c'est la version d'ici qui partira (sauf si c'est déjà la même qu'en ligne).
+      if (aMoi && lie && emp[local.uid] !== empProjet(local) && empProjet(local) !== empProjetEnLigne(r)) return;
       if (r.supprime) {
         if (!lie) return; // jamais échangé : on ne supprime rien
         const siens = [...parId.values()].filter(el => projetDe(el) === local.id);
         // Des éléments de son projet ont changé ici : le projet revient en ligne avec eux, plutôt que de les perdre.
-        if (aMoi && siens.some(sale)) { delete emp[local.uid]; touches.add('p:' + local.id); aEnvoyer = true; return; }
+        if (aMoi && siens.some(sale)) { delete emp[local.uid]; majTouches(['p:' + local.id], []); aEnvoyer = true; return; }
         await retirerProjet(local);
         return;
       }
@@ -301,7 +325,11 @@ const Compte = (() => {
     for (const r of elementsRecus) {
       if (++n % 10 === 0) { progression = 'Réception : ' + n + ' sur ' + elementsRecus.length; majPanneau(); garder(); }
       const local = parUid.get(r.id);
-      if (local && sale(local)) continue; // changé ici depuis : c'est la version d'ici qui partira
+      // Changé ici depuis, et cet appareil peut l'envoyer (son auteur est celui connu en ligne) : c'est la version d'ici qui partira.
+      // Sauf si c'est déjà la même qu'en ligne : on corrige alors seulement ce qui manque ici (son auteur, par exemple).
+      const auteur = autreQue(r, moi) || undefined;
+      const aGarderIci = el => sale({...el, auteur}) && !pareil(el, r);
+      if (local && aGarderIci(local)) continue;
       const projet = ps.find(p => p.uid === r.projet_id);
       if (r.supprime || effaces.has(r.projet_id) || (r.projet_id && !projet)) {
         // Son élément supprimé par le chef du projet : sa photo, rangée dans son dossier, est effacée d'ici.
@@ -317,10 +345,10 @@ const Compte = (() => {
       const rec = {...(r.donnees || {}), uid: r.id, projet: projet ? projet.id : ps[0].id};
       if (r.user_id && r.user_id !== moi) rec.auteur = r.user_id;
       if (local) rec.id = local.id;
-      rec.photo = !r.photo ? '' : local && local.photo && photos[r.id] === r.photo ? local.photo : await telecharger(r.photo);
+      rec.photo = !r.photo ? '' : local && memePhoto(local, r) ? local.photo : await telecharger(r.photo);
       if (local) {
         const frais = await brut.element(local.id); // juste avant d'écrire : a-t-il changé ici entre-temps ?
-        if (!frais || sale(frais)) continue;
+        if (!frais || aGarderIci(frais)) continue;
         await brut.modifier(rec);
       } else rec.id = await brut.ajouter(rec);
       // Sa photo changée par un autre membre : l'ancien fichier, rangé dans son dossier, est effacé d'ici.
@@ -335,9 +363,8 @@ const Compte = (() => {
     progression = '';
     garder();
     if (!changes) return;
-    if (!projets.some(p => p.id === projetActif)) ouvrirProjet([...projets].sort((a, b) => a.nom.localeCompare(b.nom, 'fr', {numeric: true}))[0].id);
-    else { filtrerProjet(); afficher(); majPilule(); }
-    if (document.body.classList.contains('projets') && typeof dessinerProjets === 'function') dessinerProjets();
+    marquerChangement(); // les autres onglets de SIG CI relisent la base locale
+    majVue();
     if (partis.length) annoncer('👥 ' + (partis.length > 1 ? 'Les projets « ' + partis.join(' », « ') + ' » ne sont plus partagés' : 'Le projet « ' + partis[0] + ' » n\'est plus partagé')
       + ' avec toi : ' + (partis.length > 1 ? 'ils ont été retirés' : 'il a été retiré') + ' de cet appareil.');
     else if (recus) annoncer('☁ ' + pluriel(recus, 'élément') + ' reçu' + (recus > 1 ? 's' : '') + ' de ton compte en ligne.');
@@ -428,7 +455,7 @@ const Compte = (() => {
       if (vieux.length) await client.storage.from('photos').remove(vieux); // l'ancienne photo d'un élément dont la photo a changé
     }
     progression = '';
-    vus.forEach(t => touches.delete(t));
+    majTouches([], [...vus]); // ce qui a été noté pendant l'envoi (ici ou dans un autre onglet) reste à envoyer
     refuses = refusesIci;
     if (refuses) aEnvoyer = true; // on réessaiera à la prochaine synchronisation
     garder();
@@ -439,6 +466,21 @@ const Compte = (() => {
     minuterie = setTimeout(synchroniser, delai);
   }
 
+  // Une seule synchronisation à la fois sur l'appareil, même avec SIG CI ouvert dans plusieurs onglets ou fenêtres (version 3.5).
+  // Si un autre onglet synchronise trop longtemps, on abandonne cette fois-ci (« occupe ») et on réessaiera plus tard.
+  function verrou(action) {
+    if (!navigator.locks || !navigator.locks.request) return action(); // navigateur ancien : sans verrou, comme avant
+    let lance = false;
+    const arret = new AbortController(), minuteur = setTimeout(() => arret.abort(), ATTENTE);
+    return navigator.locks.request('sig-ci-synchro', {signal: arret.signal}, () => { lance = true; clearTimeout(minuteur); return action(); })
+      .catch(e => {
+        clearTimeout(minuteur);
+        if (lance) throw e; // l'erreur vient de la synchronisation elle-même
+        if (arret.signal.aborted) throw Object.assign(new Error('Un autre onglet de SIG CI synchronise.'), {occupe: true});
+        return action(); // verrou refusé par le navigateur (cas très rare) : comme avant, sans verrou
+      });
+  }
+
   // Une synchronisation : d'abord recevoir, puis envoyer. Une seule à la fois.
   function synchroniser() {
     if (!client || !utilisateur) return Promise.resolve(false);
@@ -446,25 +488,69 @@ const Compte = (() => {
     clearTimeout(minuterie);
     enCours = (async () => {
       majPanneau();
+      let occupe = false;
       try {
         if (typeof demarrage !== 'undefined') await Promise.resolve(demarrage).catch(() => {});
         if (navigator.onLine === false) throw coupure();
-        await recevoir();
-        await envoyer();
+        await verrou(async () => {
+          // Ce compte a été déconnecté dans un autre onglet (l'appareil a alors été vidé) : cette page se recharge, sans rien recevoir.
+          if (lire('sync-compte', null) !== utilisateur.id) { location.reload(); throw Object.assign(new Error('Compte changé.'), {occupe: true}); }
+          relire(); // ce qu'un autre onglet a reçu ou envoyé entre-temps
+          if (touches.size) aEnvoyer = true; // des changements notés dans un autre onglet, peut-être fermé depuis
+          await recevoir();
+          await envoyer();
+        });
         await chargerEquipes().catch(() => {});
         derniere = Date.now(); probleme = ''; horsLigne = false;
       } catch (e) {
+        occupe = !!e.occupe;
         horsLigne = !!e.reseau;
-        probleme = e.reseau ? '' : e.message || String(e);
-        if (!e.reseau) console.warn('SIG CI : synchronisation impossible', e);
+        probleme = e.reseau || e.occupe ? '' : e.message || String(e);
+        if (!e.reseau && !e.occupe) console.warn('SIG CI : synchronisation impossible', e);
       }
       progression = '';
       enCours = null;
       majPanneau();
-      if (encore) { encore = false; planifier(1500); }
-      return !probleme && !horsLigne;
+      if (encore || occupe) { encore = false; planifier(occupe ? 20000 : 1500); }
+      rafraichirSiBesoin();
+      return !probleme && !horsLigne && !occupe;
     })();
     return enCours;
+  }
+
+  // ---------- Plusieurs onglets ouverts (version 3.5) ----------
+  // Un autre onglet (ou fenêtre) de SIG CI a changé la base locale : cette page relit ses listes, pour afficher la même chose
+  // et ne jamais réécrire une version dépassée. On attend qu'aucune bulle ne soit ouverte et qu'aucun enregistrement ne soit en cours ici.
+  let aRafraichir = false, relecture = false, derniereEcriture = 0, minuterieR = null;
+  const marquerChangement = () => ecrire('sync-changements', Date.now() + Math.random());
+  const reessayer = (delai = 1500) => { clearTimeout(minuterieR); minuterieR = setTimeout(rafraichirSiBesoin, delai); };
+  const fusion = (liste, recs) => { // les mêmes objets, mis à jour sur place : les bulles et les formulaires gardent les leurs
+    const m = new Map(liste.map(o => [o.id, o]));
+    return recs.map(r => { const o = m.get(r.id); if (!o) return r; Object.keys(o).forEach(k => { if (!(k in r)) delete o[k]; }); return Object.assign(o, r); });
+  };
+  async function rafraichirSiBesoin() {
+    if (!aRafraichir || relecture || document.hidden || enCours) return; // page cachée : à son retour ; synchronisation : à sa fin
+    if (document.querySelector('.leaflet-popup') || Date.now() - derniereEcriture < 1500) return reessayer();
+    aRafraichir = false;
+    relecture = true;
+    const debut = Date.now();
+    try {
+      const [ps, els] = await Promise.all([brut.projets(), brut.tous()]);
+      // Un enregistrement fait ici pendant la lecture, ou une synchronisation commencée : on recommencera un peu plus tard.
+      if (derniereEcriture >= debut || enCours || !ps.length) aRafraichir = true;
+      else {
+        projets = fusion(projets, ps);
+        tousLesElements = fusion(tousLesElements, els);
+        majVue();
+      }
+    } catch (e) { console.warn('SIG CI : relecture impossible', e); }
+    relecture = false;
+    if (aRafraichir) reessayer();
+  }
+  function majVue() {
+    if (!projets.some(p => p.id === projetActif)) ouvrirProjet([...projets].sort((a, b) => a.nom.localeCompare(b.nom, 'fr', {numeric: true}))[0].id);
+    else { filtrerProjet(); afficher(); majPilule(); }
+    if (document.body.classList.contains('projets') && typeof dessinerProjets === 'function') dessinerProjets();
   }
 
   // ---------- Les équipes (version 3.4) ----------
@@ -594,10 +680,14 @@ const Compte = (() => {
 
   // ---------- Effacer l'appareil (déconnexion) ----------
   async function effacerAppareil() {
-    await brut.toutEffacer();
-    ['sync-compte', 'sync-empreintes', 'sync-photos', 'sync-touches', 'sync-curseur', 'sync-suppressions', 'sync-equipes', 'sync-pseudo', 'projet-actif']
-      .forEach(k => ecrire(k, null));
-    emp = {}; photos = {}; touches = new Set(); equipes = [];
+    const effacer = async () => {
+      await brut.toutEffacer();
+      ['sync-compte', 'sync-empreintes', 'sync-photos', 'sync-touches', 'sync-curseur', 'sync-suppressions', 'sync-equipes', 'sync-pseudo', 'sync-format', 'projet-actif']
+        .forEach(k => ecrire(k, null));
+      emp = {}; photos = {}; touches = new Set(); equipes = [];
+    };
+    // Jamais pendant la synchronisation d'un autre onglet (elle remettrait des données dans l'appareil vidé).
+    await verrou(effacer).catch(e => { if (e && e.occupe) return effacer(); throw e; });
   }
 
   async function deconnecter() {
@@ -734,18 +824,23 @@ const Compte = (() => {
   }).observe(document.body, {attributes: true, attributeFilter: ['class']});
 
   // ---------- Les changements faits dans l'application (db.js) préviennent la synchronisation ----------
-  function signaler(cles) {
+  function signaler(plus, moins = []) {
     aEnvoyer = true;
+    derniereEcriture = Date.now();
+    marquerChangement(); // les autres onglets de SIG CI relisent la base locale
     if (!lire('sync-compte', null)) return; // pas encore de compte sur cet appareil : rien à compter
-    cles.forEach(c => touches.add(c));
-    ecrire('sync-touches', [...touches]);
-    aEnvoyer = true;
+    majTouches(plus, moins);
     if (utilisateur) { planifier(4000); majPanneau(); }
   }
-  async function retrouverUid(magasin, p) { // une modification garde toujours l'uid déjà donné
-    if (p.uid || p.id == null) return;
+  // Une modification garde toujours l'uid déjà donné, et l'auteur (ou le chef) venu du compte en ligne,
+  // même si l'objet modifié vient d'un onglet qui ne les connaissait pas encore (version 3.5).
+  async function retrouverUid(magasin, p) {
+    const champ = magasin === 'projets' ? 'proprietaire' : 'auteur';
+    if (p.id == null || (p.uid && p[champ])) return;
     const ancien = await (magasin === 'projets' ? brut.projet(p.id) : brut.element(p.id)).catch(() => null);
-    if (ancien && ancien.uid) p.uid = ancien.uid;
+    if (!ancien) return;
+    if (!p.uid && ancien.uid) p.uid = ancien.uid;
+    if (!p[champ] && ancien[champ]) p[champ] = ancien[champ];
   }
   async function uidElement(id) {
     const o = tousLesElements.find(x => x.id === id);
@@ -754,9 +849,10 @@ const Compte = (() => {
     return r && r.uid;
   }
   function noterSuppressions(uidProjet, uids) { // seulement ce qui est déjà en ligne
-    const s = suppressions();
-    uids.forEach(u => { if (u && emp[u] !== undefined && !s.e.includes(u)) s.e.push(u); });
-    if (uidProjet && emp[uidProjet] !== undefined && !s.p.includes(uidProjet)) s.p.push(uidProjet);
+    const s = suppressions(), e = lire('sync-empreintes', {}); // relue : un autre onglet a pu l'envoyer entre-temps
+    const enLigne = u => !!u && (emp[u] !== undefined || e[u] !== undefined);
+    uids.forEach(u => { if (enLigne(u) && !s.e.includes(u)) s.e.push(u); });
+    if (enLigne(uidProjet) && !s.p.includes(uidProjet)) s.p.push(uidProjet);
     ecrire('sync-suppressions', s);
   }
   DB.ajouter = p => { if (!p.uid) p.uid = nouvelUid(); return brut.ajouter(p).then(r => { signaler(['e:' + r]); return r; }); };
@@ -765,9 +861,8 @@ const Compte = (() => {
   DB.supprimer = async id => {
     const u = await uidElement(id);
     const r = await brut.supprimer(id);
-    touches.delete('e:' + id);
     noterSuppressions(null, [u]);
-    signaler([]);
+    signaler([], ['e:' + id]);
     return r;
   };
   DB.ajouterProjet = p => { if (!p.uid) p.uid = nouvelUid(); return brut.ajouterProjet(p).then(r => { signaler(['p:' + r]); return r; }); };
@@ -776,10 +871,8 @@ const Compte = (() => {
     const p = projets.find(x => x.id === id) || await brut.projet(id).catch(() => null);
     const uids = await Promise.all(ids.map(uidElement));
     const r = await brut.supprimerProjet(id, ids);
-    touches.delete('p:' + id);
-    ids.forEach(i => touches.delete('e:' + i));
     noterSuppressions(p && p.uid, uids);
-    signaler([]);
+    signaler([], ['p:' + id, ...ids.map(i => 'e:' + i)]);
     return r;
   };
 
@@ -798,7 +891,19 @@ const Compte = (() => {
     }).catch(() => {});
   } else if (lire(CLE_SESSION, null)) charger().catch(() => {}); // déjà connecté : on prépare la synchronisation
   window.addEventListener('online', () => { if (utilisateur) planifier(1000); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && utilisateur && Date.now() - derniere > 60000) planifier(500); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    rafraichirSiBesoin();
+    if (utilisateur && Date.now() - derniere > 60000) planifier(500);
+  });
+  // Ce qu'un autre onglet (ou fenêtre) de SIG CI vient de changer sur cet appareil (version 3.5).
+  window.addEventListener('storage', e => {
+    if (e.storageArea !== localStorage) return;
+    if (e.key === 'sync-changements') { aRafraichir = true; reessayer(300); }
+    else if (e.key === 'sync-touches') { touches = new Set(lire('sync-touches', [])); majPanneau(); }
+    else if (e.key === 'sync-equipes') { equipes = lire('sync-equipes', []); dessinerEquipes(); dessinerPartage(); }
+    else if (e.key === 'sync-compte' && e.oldValue && e.newValue !== e.oldValue) location.reload(); // déconnexion (ou autre compte) dans un autre onglet
+  });
   setInterval(() => { if (utilisateur && !document.hidden && navigator.onLine !== false && !enCours) synchroniser(); }, 2 * 60000);
   majPanneau();
 

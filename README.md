@@ -209,6 +209,12 @@ Dans 🗂 (Mes projets), le bouton « ☁ Mon compte » ouvre le panneau du comp
 - Un membre peut quitter l'équipe ; le chef peut retirer un membre, arrêter le partage d'un projet ou supprimer l'équipe. Les projets partagés quittent alors les appareils de ceux qui ne doivent plus les voir.
 - La base en ligne vérifie tout cela à chaque demande (règles RLS) : personne hors de l'équipe ne voit ses projets ni ses photos.
 
+### Plusieurs onglets ouverts (version 3.5)
+
+- SIG CI peut être ouvert dans plusieurs onglets ou fenêtres du même appareil : une seule synchronisation a lieu à la fois, et chaque onglet relit ce que les autres ont changé (il affiche la même chose et ne réécrit jamais une version dépassée).
+- Une déconnexion dans un onglet recharge les autres (l'appareil vient d'être vidé).
+- À la première synchronisation après la mise à jour, SIG CI relit une fois tout le compte en ligne et répare ce qui manquait sur l'appareil (par exemple « 👤 Ajouté par » sur un élément reçu par une ancienne version restée ouverte).
+
 ## Les mises à jour et le mode sans connexion
 
 Le téléphone garde une copie complète de l'application (service worker `sw.js`). À chaque ouverture :
