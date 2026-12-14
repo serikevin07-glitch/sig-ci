@@ -8,12 +8,12 @@
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#1a73e8">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<!-- ?v=3.5 et VERSION_PAGE : à changer à chaque version (comme VERSION_APP dans js/carte.js et APP dans sw.js). -->
-<link rel="stylesheet" href="css/style.css?v=3.5">
+<!-- ?v=3.6 et VERSION_PAGE : à changer à chaque version (comme VERSION_APP dans js/carte.js et APP dans sw.js). -->
+<link rel="stylesheet" href="css/style.css?v=3.6">
 <!-- La version de cette page (les fichiers js/ doivent avoir la même : voir js/carte.js), et le service worker (sw.js) :
      à chaque ouverture, on vérifie s'il existe une nouvelle version. -->
 <script>
-var VERSION_PAGE = '3.5';
+var VERSION_PAGE = '3.6';
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}));
 </script>
 </head>
@@ -289,6 +289,37 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
   <div class="row fq-fin"><button id="fq-fermer">Fermer</button></div>
 </div>
 
+<!-- Le mode révision (bouton 🎓, js/revision.js, version 3.6) : un quiz sur la carte, qui marche sans connexion -->
+<div id="panneau-revision" data-etat="choix">
+  <div id="rv-choix">
+    <b>🎓 Réviser la carte de la Côte d'Ivoire</b>
+    <small>La carte s'affiche sans fond et sans noms : à toi de les retrouver. Choisis un thème.</small>
+    <div id="rv-themes"></div>
+    <div class="rv-reglages">
+      <select id="rv-type" aria-label="Genre de questions"><option value="les-deux">Sur la carte et choix du nom</option><option value="carte">Touche sur la carte</option><option value="nom">Choix du nom (4 réponses)</option></select>
+      <select id="rv-nombre" aria-label="Nombre de questions"><option value="10">10 questions</option><option value="20">20 questions</option><option value="tout">Tout le thème</option></select>
+    </div>
+    <small id="rv-info"></small>
+    <div class="row"><button id="rv-commencer" type="button">Commencer</button><button id="rv-fermer" type="button">Fermer</button></div>
+  </div>
+  <div id="rv-jeu">
+    <div class="rv-tete"><span id="rv-progres"></span><span id="rv-score"></span></div>
+    <p id="rv-question"></p>
+    <div id="rv-reponses"></div>
+    <p id="rv-retour" role="status"></p>
+    <div class="row"><button id="rv-suivant" type="button">Suivant</button><button id="rv-arreter" type="button">Arrêter</button></div>
+  </div>
+  <div id="rv-fin">
+    <b id="rv-resultat"></b>
+    <p id="rv-message"></p>
+    <small id="rv-titre-erreurs">À revoir :</small>
+    <ul id="rv-erreurs"></ul>
+    <div class="row"><button id="rv-revoir" type="button">Revoir mes erreurs</button><button id="rv-rejouer" type="button">Rejouer</button></div>
+    <div class="row"><button id="rv-autre" type="button">Changer de thème</button><button id="rv-quitter" type="button">Fermer</button></div>
+  </div>
+  <small id="rv-sources">Sources : limites © <a href="https://data.humdata.org/dataset/cod-ab-civ">CNTIG / OCHA</a> · cours d'eau © <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a> · villes : <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0)</small>
+</div>
+
 <div id="form">
   <b id="titre-form">Nouveau point</b>
   <div id="coords"></div>
@@ -313,28 +344,29 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 <!-- La bibliothèque de carte et son extension « carte de chaleur », puis les fichiers de l'application, dans cet ordre. -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
-<script src="js/carte.js?v=3.5"></script>
-<script src="js/mesures.js?v=3.5"></script>
-<script src="js/db.js?v=3.5"></script>
-<script src="js/app.js?v=3.5"></script>
-<script src="js/regions.js?v=3.5"></script>
-<script src="js/analyses.js?v=3.5"></script>
-<script src="js/themes.js?v=3.5"></script>
-<script src="js/climat.js?v=3.5"></script>
-<script src="js/relief.js?v=3.5"></script>
-<script src="js/geologie.js?v=3.5"></script>
-<script src="js/imports.js?v=3.5"></script>
-<script src="js/cartes.js?v=3.5"></script>
-<script src="js/miseenpage.js?v=3.5"></script>
-<script src="js/table.js?v=3.5"></script>
-<script src="js/recherche.js?v=3.5"></script>
-<script src="js/projets.js?v=3.5"></script>
-<script src="js/formulaires.js?v=3.5"></script>
-<script src="js/dessin.js?v=3.5"></script>
-<script src="js/parcours.js?v=3.5"></script>
-<script src="js/horsligne.js?v=3.5"></script>
-<script src="js/export.js?v=3.5"></script>
-<script src="js/compte.js?v=3.5"></script>
+<script src="js/carte.js?v=3.6"></script>
+<script src="js/mesures.js?v=3.6"></script>
+<script src="js/db.js?v=3.6"></script>
+<script src="js/app.js?v=3.6"></script>
+<script src="js/regions.js?v=3.6"></script>
+<script src="js/analyses.js?v=3.6"></script>
+<script src="js/themes.js?v=3.6"></script>
+<script src="js/climat.js?v=3.6"></script>
+<script src="js/relief.js?v=3.6"></script>
+<script src="js/geologie.js?v=3.6"></script>
+<script src="js/imports.js?v=3.6"></script>
+<script src="js/cartes.js?v=3.6"></script>
+<script src="js/miseenpage.js?v=3.6"></script>
+<script src="js/table.js?v=3.6"></script>
+<script src="js/recherche.js?v=3.6"></script>
+<script src="js/projets.js?v=3.6"></script>
+<script src="js/formulaires.js?v=3.6"></script>
+<script src="js/dessin.js?v=3.6"></script>
+<script src="js/parcours.js?v=3.6"></script>
+<script src="js/horsligne.js?v=3.6"></script>
+<script src="js/export.js?v=3.6"></script>
+<script src="js/compte.js?v=3.6"></script>
+<script src="js/revision.js?v=3.6"></script>
 <!-- Les fichiers js/ sont-ils de la même version que cette page ? Sinon (connexion lente juste après une mise à jour),
      la page se recharge : voir miseAJourIncomplete dans js/carte.js. -->
 <script>

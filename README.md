@@ -215,6 +215,15 @@ Dans 🗂 (Mes projets), le bouton « ☁ Mon compte » ouvre le panneau du comp
 - Une déconnexion dans un onglet recharge les autres (l'appareil vient d'être vidé).
 - À la première synchronisation après la mise à jour, SIG CI relit une fois tout le compte en ligne et répare ce qui manquait sur l'appareil (par exemple « 👤 Ajouté par » sur un élément reçu par une ancienne version restée ouverte).
 
+## Réviser la carte (version 3.6)
+
+Le bouton 🎓 ouvre un quiz sur la carte de la Côte d'Ivoire, qui marche aussi sans connexion.
+
+- La carte s'affiche sans fond, sans noms et sans tes éléments. Cinq thèmes : les 33 régions (31 régions et 2 districts autonomes), les 14 districts, les 108 départements, les 32 chefs-lieux de région, et 20 fleuves, rivières, lacs et lagunes.
+- Deux genres de questions : **« Touche sur la carte »** (une ville compte à moins de 25 km) et **« Choix du nom »** parmi 4 (pour les villes, aussi « Quel est le chef-lieu de la région … ? »).
+- Après chaque réponse, la bonne est en vert avec son nom, l'erreur en rouge. À la fin : le score, la liste des erreurs et « Revoir mes erreurs ». Le meilleur score de chaque thème reste sur l'appareil.
+- Fermer le quiz rend la carte comme avant. Sources : limites CNTIG / OCHA, cours d'eau © contributeurs OpenStreetMap, villes GeoNames (CC BY 4.0).
+
 ## Les mises à jour et le mode sans connexion
 
 Le téléphone garde une copie complète de l'application (service worker `sw.js`). À chaque ouverture :

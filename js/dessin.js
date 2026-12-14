@@ -48,6 +48,7 @@ function dessinerBrouillon() {
 // la région touchée en mode Info. En mode Point, un toucher qui vient de fermer une bulle ne fait rien d'autre.
 map.on('popupclose', () => { bulleFermeeA = Date.now(); });
 map.on('click', e => {
+  if (document.body.classList.contains('revision')) return; // le mode révision (revision.js) : le toucher sert au quiz
   if (document.body.classList.contains('pa-reglages')) return; // les réglages du tracé au GPS sont ouverts (parcours.js)
   if (mode === 'info') { ouvrirInfo(e.latlng); return; } // ouvrirInfo est dans regions.js
   if (Date.now() - bulleFermeeA < 100) return;

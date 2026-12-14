@@ -396,3 +396,40 @@ body.compte #panneau-compte{display:block}
 #ex-message{font-size:13px;color:#1a73e8;margin:4px 0}
 #ex-message:empty{display:none}
 #ex-fermer{background:#eee}
+
+/* Le mode révision (bouton 🎓, js/revision.js, version 3.6) : le quiz en bas, la carte sans fond, sans noms et sans tes éléments */
+#panneau-revision{display:none;position:absolute;z-index:2000;left:12px;right:12px;bottom:12px;box-sizing:border-box;max-height:62vh;overflow:auto;flex-direction:column;background:#fff;padding:14px 16px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+body.revision #panneau-revision{display:flex}
+@media (min-width:700px){#panneau-revision{left:auto;right:16px;width:400px;max-height:80vh}}
+#panneau-revision>div{display:none;flex-direction:column;gap:8px}
+#panneau-revision[data-etat="choix"] #rv-choix,#panneau-revision[data-etat="jeu"] #rv-jeu,#panneau-revision[data-etat="fin"] #rv-fin{display:flex}
+#rv-themes label{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:15px}
+#rv-themes small{margin-left:auto;color:#2e7d32}
+.rv-reglages{display:flex;gap:8px;flex-wrap:wrap}
+.rv-reglages select{flex:1;min-width:140px;padding:8px;font-size:14px}
+#rv-info{color:#555}
+.rv-tete{display:flex;justify-content:space-between;color:#555;font-size:14px}
+#rv-question{margin:0;font-size:17px}
+#rv-reponses{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#rv-reponses:empty{display:none}
+#rv-reponses button{padding:10px 6px;font-size:15px;border:1px solid #bbb;border-radius:8px;background:#fff;color:#222}
+#rv-reponses button.juste{background:#43a047;border-color:#2e7d32;color:#fff}
+#rv-reponses button.faux{background:#e53935;border-color:#b71c1c;color:#fff}
+#rv-retour{margin:0;min-height:1.3em;font-size:15px}
+#rv-retour.juste{color:#2e7d32}
+#rv-retour.faux{color:#c62828}
+#rv-resultat{font-size:19px}
+#rv-message{margin:0}
+#rv-erreurs{margin:0;padding-left:20px;max-height:22vh;overflow:auto}
+#rv-commencer,#rv-suivant,#rv-rejouer{background:#1a73e8;color:#fff}
+#rv-commencer:disabled{opacity:.5}
+#rv-fermer,#rv-arreter,#rv-revoir,#rv-autre,#rv-quitter{background:#eee}
+.leaflet-tooltip.rv-nom{background:rgba(255,255,255,.92);border:none;box-shadow:0 1px 4px rgba(0,0,0,.35);font-weight:bold;font-size:13px;padding:2px 6px;color:#111}
+.leaflet-tooltip.rv-nom::before{display:none}
+body.revision #map{background:#cfe3f1}
+body.revision .leaflet-map-pane>.leaflet-pane:not(.leaflet-revision-pane):not(.leaflet-revisionNoms-pane){visibility:hidden}
+body.revision .leaflet-top.leaflet-right,body.revision .leaflet-top.leaflet-left .leaflet-control:not(.leaflet-control-zoom),
+body.revision .leaflet-bottom .leaflet-control,body.revision #modes,body.revision #btn-projet,
+body.revision #gps,body.revision #export,body.revision #panneau-dessin,body.revision #panneau-parcours,body.revision #annonce,
+body.revision .leaflet-control-attribution{display:none}
+#rv-sources{display:block;margin-top:8px;color:#777;font-size:11px}
