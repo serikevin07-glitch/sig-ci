@@ -153,14 +153,16 @@ Sur le terrain, le réseau manque souvent. Le fond de carte **Plan** (OpenStreet
 
 ## L'export et les photos
 
-Le bouton « ⬇ Exporter » ouvre un panneau qui résume le projet ouvert (nombre de points, de lignes, de zones et de photos) et propose deux fichiers :
+Le bouton « ⬇ Exporter » ouvre un panneau qui résume le projet ouvert (nombre de points, de lignes, de zones et de photos) et propose quatre fichiers :
 
 - **🗂 GeoJSON + photos (.zip)**, le plus complet : le GeoJSON, un dossier `photos` avec chaque photo en vrai fichier JPEG, et un mode d'emploi `LISEZMOI.txt`. Chaque photo porte la position de son élément dans ses données EXIF, comme une photo d'appareil photo : la latitude et la longitude (pour une ligne ou une zone, son centre), l'altitude et la précision du GPS quand elles sont connues, et la date. C'est aussi la meilleure sauvegarde.
 - **🗺 GeoJSON seul (.geojson)** : le même GeoJSON, sans les photos.
+- **📊 Tableau CSV (.csv)**, pour Excel : une ligne par élément, avec les mêmes informations que le GeoJSON, plus `latitude` et `longitude` (pour une ligne ou une zone : son centre) et, en dernière colonne, `wkt` : la forme complète en texte WKT, que QGIS sait lire (« Ajouter une couche de texte délimité »). Le tableau suit la langue du téléphone : en français, des points-virgules entre les cases et une virgule dans les nombres, comme l'attend Excel en français ; dans une autre langue, des virgules et un point. Il se réimporte dans SIG CI avec le bouton 📂 (les lignes et les zones reviennent alors comme des points, à leur centre).
+- **🌍 Google Earth (.kml)** : chaque élément devient un repère avec son nom, sa description et ses informations, aux couleurs choisies dans l'application. Le fichier KML ne contient pas les photos.
 
 Dans le GeoJSON, la propriété `photo` donne le nom du fichier de la photo (par exemple `photos/12-marche-central.jpg`), ou reste vide. Avant la version 3.1, la photo elle-même y était écrite en texte (illisible dans QGIS).
 
-Dans QGIS : décompresser le ZIP dans un dossier, glisser le `.geojson` dans QGIS, puis lancer l'outil « Import geotagged photos » (Boîte à outils de traitements, chercher « photos ») sur le dossier `photos` : QGIS crée une couche de points, et la photo s'affiche quand on identifie un point. Une photo d'un autre format (PNG) est enregistrée en JPEG.
+Dans QGIS : décompresser le ZIP dans un dossier, glisser le `.geojson` dans QGIS (s'il demande quelles couches ajouter, Point, LineString et Polygon sont déjà choisies : cliquer « Ajouter une couche »), puis lancer l'outil « Importer des photos géolocalisées » (« Import geotagged photos » en anglais ; Boîte à outils de traitements, chercher « photos ») sur le dossier `photos`. QGIS crée une couche de points « Photos ». Pour voir une photo : outil « Identifier les entités », clic sur un point de cette couche, puis clic droit sur le résultat et « Afficher le formulaire de l'entité ». Une photo d'un autre format (PNG) est enregistrée en JPEG.
 
 ## La recherche de lieu
 
@@ -200,6 +202,6 @@ Si une page et ses fichiers ne sont quand même pas de la même version, le mess
 ## Publier une modification
 
 1. Augmenter `VERSION_APP` dans `js/carte.js`.
-2. Dans `index.html`, mettre le même numéro dans `VERSION_PAGE` et après chaque `?v=` (par exemple `js/app.js?v=3.2`).
-3. Dans `sw.js`, mettre le même numéro dans `APP` (par exemple `3.2`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
+2. Dans `index.html`, mettre le même numéro dans `VERSION_PAGE` et après chaque `?v=` (par exemple `js/app.js?v=3.3`).
+3. Dans `sw.js`, mettre le même numéro dans `APP` (par exemple `3.3`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
 4. Dans GitHub Desktop : écrire un résumé, cliquer sur **Commit to main**, puis sur **Push origin**.

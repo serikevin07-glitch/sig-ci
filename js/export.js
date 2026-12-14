@@ -1,9 +1,11 @@
-// SIG CI : l'export du projet ouvert (bouton « ⬇ Exporter », phase 8.6).
+// SIG CI : l'export du projet ouvert (bouton « ⬇ Exporter », phases 8.6 et 8.7).
 // - GeoJSON + photos (.zip) : le GeoJSON, et chaque photo en vrai fichier JPEG dans un dossier « photos ».
 //   Chaque photo porte la position de son élément dans ses données EXIF (GPS), comme une photo d'appareil photo :
 //   l'outil « Import geotagged photos » de QGIS les place sur la carte et les affiche.
 // - GeoJSON seul (.geojson) : le même fichier, sans les photos.
-// Dans les deux, la propriété « photo » donne le nom du fichier de la photo (« photos/12-marche-central.jpg »).
+// - Tableau CSV (.csv), pour Excel : une ligne par élément, avec sa latitude, sa longitude et sa forme en texte (WKT).
+// - Google Earth (.kml) : un repère par élément, avec ses informations.
+// Dans tous, la propriété « photo » donne le nom du fichier de la photo (« photos/12-marche-central.jpg »).
 // A besoin de carte.js, mesures.js, app.js, regions.js et horsligne.js (le message en haut), chargés avant lui.
 
 const aPhoto = el => String(el.photo || '').startsWith('data:image/');
@@ -163,13 +165,79 @@ function lisezMoi(nom, nPhotos) {
     '  Chaque photo contient aussi la position de son élément (données GPS « EXIF ») : pour une ligne ou une zone, son centre.',
     '', 'DANS QGIS',
     '1. Décompresse d\'abord ce fichier ZIP (clic droit > Extraire tout), dans un dossier que tu gardes.',
-    '2. Glisse le fichier .geojson dans QGIS : tes éléments s\'affichent sur la carte.',
+    '2. Glisse le fichier .geojson dans QGIS : tes éléments s\'affichent sur la carte. Si QGIS demande quelles couches ajouter',
+    '   (Point, LineString, Polygon), elles sont déjà toutes choisies : clique sur « Ajouter une couche ».',
     '3. Pour voir les photos sur la carte : ouvre la Boîte à outils de traitements (menu Traitement), cherche « photos »,',
-    '   et lance l\'outil « Import geotagged photos » sur le dossier « photos ». QGIS crée une couche de points :',
-    '   la photo s\'affiche quand tu identifies un point.',
+    '   et lance l\'outil « Importer des photos géolocalisées » (en anglais : « Import geotagged photos ») sur le dossier « photos ».',
+    '   QGIS crée une couche de points « Photos ». Pour voir une photo : prends l\'outil « Identifier les entités » (le bouton i),',
+    '   clique sur un point de cette couche, puis fais un clic droit sur le résultat > « Afficher le formulaire de l\'entité ».',
     '4. Autre façon : enregistre ton projet QGIS dans ce même dossier. Dans les propriétés de la couche GeoJSON,',
     '   onglet « Formulaire d\'attributs », mets le champ « photo » en « Pièce jointe », avec un chemin relatif au projet.',
     ''].join('\r\n');
+}
+
+// ---------- Le tableau CSV (pour Excel) ----------
+// Une ligne par élément, avec les mêmes informations que le GeoJSON, plus sa latitude et sa longitude (pour une ligne ou
+// une zone : son centre) et, en dernière colonne, sa forme complète en texte « WKT », que QGIS sait lire.
+// En français (et dans les langues qui écrivent « 1,5 »), des « ; » entre les cases et une virgule dans les nombres,
+// comme l'attend Excel en français ; sinon des « , » et un point. Le fichier commence par la marque UTF-8 (les accents).
+const arrondi7 = v => Math.round(v * 1e7) / 1e7;            // au dix-millionième de degré, environ 1 cm
+const paireWKT = c => arrondi7(c[0]) + ' ' + arrondi7(c[1]); // longitude puis latitude, toujours avec un point
+function wktDe(g) {
+  if (g.type === 'Point') return 'POINT (' + paireWKT(g.coordinates) + ')';
+  if (g.type === 'LineString') return 'LINESTRING (' + g.coordinates.map(paireWKT).join(', ') + ')';
+  return 'POLYGON ((' + g.coordinates[0].map(paireWKT).join(', ') + '))';
+}
+const nombresAVirgule = () => (1.5).toLocaleString(navigator.language || 'fr-FR').includes(',');
+function csvDuProjet(francais) {
+  const sep = francais ? ';' : ',';
+  const lignes = geojsonDuProjet(cheminPhoto).features.map((f, i) => {
+    const el = elements[i], p = f.properties;
+    const [lat, lng] = p.type === 'point' ? [el.lat, el.lng] : centreDe(el); // centreDe est dans regions.js
+    return Object.assign({type: p.type, nom: p.nom, categorie: p.categorie, latitude: arrondi7(lat), longitude: arrondi7(lng)}, p, {wkt: wktDe(f.geometry)});
+  });
+  const colonnes = [];
+  for (const l of lignes) for (const k of Object.keys(l)) if (k !== 'wkt' && !colonnes.includes(k)) colonnes.push(k);
+  colonnes.push('wkt');
+  // Une case : les nombres avec une virgule en français ; entre guillemets si elle contient le séparateur, un guillemet,
+  // un retour à la ligne, ou des espaces au début ou à la fin (un guillemet s'écrit alors deux fois).
+  const cellule = v => {
+    if (v === undefined || v === null) return '';
+    const t = typeof v === 'number' ? (francais ? String(v).replace('.', ',') : String(v)) : String(v);
+    return t.includes(sep) || /["\r\n]/.test(t) || /^\s|\s$/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  };
+  return String.fromCharCode(0xFEFF) + [colonnes.map(cellule).join(sep), ...lignes.map(l => colonnes.map(k => cellule(l[k])).join(sep))].join('\r\n') + '\r\n';
+}
+
+// ---------- Le fichier KML (pour Google Earth) ----------
+// Chaque élément devient un repère : son nom, sa description, ses informations (montrées dans la bulle de Google Earth)
+// et sa forme, aux couleurs choisies dans l'application pour les points, les lignes et les zones.
+const texteXML = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+// « #1a73e8 » → « ffe8731a » : en KML, l'opacité, puis le bleu, le vert et le rouge
+const couleurKML = (hex, opacite) => opacite + hex.slice(5, 7) + hex.slice(3, 5) + hex.slice(1, 3);
+function kmlDuProjet() {
+  const c = Object.assign({}, COULEURS_DEFAUT, typeof couleurs === 'object' ? couleurs : {});
+  const coord = p => arrondi7(p[0]) + ',' + arrondi7(p[1]); // longitude,latitude
+  const d = new Date(), deux = x => String(x).padStart(2, '0');
+  const reperes = geojsonDuProjet(cheminPhoto).features.map(f => {
+    const p = f.properties, g = f.geometry;
+    const infos = Object.entries(p).filter(([k, v]) => k !== 'nom' && k !== 'description' && v !== '' && v !== undefined && v !== null)
+      .map(([k, v]) => '        <Data name="' + texteXML(k) + '"><value>' + texteXML(v) + '</value></Data>');
+    const forme = g.type === 'Point' ? '<Point><coordinates>' + coord(g.coordinates) + '</coordinates></Point>'
+      : g.type === 'LineString' ? '<LineString><tessellate>1</tessellate><coordinates>' + g.coordinates.map(coord).join(' ') + '</coordinates></LineString>'
+      : '<Polygon><tessellate>1</tessellate><outerBoundaryIs><LinearRing><coordinates>' + g.coordinates[0].map(coord).join(' ') + '</coordinates></LinearRing></outerBoundaryIs></Polygon>';
+    return ['    <Placemark>', '      <name>' + texteXML(p.nom || '') + '</name>',
+      ...(p.description ? ['      <description>' + texteXML(p.description) + '</description>'] : []),
+      '      <styleUrl>#' + p.type + '</styleUrl>', '      <ExtendedData>', ...infos, '      </ExtendedData>',
+      '      ' + forme, '    </Placemark>'].join('\n');
+  });
+  return ['<?xml version="1.0" encoding="UTF-8"?>', '<kml xmlns="http://www.opengis.net/kml/2.2">', '  <Document>',
+    '    <name>' + texteXML('SIG CI : ' + nomProjetActif()) + '</name>',
+    '    <description>' + texteXML('Exporté le ' + deux(d.getDate()) + '/' + deux(d.getMonth() + 1) + '/' + d.getFullYear() + ' avec SIG CI v' + VERSION_APP + ' : ' + pluriel(elements.length, 'élément') + '.') + '</description>',
+    '    <Style id="point"><IconStyle><color>' + couleurKML(c.points, 'ff') + '</color><scale>1.1</scale><Icon><href>https://maps.google.com/mapfiles/kml/paddle/wht-blank.png</href></Icon></IconStyle></Style>',
+    '    <Style id="ligne"><LineStyle><color>' + couleurKML(c.lignes, 'ff') + '</color><width>4</width></LineStyle></Style>',
+    '    <Style id="zone"><LineStyle><color>' + couleurKML(c.zones, 'ff') + '</color><width>2</width></LineStyle><PolyStyle><color>' + couleurKML(c.zones, '66') + '</color></PolyStyle></Style>',
+    ...reperes, '  </Document>', '</kml>', ''].join('\n');
 }
 
 // ---------- Le panneau (bouton « ⬇ Exporter ») ----------
@@ -194,6 +262,8 @@ function ouvrirExport() {
   $('ex-zip-note').textContent = nPhotos ? 'Le plus complet, pour QGIS : tes éléments, et chaque photo en fichier JPEG, avec sa position GPS. À garder aussi comme sauvegarde.'
     : 'Ce projet n\'a pas encore de photo : prends plutôt le GeoJSON seul.';
   $('ex-geojson').disabled = !n;
+  $('ex-csv').disabled = !n;
+  $('ex-kml').disabled = !n;
   $('ex-message').textContent = '';
 }
 function fermerExport() { document.body.classList.remove('export'); }
@@ -204,6 +274,20 @@ function exporterGeoJSON() {
   telecharger(new Blob([JSON.stringify(geojsonDuProjet(cheminPhoto), null, 2)], {type: 'application/geo+json'}), nom);
   fermerExport();
   annoncer('⬇ ' + nom + ' : ' + pluriel(elements.length, 'élément') + ', sans les photos. Regarde dans tes téléchargements.'); // dans horsligne.js
+}
+function exporterCSV() {
+  if (!elements.length) return;
+  const nom = nomExport() + '.csv';
+  telecharger(new Blob([csvDuProjet(nombresAVirgule())], {type: 'text/csv;charset=utf-8'}), nom);
+  fermerExport();
+  annoncer('⬇ ' + nom + ' : ' + pluriel(elements.length, 'élément') + ', à ouvrir dans Excel. Regarde dans tes téléchargements.');
+}
+function exporterKML() {
+  if (!elements.length) return;
+  const nom = nomExport() + '.kml';
+  telecharger(new Blob([kmlDuProjet()], {type: 'application/vnd.google-earth.kml+xml'}), nom);
+  fermerExport();
+  annoncer('⬇ ' + nom + ' : ' + pluriel(elements.length, 'élément') + ', à ouvrir dans Google Earth. Regarde dans tes téléchargements.');
 }
 async function exporterZip() {
   const avecPhoto = elements.filter(aPhoto);
@@ -227,5 +311,7 @@ async function exporterZip() {
 $('export').onclick = ouvrirExport;
 $('ex-zip').onclick = exporterZip;
 $('ex-geojson').onclick = exporterGeoJSON;
+$('ex-csv').onclick = exporterCSV;
+$('ex-kml').onclick = exporterKML;
 $('ex-fermer').onclick = fermerExport;
 ['btn-table', 'btn-thematique', 'btn-miseenpage', 'btn-recherche', 'btn-projet', 'btn-horsligne'].forEach(id => $(id).addEventListener('click', fermerExport));
