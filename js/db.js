@@ -57,6 +57,28 @@ const DB = (() => {
       t.oncomplete = () => ok();
       t.onerror = () => ko(t.error);
       t.onabort = () => ko(t.error);
+    })),
+    // Version 3.3 (compte.js, la sauvegarde en ligne) : lire un seul élément ou projet ; donner un identifiant universel (uid)
+    // à ceux qui n'en ont pas encore, sans toucher au reste ; tout retirer de l'appareil à la déconnexion (tout reste en ligne).
+    element: id => operation('points', 'readonly', s => s.get(id)),
+    projet: id => operation('projets', 'readonly', s => s.get(id)),
+    donnerUids: (magasin, fabrique) => operation(magasin, 'readwrite', s => {
+      const curseur = s.openCursor();
+      curseur.onsuccess = () => {
+        const c = curseur.result;
+        if (!c) return;
+        if (!c.value.uid) { const v = c.value; v.uid = fabrique(v); c.update(v); }
+        c.continue();
+      };
+      return null;
+    }),
+    toutEffacer: () => ouvrir().then(db => new Promise((ok, ko) => {
+      const t = db.transaction(['projets', 'points'], 'readwrite');
+      t.objectStore('projets').clear();
+      t.objectStore('points').clear();
+      t.oncomplete = () => ok();
+      t.onerror = () => ko(t.error);
+      t.onabort = () => ko(t.error);
     }))
   };
 })();

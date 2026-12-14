@@ -449,4 +449,4 @@ async function demarrer() {
   // Demande au navigateur de ne jamais effacer ces données tout seul.
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 }
-demarrer();
+const demarrage = demarrer(); // compte.js attend la fin du démarrage avant de synchroniser

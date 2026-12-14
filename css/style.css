@@ -353,6 +353,24 @@ body.horsligne #panneau-horsligne{display:block}
 #panneau-export{display:none;position:absolute;z-index:2000;left:12px;right:12px;bottom:12px;box-sizing:border-box;max-height:85vh;overflow-y:auto;background:#fff;padding:16px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.3)}
 body.export #panneau-export{display:block}
 @media (min-width:700px){#panneau-export{left:auto;right:64px;width:440px}}
+/* ☁ Mon compte (js/compte.js) : au même endroit, et de la même façon, que le panneau d'export */
+#panneau-compte{display:none;position:absolute;z-index:2000;left:12px;right:12px;bottom:12px;box-sizing:border-box;max-height:85vh;overflow-y:auto;background:#fff;padding:16px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+body.compte #panneau-compte{display:block}
+@media (min-width:700px){#panneau-compte{left:auto;right:64px;width:440px}}
+.cp-explication{display:block;font-size:13px;color:#555;margin:6px 0 12px;line-height:1.4}
+#panneau-compte input{display:block;width:100%;box-sizing:border-box;margin:0 0 10px;padding:10px;font-size:16px;border:1px solid #ccc;border-radius:8px}
+#panneau-compte .row{margin-top:8px}
+#cp-connexion,#cp-synchro,#cp-changer{background:#1a73e8;color:#fff}
+#cp-creer,#cp-deconnexion,#cp-fermer{background:#eee;color:#222}
+#cp-changer{display:block;width:100%;padding:12px;font-size:16px;border:none;border-radius:8px}
+#panneau-compte button:disabled{opacity:.6}
+.cp-lien{display:block;margin:6px 0 0;padding:8px 0;border:none;background:none;color:#1a73e8;font-size:14px;text-decoration:underline;cursor:pointer}
+.cp-qui{margin:4px 0 8px;font-size:14px;word-break:break-all}
+#cp-etat,#cp-message{font-size:14px;line-height:1.4;margin:10px 0 0}
+#cp-message{color:#1a73e8}
+#cp-etat:empty,#cp-message:empty{display:none}
+/* En haut à droite de « Mes projets » : le panneau ne grandit pas, les boutons de la carte restent visibles */
+#pr-compte{position:absolute;top:8px;right:12px;margin:0;padding:4px 10px;font-size:13px;line-height:16px;border:1px solid #0b8043;border-radius:14px;background:#e6f4ea;color:#0b8043;cursor:pointer;white-space:nowrap}
 #ex-resume{font-size:14px;color:#444;margin:6px 0 10px;line-height:1.4}
 .ex-choix{display:block;width:100%;box-sizing:border-box;margin:0 0 10px;padding:12px;text-align:left;border:1px solid #c6dafc;border-radius:10px;background:#f8fbff;color:#222;cursor:pointer;font-size:15px}
 .ex-choix b{display:block;margin-bottom:4px}

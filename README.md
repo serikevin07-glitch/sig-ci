@@ -30,6 +30,8 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 | `js/dessin.js` | Le dessin des lignes et des zones, et ce que fait un toucher sur la carte |
 | `js/parcours.js` | Le tracé d'une ligne ou d'une zone au GPS, en marchant, avec les mesures en direct |
 | `js/export.js` | L'export du projet ouvert (bouton « ⬇ Exporter ») : GeoJSON + photos en fichiers JPEG avec leur position GPS (ZIP), ou GeoJSON seul |
+| `js/compte.js` | Le compte et la sauvegarde en ligne : connexion par e-mail et mot de passe, envoi et réception des projets, des éléments et des photos (bouton « ☁ Mon compte » dans 🗂) |
+| `js/supabase.js` | La bibliothèque Supabase (supabase-js 2.119.2, licence MIT), chargée seulement pour le compte |
 | `js/horsligne.js` | La carte sans connexion : le panneau « 📶 Carte sans connexion », les zones gardées en violet, le message quand le réseau manque |
 | `donnees/regions.geojson` | Les 31 régions et les 2 districts autonomes |
 | `donnees/districts.geojson` | Les 14 districts |
@@ -187,6 +189,18 @@ Le bouton 📋 montre tous les points, lignes et zones collectés dans un tablea
 - Toucher une ligne ferme le panneau, montre l'élément sur la carte et ouvre sa bulle.
 - Le tableau montre seulement les relevés faits dans l'application, pas les fichiers importés avec le bouton 📂.
 
+## Mon compte et la sauvegarde en ligne
+
+Dans 🗂 (Mes projets), le bouton « ☁ Mon compte » ouvre le panneau du compte (depuis la version 3.3).
+
+- **Créer un compte** avec son adresse e-mail et un mot de passe (8 caractères ou plus). Un e-mail arrive : toucher son lien confirme l'adresse et ouvre SIG CI, connecté.
+- Une fois connecté, les projets, les points, les lignes, les zones et leurs photos sont **copiés en ligne** tout seuls, quelques secondes après chaque changement. Sur un autre appareil (l'ordinateur), se connecter avec le même compte : tout y revient, photos comprises.
+- **Sans réseau**, tout marche comme avant : les changements attendent sur l'appareil (le panneau dit combien) et partent dès que la connexion revient.
+- Chaque compte ne voit que ses propres données : la base en ligne (Supabase, serveurs en Europe) le vérifie à chaque demande, et les photos sont dans un espace privé. Un élément supprimé est aussi effacé en ligne, avec sa photo.
+- Si un même élément est changé sur deux appareils en même temps, c'est la version de l'appareil qui envoie en dernier qui reste.
+- **Se déconnecter** retire les projets et les éléments de l'appareil (utile sur un ordinateur partagé) ; ils restent en ligne et reviennent à la prochaine connexion. Les fichiers importés (📂) et la carte gardée hors ligne restent sur l'appareil et ne partent pas en ligne.
+- **Mot de passe oublié ?** : écrire son adresse e-mail, toucher le lien, puis le lien de l'e-mail reçu, et choisir un nouveau mot de passe.
+
 ## Les mises à jour et le mode sans connexion
 
 Le téléphone garde une copie complète de l'application (service worker `sw.js`). À chaque ouverture :
@@ -202,6 +216,6 @@ Si une page et ses fichiers ne sont quand même pas de la même version, le mess
 ## Publier une modification
 
 1. Augmenter `VERSION_APP` dans `js/carte.js`.
-2. Dans `index.html`, mettre le même numéro dans `VERSION_PAGE` et après chaque `?v=` (par exemple `js/app.js?v=3.3`).
-3. Dans `sw.js`, mettre le même numéro dans `APP` (par exemple `3.3`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
+2. Dans `index.html`, mettre le même numéro dans `VERSION_PAGE` et après chaque `?v=` (par exemple `js/app.js?v=3.4`).
+3. Dans `sw.js`, mettre le même numéro dans `APP` (par exemple `3.4`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
 4. Dans GitHub Desktop : écrire un résumé, cliquer sur **Commit to main**, puis sur **Push origin**.
