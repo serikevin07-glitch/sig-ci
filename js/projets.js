@@ -29,12 +29,14 @@ const nbQuestions = p => (p.questions || []).length;
 function dessinerProjets() {
   const tries = [...projets].sort((a, b) => a.nom.localeCompare(b.nom, 'fr', {numeric: true}));
   $('pr-liste').innerHTML = tries.map(p => '<li data-id="' + Number(p.id) + '"' + (p.id === projetActif ? ' class="ouvert"' : '') + '>' +
-    '<b>' + esc(p.nom) + '</b>' + (p.id === projetActif ? ' <span class="pr-ouvert">✓ ouvert</span>' : '') +
+    '<b>' + esc(p.nom) + '</b>' + (p.equipe || p.proprietaire ? ' <span class="pr-partage" title="Projet partagé avec une équipe">👥</span>' : '') +
+    (p.id === projetActif ? ' <span class="pr-ouvert">✓ ouvert</span>' : '') +
     '<small>' + esc(contenuProjet(p.id) + (nbQuestions(p) ? ' · formulaire : ' + pluriel(nbQuestions(p), 'question') : '')) + '</small></li>').join('');
   $('pr-actuel').textContent = nomProjetActif();
   const ouvert = projets.find(p => p.id === projetActif), n = ouvert ? nbQuestions(ouvert) : 0;
   $('pr-questions').textContent = '📝 Questions du formulaire' + (n ? ' (' + n + ')' : '');
   $('pr-supprimer').disabled = projets.length < 2;
+  if (typeof Compte !== 'undefined') Compte.dessinerPartage(); // le partage avec une équipe (compte.js)
 }
 
 // Ouvrir un projet : la carte ne montre plus que ses éléments, et se cadre sur eux.
@@ -69,6 +71,7 @@ async function creerProjet() {
 
 async function renommerProjet() {
   const p = projets.find(x => x.id === projetActif);
+  if (p.proprietaire) { alert('« ' + p.nom + ' » est le projet de ton équipe : seul son chef peut le renommer.'); return; }
   const nom = (prompt('Nouveau nom du projet « ' + p.nom + ' » :', p.nom) || '').trim().replace(/\s+/g, ' ');
   if (!nom || nom === p.nom) return;
   if (nomPris(nom, p.id)) { alert('Tu as déjà un projet qui s\'appelle « ' + nom + ' ».'); return; }
@@ -81,6 +84,7 @@ async function renommerProjet() {
 
 async function supprimerProjet() {
   const p = projets.find(x => x.id === projetActif);
+  if (p.proprietaire) { alert('« ' + p.nom + ' » est le projet de ton équipe : seul son chef peut le supprimer. Pour ne plus le voir, quitte l\'équipe (☁ Mon compte).'); return; }
   if (projets.length < 2) { alert('C\'est ton seul projet. Crée d\'abord un autre projet si tu veux supprimer celui-ci.'); return; }
   const ids = tousLesElements.filter(el => projetDe(el) === p.id).map(el => el.id);
   const message = ids.length
@@ -99,6 +103,7 @@ async function supprimerProjet() {
 async function deplacerElement(id, idProjet) {
   const el = tousLesElements.find(x => x.id === id), cible = projets.find(p => p.id === Number(idProjet));
   if (!el || !cible || projetDe(el) === cible.id) return;
+  if (typeof Compte !== 'undefined' && !Compte.peutModifier(el)) { alert('Seuls son auteur et le chef du projet peuvent déplacer cet élément.'); return; }
   const avant = el.projet;
   el.projet = cible.id;
   try { await DB.modifier(el); }

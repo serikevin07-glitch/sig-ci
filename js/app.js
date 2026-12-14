@@ -72,12 +72,15 @@ function htmlBulle(el) {
   if (typeDe(el) === 'point') html += '<br><small class="bulle-position">' + htmlPosition(el) + '</small>';
   else if (texteTrace(el, el.coords.length)) html += '<br><small class="bulle-position">' + esc(texteTrace(el, el.coords.length)) + '</small>';
   html += '<br><small>' + esc(el.date) + (el.modifie ? ' · modifié le ' + esc(el.modifie) : '') + '</small>';
+  if (el.auteur && typeof Compte !== 'undefined') html += '<br><small>👤 Ajouté par ' + esc(Compte.pseudo(el.auteur)) + '</small>'; // un membre de l'équipe
+  const verrou = typeof Compte !== 'undefined' && !Compte.peutModifier(el); // l'élément d'un autre membre (compte.js)
   if (el.photo && String(el.photo).startsWith('data:image/')) html += '<br><img class="popup-photo" src="' + esc(el.photo) + '">';
   if (typeof htmlAnalyses === 'function') html += htmlAnalyses(el); // dans analyses.js
   // Avec plusieurs projets : la liste pour ranger l'élément dans un autre projet (deplacerElement est dans projets.js).
-  if (projets.length > 1) html += '<br><label class="bulle-projet">Projet : <select onchange="deplacerElement(' + Number(el.id) + ', this.value)">' +
+  if (projets.length > 1 && !verrou) html += '<br><label class="bulle-projet">Projet : <select onchange="deplacerElement(' + Number(el.id) + ', this.value)">' +
     projets.map(p => '<option value="' + Number(p.id) + '"' + (p.id === projetDe(el) ? ' selected' : '') + '>' + esc(p.nom) + '</option>').join('') + '</select></label>';
-  html += '<br><button onclick="modifierElement(' + Number(el.id) + ')">✏️ Modifier</button> <button onclick="supprimer(' + Number(el.id) + ')">Supprimer</button>';
+  html += verrou ? '<br><small>Seuls son auteur et le chef du projet peuvent le modifier.</small>'
+    : '<br><button onclick="modifierElement(' + Number(el.id) + ')">✏️ Modifier</button> <button onclick="supprimer(' + Number(el.id) + ')">Supprimer</button>';
   return html;
 }
 // ---------- La position d'un point (phase 8) : ses coordonnées, et comment elle a été obtenue ----------
@@ -146,6 +149,8 @@ function afficher() {
   map.fire('elementschange'); // prévient regions.js : les comptages par région sont à refaire
 }
 async function supprimer(id) {
+  const cible = tousLesElements.find(x => x.id === id);
+  if (cible && typeof Compte !== 'undefined' && !Compte.peutModifier(cible)) { alert('Seuls son auteur et le chef du projet peuvent supprimer cet élément.'); return; }
   if (!confirm('Supprimer cet élément ?')) return;
   try { await DB.supprimer(id); }
   catch (e) { alert('Suppression impossible : ' + e.message); return; }
@@ -281,6 +286,7 @@ function preciserPosition() {
 function modifierElement(id) {
   const el = tousLesElements.find(x => x.id === id);
   if (!el) return;
+  if (typeof Compte !== 'undefined' && !Compte.peutModifier(el)) { alert('Seuls son auteur et le chef du projet peuvent modifier cet élément.'); return; }
   map.closePopup();
   const type = typeDe(el);
   ouvrirFormulaire(type, type === 'point' ? {lat: el.lat, lng: el.lng} : el.coords, el);

@@ -260,6 +260,8 @@ async function copierQuestions() {
 }
 
 function ouvrirQuestions() {
+  const p = projets.find(x => x.id === projetActif);
+  if (p && p.proprietaire) { alert('« ' + p.nom + ' » est le projet de ton équipe : seul son chef peut changer ses questions. Toi, tu y réponds en ajoutant tes éléments.'); return; }
   map.closePopup();
   document.body.classList.remove('projets', 'table', 'thematique', 'miseenpage', 'recherche');
   document.body.classList.add('questions');

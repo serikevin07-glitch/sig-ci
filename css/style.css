@@ -371,6 +371,23 @@ body.compte #panneau-compte{display:block}
 #cp-etat:empty,#cp-message:empty{display:none}
 /* En haut à droite de « Mes projets » : le panneau ne grandit pas, les boutons de la carte restent visibles */
 #pr-compte{position:absolute;top:8px;right:12px;margin:0;padding:4px 10px;font-size:13px;line-height:16px;border:1px solid #0b8043;border-radius:14px;background:#e6f4ea;color:#0b8043;cursor:pointer;white-space:nowrap}
+/* Les équipes (version 3.4) : dans « ☁ Mon compte », et le partage du projet ouvert dans « Mes projets » */
+#cp-equipes{margin-top:14px;padding-top:12px;border-top:1px solid #eee}
+.cp-ligne{display:flex;gap:8px;margin:0 0 8px}
+.cp-ligne input{flex:1 1 auto;min-width:0;margin:0 !important}
+.cp-ligne button{flex:0 0 auto;padding:10px 14px;border:none;border-radius:8px;background:#1a73e8;color:#fff;font-size:15px;cursor:pointer}
+#cp-liste-equipes{list-style:none;margin:0 0 10px;padding:0}
+#cp-liste-equipes li{padding:8px 0;border-bottom:1px solid #eee;font-size:14px;line-height:1.45}
+#cp-liste-equipes .cp-vide{color:#666;font-size:13px}
+#cp-liste-equipes code{font-size:15px;font-weight:bold;letter-spacing:1px;background:#f1f3f4;padding:1px 6px;border-radius:4px}
+#cp-liste-equipes button{margin:6px 0 0;padding:5px 10px;font-size:13px;border:1px solid #ccc;border-radius:6px;background:#fff;cursor:pointer}
+#cp-liste-equipes .cp-retirer{margin:0;padding:0 4px;border:none;background:none;color:#c5221f;font-size:14px}
+#pr-equipe{font-size:13px;line-height:1.4;margin:2px 0 6px;color:#333}
+#pr-equipe:empty{display:none}
+#pr-equipe small{color:#666}
+#pr-equipe button{margin:2px 6px 0 0;padding:6px 10px;font-size:13px;border:1px solid #0b8043;border-radius:6px;background:#e6f4ea;color:#0b8043;cursor:pointer}
+#pr-equipe select{margin:2px 0 0;padding:5px;font-size:13px;max-width:55%}
+.pr-partage{font-size:13px}
 #ex-resume{font-size:14px;color:#444;margin:6px 0 10px;line-height:1.4}
 .ex-choix{display:block;width:100%;box-sizing:border-box;margin:0 0 10px;padding:12px;text-align:left;border:1px solid #c6dafc;border-radius:10px;background:#f8fbff;color:#222;cursor:pointer;font-size:15px}
 .ex-choix b{display:block;margin-bottom:4px}

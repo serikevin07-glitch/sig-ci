@@ -30,7 +30,7 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 | `js/dessin.js` | Le dessin des lignes et des zones, et ce que fait un toucher sur la carte |
 | `js/parcours.js` | Le tracé d'une ligne ou d'une zone au GPS, en marchant, avec les mesures en direct |
 | `js/export.js` | L'export du projet ouvert (bouton « ⬇ Exporter ») : GeoJSON + photos en fichiers JPEG avec leur position GPS (ZIP), ou GeoJSON seul |
-| `js/compte.js` | Le compte et la sauvegarde en ligne : connexion par e-mail et mot de passe, envoi et réception des projets, des éléments et des photos (bouton « ☁ Mon compte » dans 🗂) |
+| `js/compte.js` | Le compte et la sauvegarde en ligne : connexion par e-mail et mot de passe, envoi et réception des projets, des éléments et des photos (bouton « ☁ Mon compte » dans 🗂), et les équipes pour collecter à plusieurs |
 | `js/supabase.js` | La bibliothèque Supabase (supabase-js 2.119.2, licence MIT), chargée seulement pour le compte |
 | `js/horsligne.js` | La carte sans connexion : le panneau « 📶 Carte sans connexion », les zones gardées en violet, le message quand le réseau manque |
 | `donnees/regions.geojson` | Les 31 régions et les 2 districts autonomes |
@@ -201,6 +201,14 @@ Dans 🗂 (Mes projets), le bouton « ☁ Mon compte » ouvre le panneau du comp
 - **Se déconnecter** retire les projets et les éléments de l'appareil (utile sur un ordinateur partagé) ; ils restent en ligne et reviennent à la prochaine connexion. Les fichiers importés (📂) et la carte gardée hors ligne restent sur l'appareil et ne partent pas en ligne.
 - **Mot de passe oublié ?** : écrire son adresse e-mail, toucher le lien, puis le lien de l'e-mail reçu, et choisir un nouveau mot de passe.
 
+### Collecter en équipe (version 3.4)
+
+- Dans « ☁ Mon compte », **créer une équipe** (son nom et son prénom) : elle reçoit un **code de 6 caractères**, à donner aux camarades. Ils écrivent ce code et leur prénom, puis touchent « Rejoindre ».
+- Dans 🗂 Mes projets, **« 👥 Partager avec l'équipe »** : tous les membres voient ce projet, ses éléments et leurs photos, et y ajoutent les leurs. Le projet garde ses questions de formulaire.
+- Chacun ne modifie ou ne supprime que ses propres éléments ; le chef du projet (celui qui l'a partagé) peut tout corriger. Seul le chef renomme le projet, le supprime ou change ses questions. Dans la bulle d'un élément, « 👤 Ajouté par » dit qui l'a ajouté.
+- Un membre peut quitter l'équipe ; le chef peut retirer un membre, arrêter le partage d'un projet ou supprimer l'équipe. Les projets partagés quittent alors les appareils de ceux qui ne doivent plus les voir.
+- La base en ligne vérifie tout cela à chaque demande (règles RLS) : personne hors de l'équipe ne voit ses projets ni ses photos.
+
 ## Les mises à jour et le mode sans connexion
 
 Le téléphone garde une copie complète de l'application (service worker `sw.js`). À chaque ouverture :
@@ -216,6 +224,6 @@ Si une page et ses fichiers ne sont quand même pas de la même version, le mess
 ## Publier une modification
 
 1. Augmenter `VERSION_APP` dans `js/carte.js`.
-2. Dans `index.html`, mettre le même numéro dans `VERSION_PAGE` et après chaque `?v=` (par exemple `js/app.js?v=3.4`).
-3. Dans `sw.js`, mettre le même numéro dans `APP` (par exemple `3.4`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
+2. Dans `index.html`, mettre le même numéro dans `VERSION_PAGE` et après chaque `?v=` (par exemple `js/app.js?v=3.5`).
+3. Dans `sw.js`, mettre le même numéro dans `APP` (par exemple `3.5`). Si un nouveau fichier est ajouté, l'ajouter aussi à la liste `FICHIERS`.
 4. Dans GitHub Desktop : écrire un résumé, cliquer sur **Commit to main**, puis sur **Push origin**.

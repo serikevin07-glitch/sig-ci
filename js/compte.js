@@ -30,6 +30,7 @@ const Compte = (() => {
   const lire = (cle, defaut) => { try { const v = localStorage.getItem(cle); return v == null ? defaut : JSON.parse(v); } catch (e) { return defaut; } };
   const ecrire = (cle, v) => { try { if (v == null) localStorage.removeItem(cle); else localStorage.setItem(cle, JSON.stringify(v)); } catch (e) {} };
   let emp = lire('sync-empreintes', {}), photos = lire('sync-photos', {}), touches = new Set(lire('sync-touches', []));
+  let equipes = lire('sync-equipes', []); // les équipes du compte et leurs membres, gardées pour s'en servir sans réseau
   const garder = () => { ecrire('sync-empreintes', emp); ecrire('sync-photos', photos); ecrire('sync-touches', [...touches]); };
   const suppressions = () => { const s = lire('sync-suppressions', null) || {}; return {p: s.p || [], e: s.e || []}; };
   const enAttente = () => { const s = suppressions(); return touches.size + s.p.length + s.e.length + refuses; };
@@ -63,11 +64,16 @@ const Compte = (() => {
   const sigPhoto = s => (!s ? '' : s.length + ':' + [0.1, 0.3, 0.5, 0.7, 0.9, 1].map(f => s.substr(Math.floor(f * (s.length - 12)), 12)).join(''));
 
   // Ce qui part en ligne : un élément sans son numéro local, son uid, son projet (envoyé à part) et sa photo (envoyée à part).
-  const donneesDe = el => { const {id, uid, projet, photo, ...d} = el; return d; };
+  const donneesDe = el => { const {id, uid, projet, photo, auteur, ...d} = el; return d; };
   const cleDonnees = (d, uidProjet) => hacher(stable(d)) + '|' + (uidProjet || '');
   const empElement = (el, uidDe) => cleDonnees(donneesDe(el), uidDe(projetDe(el))) + '|' + sigPhoto(el.photo);
-  const empProjet = p => { const {id, uid, nom, ...d} = p; return hacher(stable({...d, nom: nom || ''})); };
-  const empProjetEnLigne = r => hacher(stable({...(r.donnees || {}), nom: r.nom || ''}));
+  const empProjet = p => { const {id, uid, nom, equipe, proprietaire, ...d} = p; return hacher(stable({...d, nom: nom || '', equipe: equipe || null})); };
+  const empProjetEnLigne = r => hacher(stable({...(r.donnees || {}), nom: r.nom || '', equipe: r.equipe_id || null}));
+  // Version 3.4, les équipes : un projet partagé par un autre membre garde son chef (« proprietaire ») ; un élément ajouté
+  // par un autre membre garde son auteur. On y ajoute ses éléments, mais seuls le chef du projet et l'auteur les modifient.
+  const ecrivable = (el, ps, moi) => !el.auteur || el.auteur === moi || !(ps.find(p => p.id === projetDe(el)) || {}).proprietaire;
+  const COLS_P = 'id,nom,donnees,supprime,modifie_le,user_id,equipe_id';
+  const COLS_E = 'id,projet_id,type,donnees,photo,supprime,modifie_le,user_id';
 
   // La forme de l'élément en GeoJSON (longitude d'abord), comme dans l'export : lisible directement depuis la base en ligne.
   function geometrie(el) {
@@ -76,7 +82,8 @@ const Compte = (() => {
     if (type === 'ligne') return {type: 'LineString', coordinates: c.map(lngLat)};
     return {type: 'Polygon', coordinates: [c.length ? [...c, c[0]].map(lngLat) : []]};
   }
-  const ligneProjet = (p, maintenant) => { const {id, uid, nom, ...d} = p; return {id: uid, nom: nom || '', donnees: d, supprime: false, modifie_le: maintenant}; };
+  const ligneProjet = (p, maintenant) => { const {id, uid, nom, equipe, proprietaire, ...d} = p;
+    return {id: uid, nom: nom || '', equipe_id: equipe || null, donnees: d, supprime: false, modifie_le: maintenant}; };
   const ligneElement = (el, uidProjet, chemin, maintenant) => ({id: el.uid, projet_id: uidProjet || null, type: typeDe(el), geometrie: geometrie(el),
     donnees: donneesDe(el), photo: chemin || null, supprime: false, modifie_le: maintenant});
 
@@ -143,6 +150,7 @@ const Compte = (() => {
       planifier(300);
     }
     majPanneau();
+    dessinerPartage();
   }
 
   // ---------- La synchronisation ----------
@@ -152,11 +160,12 @@ const Compte = (() => {
     if (r.status === 401) throw sessionFinie();
     throw new Error(r.error.message || 'Erreur du serveur');
   }
-  async function lireTout(table, colonnes, depuis) {
+  async function lireTout(table, colonnes, depuis, filtre) {
     const lignes = [];
     for (let debut = 0; ; debut += PAGE) {
       let q = client.from(table).select(colonnes).order('modifie_le').order('id').range(debut, debut + PAGE - 1);
       if (depuis) q = q.gt('modifie_le', depuis);
+      if (filtre) q = filtre(q);
       const r = verifier(await q);
       lignes.push(...r.data);
       if (r.data.length < PAGE) return lignes;
@@ -195,48 +204,76 @@ const Compte = (() => {
     const moi = utilisateur.id, s = suppressions(), curseur = lire('sync-curseur', null);
     const t = curseur ? Date.parse(curseur) : NaN;
     const depuis = isFinite(t) ? new Date(t - MARGE).toISOString() : null; // sans date lisible : on relit tout
-    const rp = await lireTout('projets', 'id,nom,donnees,supprime,modifie_le', depuis);
-    const re = await lireTout('elements', 'id,projet_id,type,donnees,photo,supprime,modifie_le', depuis);
+    const rp = await lireTout('projets', COLS_P, depuis);
+    const re = await lireTout('elements', COLS_E, depuis);
     const plusTard = [...rp, ...re].reduce((m, r) => (r.modifie_le > m ? r.modifie_le : m), curseur || '');
+    // Les projets partagés : ceux qui viennent d'arriver (équipe rejointe, projet partagé) arrivent en entier, avec tous
+    // leurs éléments ; ceux qu'on ne voit plus (équipe quittée, projet plus partagé) quittent cet appareil.
+    const visibles = verifier(await client.from('projets').select('id,user_id').eq('supprime', false)).data;
+    const vus = new Set(visibles.map(v => v.id)), locaux = await brut.projets();
+    const connus = new Set(locaux.map(p => p.uid).filter(Boolean));
+    const arrives = visibles.filter(v => v.user_id !== moi && !connus.has(v.id) && !s.p.includes(v.id)).map(v => v.id);
+    const perdus = locaux.filter(p => p.proprietaire && p.uid && !vus.has(p.uid));
+    if (arrives.length) {
+      const dejaP = new Set(rp.map(r => r.id)), dejaE = new Set(re.map(r => r.id));
+      verifier(await client.from('projets').select(COLS_P).in('id', arrives)).data.forEach(r => { if (!dejaP.has(r.id)) rp.push(r); });
+      for (const id of arrives) {
+        (await lireTout('elements', COLS_E, null, q => q.eq('projet_id', id))).forEach(r => { if (!dejaE.has(r.id)) { dejaE.add(r.id); re.push(r); } });
+      }
+    }
     // Ce qui est déjà pareil ici (par exemple ce que cet appareil vient d'envoyer) est laissé de côté, sans rien relire.
     const aVoir = r => (r.supprime ? emp[r.id] !== undefined : true);
     const projetsRecus = rp.filter(r => !s.p.includes(r.id) && aVoir(r) && (r.supprime || emp[r.id] !== empProjetEnLigne(r)));
     const elementsRecus = re.filter(r => !s.e.includes(r.id) && aVoir(r) && (r.supprime || emp[r.id] === undefined
       || !emp[r.id].startsWith(cleDonnees(r.donnees || {}, r.projet_id) + '|') || (photos[r.id] || null) !== (r.photo || null)));
-    if (projetsRecus.length || elementsRecus.length) await appliquer(moi, rp, projetsRecus, elementsRecus);
+    if (projetsRecus.length || elementsRecus.length || perdus.length) await appliquer(moi, rp, projetsRecus, elementsRecus, perdus);
     if (plusTard) ecrire('sync-curseur', plusTard);
   }
 
-  async function appliquer(moi, rp, projetsRecus, elementsRecus) {
+  async function appliquer(moi, rp, projetsRecus, elementsRecus, perdus) {
     let ps = await brut.projets();
     const parUid = new Map(), parId = new Map();
     (await brut.tous()).forEach(el => { parId.set(el.id, el); if (el.uid) parUid.set(el.uid, el); });
     const uidDe = id => (ps.find(p => p.id === id) || {}).uid;
-    const sale = el => !el.uid || emp[el.uid] !== empElement(el, uidDe);
+    // L'élément d'un autre membre, dans un projet dont on n'est pas le chef, n'est jamais « à renvoyer » : la version en ligne gagne.
+    const sale = el => ecrivable(el, ps, moi) && (!el.uid || emp[el.uid] !== empElement(el, uidDe));
     const effaces = new Set(rp.filter(r => r.supprime).map(r => r.id)); // projets supprimés en ligne
     let changes = 0, recus = 0;
+    const partis = [];
+
+    async function retirerProjet(local) { // de cet appareil seulement
+      const siens = [...parId.values()].filter(el => projetDe(el) === local.id);
+      await brut.supprimerProjet(local.id, siens.map(el => el.id));
+      siens.forEach(el => { parId.delete(el.id); if (el.uid) { parUid.delete(el.uid); delete emp[el.uid]; delete photos[el.uid]; } });
+      delete emp[local.uid];
+      ps = ps.filter(p => p !== local);
+      const ids = new Set(siens.map(el => el.id));
+      projets = projets.filter(p => p.id !== local.id);
+      tousLesElements = tousLesElements.filter(el => !ids.has(el.id));
+      changes++;
+    }
+    for (const p of perdus) {
+      const local = ps.find(x => x.id === p.id);
+      if (local) { await retirerProjet(local); partis.push(local.nom); }
+    }
 
     async function appliquerProjet(r) {
       const local = ps.find(p => p.uid === r.id) || (r.id === moi ? ps.find(p => p.id === 1 && !p.uid) : null);
       const lie = !!(local && local.uid && emp[local.uid] !== undefined); // déjà échangé au moins une fois
-      if (lie && emp[local.uid] !== empProjet(local)) return; // changé ici depuis : c'est la version d'ici qui partira
+      const aMoi = !r.user_id || r.user_id === moi;
+      if (aMoi && lie && emp[local.uid] !== empProjet(local)) return; // changé ici depuis : c'est la version d'ici qui partira
       if (r.supprime) {
         if (!lie) return; // jamais échangé : on ne supprime rien
         const siens = [...parId.values()].filter(el => projetDe(el) === local.id);
-        // Des éléments de ce projet ont changé ici : le projet revient en ligne avec eux, plutôt que de les perdre.
-        if (siens.some(sale)) { delete emp[local.uid]; touches.add('p:' + local.id); aEnvoyer = true; return; }
-        await brut.supprimerProjet(local.id, siens.map(el => el.id));
-        siens.forEach(el => { parId.delete(el.id); if (el.uid) { parUid.delete(el.uid); delete emp[el.uid]; delete photos[el.uid]; } });
-        delete emp[local.uid];
-        ps = ps.filter(p => p !== local);
-        const ids = new Set(siens.map(el => el.id));
-        projets = projets.filter(p => p.id !== local.id);
-        tousLesElements = tousLesElements.filter(el => !ids.has(el.id));
-        changes++;
+        // Des éléments de son projet ont changé ici : le projet revient en ligne avec eux, plutôt que de les perdre.
+        if (aMoi && siens.some(sale)) { delete emp[local.uid]; touches.add('p:' + local.id); aEnvoyer = true; return; }
+        await retirerProjet(local);
         return;
       }
       // Le premier projet (« Mon projet ») de chaque appareil devient le même projet en ligne : son uid est celui du compte.
       const rec = {...(r.donnees || {}), nom: r.nom || '', uid: r.id};
+      if (r.equipe_id) rec.equipe = r.equipe_id;
+      if (!aMoi) rec.proprietaire = r.user_id;
       if (local) { rec.id = local.id; await brut.modifierProjet(rec); ps = ps.map(p => (p === local ? rec : p)); }
       else { rec.id = await brut.ajouterProjet(rec); ps.push(rec); }
       emp[r.id] = empProjet(rec);
@@ -267,6 +304,8 @@ const Compte = (() => {
       if (local && sale(local)) continue; // changé ici depuis : c'est la version d'ici qui partira
       const projet = ps.find(p => p.uid === r.projet_id);
       if (r.supprime || effaces.has(r.projet_id) || (r.projet_id && !projet)) {
+        // Son élément supprimé par le chef du projet : sa photo, rangée dans son dossier, est effacée d'ici.
+        if (local && photos[r.id] && photos[r.id].startsWith(moi + '/')) await client.storage.from('photos').remove([photos[r.id]]).catch(() => {});
         if (local) {
           await brut.supprimer(local.id);
           parUid.delete(r.id); parId.delete(local.id); delete emp[r.id]; delete photos[r.id];
@@ -276,6 +315,7 @@ const Compte = (() => {
         continue;
       }
       const rec = {...(r.donnees || {}), uid: r.id, projet: projet ? projet.id : ps[0].id};
+      if (r.user_id && r.user_id !== moi) rec.auteur = r.user_id;
       if (local) rec.id = local.id;
       rec.photo = !r.photo ? '' : local && local.photo && photos[r.id] === r.photo ? local.photo : await telecharger(r.photo);
       if (local) {
@@ -283,6 +323,8 @@ const Compte = (() => {
         if (!frais || sale(frais)) continue;
         await brut.modifier(rec);
       } else rec.id = await brut.ajouter(rec);
+      // Sa photo changée par un autre membre : l'ancien fichier, rangé dans son dossier, est effacé d'ici.
+      if (photos[r.id] && photos[r.id] !== r.photo && photos[r.id].startsWith(moi + '/')) await client.storage.from('photos').remove([photos[r.id]]).catch(() => {});
       parUid.set(r.id, rec); parId.set(rec.id, rec);
       emp[r.id] = empElement(rec, uidDe);
       if (r.photo) photos[r.id] = r.photo; else delete photos[r.id];
@@ -296,7 +338,9 @@ const Compte = (() => {
     if (!projets.some(p => p.id === projetActif)) ouvrirProjet([...projets].sort((a, b) => a.nom.localeCompare(b.nom, 'fr', {numeric: true}))[0].id);
     else { filtrerProjet(); afficher(); majPilule(); }
     if (document.body.classList.contains('projets') && typeof dessinerProjets === 'function') dessinerProjets();
-    if (recus) annoncer('☁ ' + pluriel(recus, 'élément') + ' reçu' + (recus > 1 ? 's' : '') + ' de ton compte en ligne.');
+    if (partis.length) annoncer('👥 ' + (partis.length > 1 ? 'Les projets « ' + partis.join(' », « ') + ' » ne sont plus partagés' : 'Le projet « ' + partis[0] + ' » n\'est plus partagé')
+      + ' avec toi : ' + (partis.length > 1 ? 'ils ont été retirés' : 'il a été retiré') + ' de cet appareil.');
+    else if (recus) annoncer('☁ ' + pluriel(recus, 'élément') + ' reçu' + (recus > 1 ? 's' : '') + ' de ton compte en ligne.');
   }
 
   // Les suppressions faites ici : en ligne, l'élément devient une « tombe » vide (pour prévenir les autres appareils),
@@ -340,12 +384,12 @@ const Compte = (() => {
     });
     const uidDe = id => (ps.find(p => p.id === id) || {}).uid;
     let refusesIci = 0;
-    const psSales = ps.filter(p => emp[p.uid] !== empProjet(p));
+    const psSales = ps.filter(p => !p.proprietaire && emp[p.uid] !== empProjet(p)); // le projet d'un autre chef ne part jamais d'ici
     const okP = await inserer('projets', psSales.map(p => ligneProjet(p, maintenant)));
     okP.forEach(k => { emp[psSales[k].uid] = empProjet(psSales[k]); });
     refusesIci += psSales.length - okP.length;
     garder();
-    const sales = els.filter(el => emp[el.uid] !== empElement(el, uidDe));
+    const sales = els.filter(el => ecrivable(el, ps, moi) && emp[el.uid] !== empElement(el, uidDe));
     for (let i = 0; i < sales.length; i += LOT) {
       progression = 'Envoi : ' + Math.min(i + LOT, sales.length) + ' sur ' + sales.length;
       majPanneau();
@@ -355,7 +399,9 @@ const Compte = (() => {
         let chemin = null;
         if (el.photo) {
           // Le nom du fichier change avec la photo : un autre appareil voit tout de suite qu'elle a changé.
-          chemin = moi + '/' + el.uid + '-' + hacher(el.photo) + '.jpg';
+          // La même photo garde son fichier, même s'il est rangé dans le dossier d'un autre membre de l'équipe.
+          const h = hacher(el.photo);
+          chemin = ancien && ancien.endsWith('-' + h + '.jpg') ? ancien : moi + '/' + el.uid + '-' + h + '.jpg';
           if (chemin !== ancien) {
             const {error} = await client.storage.from('photos').upload(chemin, octets(el.photo), {contentType: 'image/jpeg', upsert: true});
             if (error) {
@@ -405,6 +451,7 @@ const Compte = (() => {
         if (navigator.onLine === false) throw coupure();
         await recevoir();
         await envoyer();
+        await chargerEquipes().catch(() => {});
         derniere = Date.now(); probleme = ''; horsLigne = false;
       } catch (e) {
         horsLigne = !!e.reseau;
@@ -420,11 +467,137 @@ const Compte = (() => {
     return enCours;
   }
 
+  // ---------- Les équipes (version 3.4) ----------
+  // Une équipe a un nom, un code de 6 caractères à donner aux camarades, un chef (celui qui l'a créée) et des membres.
+  // Un projet partagé avec une équipe est vu et complété par tous ses membres : la base en ligne le vérifie (règles RLS).
+  // Créer, rejoindre, quitter une équipe et retirer un membre passent par 4 fonctions de la base (creer_equipe…).
+  const echec = r => (!r.status ? 'Pas de connexion Internet : réessaie quand tu as du réseau.' : '⚠ ' + (r.error.message || 'Erreur du serveur.'));
+  async function chargerEquipes() {
+    if (!client || !utilisateur) return;
+    const [e, m] = await Promise.all([client.from('equipes').select('id,nom,code,chef'), client.from('membres').select('equipe_id,user_id,pseudo')]);
+    if (e.error || m.error) return; // sans réseau : on garde la liste connue
+    equipes = e.data.map(q => ({...q, membres: m.data.filter(x => x.equipe_id === q.id).map(x => ({user_id: x.user_id, pseudo: x.pseudo}))
+      .sort((a, b) => (a.user_id === q.chef ? -1 : b.user_id === q.chef ? 1 : a.pseudo.localeCompare(b.pseudo, 'fr')))}))
+      .sort((a, b) => a.nom.localeCompare(b.nom, 'fr', {numeric: true}));
+    ecrire('sync-equipes', equipes);
+    dessinerEquipes();
+    dessinerPartage();
+  }
+  const nomEquipe = id => (equipes.find(q => q.id === id) || {}).nom || 'ton équipe';
+  function pseudo(id) {
+    for (const q of equipes) { const m = q.membres.find(x => x.user_id === id); if (m) return m.pseudo; }
+    return 'un autre membre';
+  }
+  // Un élément ajouté par un autre membre : seuls son auteur et le chef de son projet peuvent le modifier ou le supprimer.
+  function peutModifier(el) {
+    if (!el || !el.auteur) return true;
+    const moi = utilisateur ? utilisateur.id : lire('sync-compte', null);
+    return el.auteur === moi || !(projets.find(p => p.id === projetDe(el)) || {}).proprietaire;
+  }
+
+  function dessinerEquipes() {
+    const ul = $('cp-liste-equipes'), moi = utilisateur && utilisateur.id;
+    ul.innerHTML = !equipes.length ? '<li class="cp-vide">Aucune équipe pour l\'instant.</li>' : equipes.map(q => {
+      const chef = q.chef === moi;
+      return '<li><b>' + esc(q.nom) + '</b> · code <code>' + esc(q.code) + '</code>' + (chef ? ' · tu es le chef' : '')
+        + '<br><small>' + pluriel(q.membres.length, 'membre') + ' : ' + q.membres.map(m => esc(m.pseudo) + (m.user_id === q.chef ? ' (chef)' : '')
+          + (chef && m.user_id !== moi ? ' <button type="button" class="cp-retirer" data-retirer="' + esc(q.id + '|' + m.user_id) + '" title="Retirer de l\'équipe">✕</button>' : '')).join(', ')
+        + '</small><br><button type="button" data-quitter="' + esc(q.id) + '">' + (chef ? '🗑 Supprimer l\'équipe' : 'Quitter l\'équipe') + '</button></li>';
+    }).join('');
+  }
+
+  // Dans « Mes projets » : partager le projet ouvert avec une équipe, ou savoir à quelle équipe il appartient.
+  function dessinerPartage() {
+    const zone = $('pr-equipe'), p = projets.find(x => x.id === projetActif);
+    if (!utilisateur || !p) { zone.innerHTML = ''; return; }
+    if (p.proprietaire) zone.innerHTML = '👥 Projet de l\'équipe « ' + esc(nomEquipe(p.equipe)) + ' », créé par ' + esc(pseudo(p.proprietaire))
+      + '. Tu y ajoutes tes éléments ; seul son chef peut le renommer, le supprimer ou changer ses questions.';
+    else if (p.equipe) zone.innerHTML = '👥 Partagé avec l\'équipe « ' + esc(nomEquipe(p.equipe)) + ' ». <button type="button" id="pr-departager">Ne plus partager</button>';
+    else if (equipes.length) zone.innerHTML = '<button type="button" id="pr-partager">👥 Partager avec l\'équipe</button>' + (equipes.length > 1
+      ? '<select id="pr-choix-equipe">' + equipes.map(q => '<option value="' + esc(q.id) + '">' + esc(q.nom) + '</option>').join('') + '</select>'
+      : ' « ' + esc(equipes[0].nom) + ' »');
+    else zone.innerHTML = '<small>Pour collecter à plusieurs, crée ou rejoins une équipe dans « ☁ Mon compte ».</small>';
+  }
+  async function partager(equipe) {
+    const p = projets.find(x => x.id === projetActif);
+    if (!p || p.proprietaire) return;
+    if (!confirm(equipe
+      ? 'Partager « ' + p.nom + ' » avec l\'équipe « ' + nomEquipe(equipe) + ' » ?\n\nTous ses membres verront ce projet, ses éléments et leurs photos, et pourront y ajouter les leurs.'
+      : 'Ne plus partager « ' + p.nom + ' » ?\n\nLes membres de l\'équipe ne le verront plus. Ce qu\'ils y ont ajouté reste dans ton projet.')) return;
+    const {equipe: avant, ...reste} = p;
+    try { await DB.modifierProjet(equipe ? {...reste, equipe} : reste); }
+    catch (e) { alert('Impossible : ' + e.message); return; }
+    if (equipe) p.equipe = equipe; else delete p.equipe;
+    dessinerProjets();
+    synchroniser();
+  }
+  $('pr-equipe').addEventListener('click', e => {
+    if (e.target.id === 'pr-partager') partager($('pr-choix-equipe') ? $('pr-choix-equipe').value : equipes[0].id);
+    if (e.target.id === 'pr-departager') partager(null);
+  });
+
+  function lirePseudo() {
+    const p = $('cp-pseudo').value.trim().replace(/\s+/g, ' ');
+    if (!p) { dire('Écris d\'abord ton prénom : c\'est ce que ton équipe verra.'); $('cp-pseudo').focus(); return null; }
+    ecrire('sync-pseudo', p);
+    return p;
+  }
+  $('cp-creer-equipe').onclick = () => agir(async () => {
+    const nom = $('cp-nom-equipe').value.trim().replace(/\s+/g, ' '), moi = lirePseudo();
+    if (!moi) return;
+    if (!nom) { dire('Écris le nom de la nouvelle équipe, par exemple « Groupe TP Bouaké ».'); $('cp-nom-equipe').focus(); return; }
+    const r = await client.rpc('creer_equipe', {nom_equipe: nom, mon_pseudo: moi});
+    if (r.error) return dire(echec(r));
+    $('cp-nom-equipe').value = '';
+    await chargerEquipes();
+    dire('✓ Équipe « ' + r.data.nom + ' » créée. Donne ce code à tes camarades : ' + r.data.code + '. Ensuite, partage un projet avec elle dans 🗂 Mes projets.');
+  });
+  $('cp-rejoindre').onclick = () => agir(async () => {
+    const code = $('cp-code').value.toUpperCase().replace(/\s/g, ''), moi = lirePseudo();
+    if (!moi) return;
+    if (!/^[A-Z0-9]{6}$/.test(code)) { dire('Le code d\'une équipe a 6 caractères, par exemple K7M2QX.'); $('cp-code').focus(); return; }
+    dire('Recherche de l\'équipe…');
+    const r = await client.rpc('rejoindre_equipe', {code_equipe: code, mon_pseudo: moi});
+    if (r.error) return dire(echec(r));
+    if (!r.data) return dire('Aucune équipe n\'a ce code. Vérifie-le avec ton chef d\'équipe.');
+    $('cp-code').value = '';
+    await chargerEquipes();
+    dire('✓ Tu as rejoint l\'équipe « ' + r.data.nom + ' ». Ses projets partagés arrivent sur cet appareil.');
+    aEnvoyer = true;
+    await synchroniser();
+  });
+  $('cp-liste-equipes').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.quitter) agir(async () => {
+      const q = equipes.find(x => x.id === b.dataset.quitter), chef = q && q.chef === utilisateur.id;
+      if (!q || !confirm(chef
+        ? 'Supprimer l\'équipe « ' + q.nom + ' » ?\n\nSes membres ne verront plus les projets que tu as partagés avec elle. Tes projets et leurs éléments restent à toi.'
+        : 'Quitter l\'équipe « ' + q.nom + ' » ?\n\nSes projets partagés seront retirés de cet appareil. Ce que tu y as ajouté reste dans le projet de l\'équipe.')) return;
+      const r = await client.rpc('quitter_equipe', {e: q.id});
+      if (r.error) return dire(echec(r));
+      await chargerEquipes();
+      dire(chef ? '✓ Équipe « ' + q.nom + ' » supprimée.' : '✓ Tu as quitté l\'équipe « ' + q.nom + ' ».');
+      aEnvoyer = true;
+      await synchroniser();
+    });
+    if (b.dataset.retirer) agir(async () => {
+      const [id, membre] = b.dataset.retirer.split('|'), q = equipes.find(x => x.id === id), nom = pseudo(membre);
+      if (!q || !confirm('Retirer ' + nom + ' de l\'équipe « ' + q.nom + ' » ?\n\n' + nom + ' ne verra plus les projets partagés avec elle.')) return;
+      const r = await client.rpc('retirer_membre', {e: id, membre});
+      if (r.error) return dire(echec(r));
+      await chargerEquipes();
+      dire('✓ ' + nom + ' ne fait plus partie de l\'équipe « ' + q.nom + ' ».');
+    });
+  });
+  $('cp-pseudo').value = lire('sync-pseudo', '') || '';
+
   // ---------- Effacer l'appareil (déconnexion) ----------
   async function effacerAppareil() {
     await brut.toutEffacer();
-    ['sync-compte', 'sync-empreintes', 'sync-photos', 'sync-touches', 'sync-curseur', 'sync-suppressions', 'projet-actif'].forEach(k => ecrire(k, null));
-    emp = {}; photos = {}; touches = new Set();
+    ['sync-compte', 'sync-empreintes', 'sync-photos', 'sync-touches', 'sync-curseur', 'sync-suppressions', 'sync-equipes', 'sync-pseudo', 'projet-actif']
+      .forEach(k => ecrire(k, null));
+    emp = {}; photos = {}; touches = new Set(); equipes = [];
   }
 
   async function deconnecter() {
@@ -486,7 +659,8 @@ const Compte = (() => {
     document.body.classList.remove(...AUTRES_PANNEAUX);
     document.body.classList.add('compte');
     majPanneau();
-    if (client) return;
+    dessinerEquipes();
+    if (client) { chargerEquipes().catch(() => {}); return; }
     dire('Préparation…');
     try { await charger(); await client.auth.getSession(); dire(''); }
     catch (e) { dire('Le compte ne se prépare pas : vérifie ta connexion à Internet, puis rouvre ce panneau.'); }
@@ -628,5 +802,5 @@ const Compte = (() => {
   setInterval(() => { if (utilisateur && !document.hidden && navigator.onLine !== false && !enCours) synchroniser(); }, 2 * 60000);
   majPanneau();
 
-  return {synchroniser, ouvrir, etat: () => ({connecte: !!utilisateur, email: utilisateur && utilisateur.email, enAttente: enAttente(), enCours: !!enCours, probleme, horsLigne, derniere})};
+  return {synchroniser, ouvrir, peutModifier, pseudo, dessinerPartage, etat: () => ({connecte: !!utilisateur, email: utilisateur && utilisateur.email, enAttente: enAttente(), enCours: !!enCours, probleme, horsLigne, derniere})};
 })();
