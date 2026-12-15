@@ -230,6 +230,7 @@ Dans 🎓, l'onglet **📐 Sémiologie graphique** :
 
 - **📖 Les règles**, d'après le cours de Théorie des SIG (B. Mericskay, 2024) et Jacques Bertin (1967) : la nature des données (qualitative nominale ou ordonnée, quantitative absolue ou relative), l'implantation (ponctuelle, linéaire, zonale), les 6 variables visuelles, le tableau de synthèse, la discrétisation, les erreurs à éviter, les 8 étapes de la construction d'une carte et son habillage.
 - **🎮 Le jeu, niveau 1** : 8 sujets sur la Côte d'Ivoire (districts, barrages et aéroports, hiérarchie des villes, fleuves, population, densité, géologie, pluies). Pour chacun : la nature des données, l'implantation, puis la variable visuelle ; ensuite la bonne carte se dessine avec sa légende, et on peut voir l'erreur à éviter.
+- **🎯 Le jeu, niveau 2** (version 3.8) : 4 sujets (géologie, hiérarchie des villes, densité des districts, population des régions). Pour chacun : choisir ses symboles (la légende), les poser sur la carte, écrire le titre et cocher l'habillage ; puis la correction, notée sur 10 (sémiologie, position, titre, habillage), et le corrigé. Les zones à colorier sont dessinées en blanc avec leur contour (le fond de carte) ; les toutes petites zones (roches magmatiques, eau de surface) ont un contour épais et se prennent aussi en touchant juste à côté.
 
 ## Les mises à jour et le mode sans connexion
 

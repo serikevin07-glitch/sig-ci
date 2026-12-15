@@ -1,5 +1,6 @@
-// ---------- La sémiologie graphique (version 3.7) : les règles et le jeu « choisir la bonne représentation » ----------
+// ---------- La sémiologie graphique (versions 3.7 et 3.8) : les règles, et le jeu en deux niveaux ----------
 // Dans le panneau 🎓 (revision.js). La fiche des règles est écrite dans index.html (#rv-regles).
+// Le niveau 2 (version 3.8) : 4 sujets où l'on choisit, puis pose soi-même les symboles, avant la correction.
 // Le jeu (niveau 1) : 8 sujets sur la Côte d'Ivoire. Pour chacun, on choisit la nature des données, l'implantation, puis la
 // variable visuelle ; ensuite la bonne carte est dessinée avec sa légende, et on peut voir « l'erreur à éviter ».
 // Règles : Jacques Bertin, Sémiologie graphique (1967), avec les mots du cours de Kevin (B. Mericskay, Théorie des SIG, 2024) :
@@ -43,17 +44,30 @@ const Semiologie = (() => {
   const dessin = L.layerGroup();  // la carte du sujet en cours
   let pays = null;                // le pays en fond clair, sous la carte du sujet
   const options = extra => ({pane: 'revision', renderer: R.rendu, interactive: false, ...extra});
+  // L'aire d'une zone en degrés carrés, sans ses trous. Une toute petite zone (les roches magmatiques : moins de 0,05)
+  // reçoit un contour épais de sa couleur, sinon elle ne se verrait pas sur la carte du pays.
+  const aireAnneau = a => Math.abs(a.reduce((s, p, i) => s + (i ? a[i - 1][0] * p[1] - p[0] * a[i - 1][1] : 0), 0)) / 2;
+  const aireDe = f => (f.aireDeg !== undefined ? f.aireDeg : (f.aireDeg = polygonesDe(f.geometry)
+    .reduce((s, anneaux) => s + aireAnneau(anneaux[0]) - anneaux.slice(1).reduce((t, a) => t + aireAnneau(a), 0), 0)));
+  const PETITE = 0.05;
   const zones = (features, couleurDe) => L.geoJSON({type: 'FeatureCollection', features},
-    options({style: f => ({color: '#ffffff', weight: 0.8, fillColor: couleurDe(f), fillOpacity: 0.92})})).addTo(dessin);
+    options({style: f => { const petite = aireDe(f) < PETITE;
+      return {color: petite ? couleurDe(f) : '#ffffff', weight: petite ? 3 : 0.8, fillColor: couleurDe(f), fillOpacity: 0.92}; }})).addTo(dessin);
   const rond = (latlng, rayon, couleur) => L.circleMarker(latlng, options({radius: rayon, color: '#ffffff', weight: 1, fillColor: couleur, fillOpacity: 0.85})).addTo(dessin);
   function svgForme(forme, couleur, t) {
     if (forme === 'avion') return '<svg width="' + t + '" height="' + t + '" viewBox="0 0 20 20"><g fill="' + couleur + '" stroke="#ffffff" stroke-width="0.5">'
       + '<polygon points="2,11 10,6.5 18,11 18,13 10,10 2,13"/><polygon points="6,17.5 10,15 14,17.5 14,19 10,17.5 6,19"/><rect x="8.6" y="1" width="2.8" height="17.5" rx="1.4"/></g></svg>';
+    if (forme === 'etoile') { // une étoile à 5 branches
+      const m = t / 2, pts = [];
+      for (let k = 0; k < 10; k++) { const r = k % 2 ? (m - 1) * 0.45 : m - 1, a = -Math.PI / 2 + k * Math.PI / 5; pts.push((m + r * Math.cos(a)).toFixed(1) + ',' + (m + r * Math.sin(a)).toFixed(1)); }
+      return '<svg width="' + t + '" height="' + t + '" viewBox="0 0 ' + t + ' ' + t + '"><polygon points="' + pts.join(' ') + '" fill="' + couleur + '" stroke="#ffffff" stroke-width="1"/></svg>';
+    }
     const m = t / 2, d = forme === 'triangle' ? '<polygon points="' + m + ',1 ' + (t - 1) + ',' + (t - 1) + ' 1,' + (t - 1) + '"'
       : forme === 'carre' ? '<rect x="1.5" y="1.5" width="' + (t - 3) + '" height="' + (t - 3) + '"' : '<circle cx="' + m + '" cy="' + m + '" r="' + (m - 1) + '"';
     return '<svg width="' + t + '" height="' + t + '" viewBox="0 0 ' + t + ' ' + t + '">' + d + ' fill="' + couleur + '" stroke="#ffffff" stroke-width="1"/></svg>';
   }
-  const symbole = (latlng, forme, couleur, t) => L.marker(latlng, {pane: 'revision', interactive: false, keyboard: false,
+  // zIndexOffset : toujours au-dessus des zones dessinées (sinon Leaflet en cache certains, selon leur hauteur sur l'écran)
+  const symbole = (latlng, forme, couleur, t) => L.marker(latlng, {pane: 'revision', interactive: false, keyboard: false, zIndexOffset: 100000,
     icon: L.divIcon({className: 'rv-symbole', html: svgForme(forme, couleur, t), iconSize: [t, t]})}).addTo(dessin);
   // Les symboles de la légende
   const carre = c => '<i class="rv-l-carre" style="background:' + c + '"></i>';
@@ -109,7 +123,7 @@ const Semiologie = (() => {
     {titre: 'Les barrages et les aéroports', texte: 'Localiser deux sortes d\'équipements : les aéroports et les barrages hydroélectriques.',
       type: 'nominale', raisonType: 'ce sont deux sortes d\'équipements différentes, sans ordre entre elles.',
       implantation: 'point', raisonImplantation: 'un aéroport ou un barrage est un lieu précis.',
-      variables: ['forme', 'couleur'], regle: 'Une donnée nominale en implantation ponctuelle → la forme : deux formes bien différentes, de même taille (✈ aéroport, ■ barrage). La couleur marche aussi. Évite d\'associer cercle, carré et triangle : l\'œil les sépare mal.',
+      variables: ['forme', 'couleur'], regle: 'Une donnée nominale en implantation ponctuelle → la forme : deux formes bien différentes, de même taille (un avion pour les aéroports, un carré bleu pour les barrages). La couleur marche aussi. Évite d\'associer cercle, carré et triangle : l\'œil les sépare mal.',
       erreur: 'Deux tailles différentes font croire que les aéroports sont « plus » importants que les barrages.',
       async dessiner(juste) {
         const l = await lire('lieux.json'), T = l.types;
@@ -194,7 +208,8 @@ const Semiologie = (() => {
       async dessiner(juste) {
         const fs = await featuresGeologie(), noms = [...new Set(fs.map(f => classeGeologie(f.properties).nom))];
         const couleur = f => (juste ? classeGeologie(f.properties).couleur : BRUNS[noms.indexOf(classeGeologie(f.properties).nom) + 1]);
-        zones(fs, couleur);
+        const aire = f => { const c = f.cadre || cadreDe(f.geometry); return (c[2] - c[0]) * (c[3] - c[1]); };
+        zones([...fs].sort((a, b) => aire(b) - aire(a)), couleur); // les grandes zones d'abord, les petites par-dessus
         return {titre: 'Les grands ensembles géologiques de Côte d\'Ivoire', source: 'BGS (CC BY-SA 4.0)',
           lignes: noms.map(n => [carre(couleur(fs.find(f => classeGeologie(f.properties).nom === n))), n])};
       }},
@@ -253,20 +268,21 @@ const Semiologie = (() => {
   }
   const vueDuPays = () => R.vueEnsemble(pays && pays.getBounds());
   // La légende de la carte du sujet, dans le panneau : son titre, ses symboles et sa source (l'habillage)
-  function cacherLegende() { $('rv-s-legende').classList.remove('visible'); $('rv-s-legende').innerHTML = ''; }
-  function montrerLegende(l, faux) {
-    $('rv-s-legende').innerHTML = (faux ? '<div class="rv-l-faux">❌ À éviter</div>' : '') + '<b>' + esc(l.titre) + '</b>'
+  function cacherLegende(cible = 'rv-s-legende') { $(cible).classList.remove('visible'); $(cible).innerHTML = ''; }
+  function montrerLegende(l, faux, cible = 'rv-s-legende') {
+    $(cible).innerHTML = (faux ? '<div class="rv-l-faux">❌ À éviter</div>' : '') + '<b>' + esc(l.titre) + '</b>'
       + '<div class="rv-l-lignes' + (l.lignes.length > 6 ? ' rv-l-colonnes' : '') + '">'
       + l.lignes.map(([s, t]) => '<div class="rv-l-ligne">' + s + '<span>' + esc(t) + '</span></div>').join('') + '</div>'
       + '<small>Source : ' + esc(l.source) + '</small>';
-    $('rv-s-legende').classList.add('visible');
+    $(cible).classList.add('visible');
   }
   async function accueil() { // l'onglet « Sémiologie graphique » du choix
     await R.attendreLimites().catch(() => {});
     cacherLegende();
     if (regions.length) { fondPays(); vueDuPays(); }
-    const r = R.lireRecords()['semio|1'];
-    $('rv-record-semio').textContent = r ? 'Ton record au niveau 1 : ' + r : '';
+    const r = R.lireRecords();
+    $('rv-record-semio').textContent = (r['semio|1'] ? 'Ton record au niveau 1 : ' + r['semio|1'] : '') + (r['semio|1'] && r['semio|2'] ? ' · ' : '')
+      + (r['semio|2'] ? 'au niveau 2 : ' + r['semio|2'] : '');
   }
   function commencer() {
     rang = 0; etape = 0; score = 0; ratees = [];
@@ -370,6 +386,351 @@ const Semiologie = (() => {
     vueDuPays();
   }
 
+  // ---------- Le jeu, niveau 2 : choisir et poser soi-même les symboles (version 3.8) ----------
+  // Pour chaque sujet : 1. sa légende (les symboles), 2. les poser sur la carte, 3. le titre et l'habillage ; puis la
+  // correction, sur 10 points : la sémiologie (4), la position des symboles (3), le titre (2) et l'habillage (1).
+  const FAMILLES_ZONES = { // des familles de couleur (une teinte chacune), en 4 valeurs, du clair au foncé
+    rouge: ['#fee5d9', '#fcae91', '#fb6a4a', '#cb181d'], orange: ['#feedde', '#fdbe85', '#fd8d3c', '#d94701'],
+    vert: ['#edf8e9', '#bae4b3', '#74c476', '#238b45'], bleu: ['#eff3ff', '#bdd7e7', '#6baed6', '#2171b5'],
+    violet: ['#f2f0f7', '#cbc9e2', '#9e9ac8', '#6a51a3']};
+  const FAMILLES_POINTS = {rouge: ['#fcbba1', '#fb6a4a', '#a50f15'], vert: ['#c7e9c0', '#74c476', '#006d2c'],
+    bleu: ['#c6dbef', '#6baed6', '#08519c'], gris: ['#d9d9d9', '#969696', '#252525']};
+  const FORMES2 = {rond: 'Rond', carre: 'Carré', triangle: 'Triangle', etoile: 'Étoile'};
+  const TAILLES2 = {petit: 9, moyen: 14, grand: 20};
+  const NOMS_TAILLES = {petit: 'Petit', moyen: 'Moyen', grand: 'Grand'};
+  const RANGS = ['Capitale', 'Chef-lieu de district', 'Chef-lieu de région'];
+  const SEUILS_DENSITE = [50, 100, 150];
+  const CLASSES_DENSITE = ['Moins de 50 hab./km²', '50 à 100 hab./km²', '100 à 150 hab./km²', '150 hab./km² et plus'];
+  const REPRESENTATIONS = {cercles: 'Cercles proportionnels', aplats: 'Aplats de couleur (dégradé)', symboles: 'Symboles de même taille'};
+  const ICI = /c[ôo]te[\s-]*d.?ivoire|ivoirien/i;
+  const N2 = [
+    {cle: 'geologie', titre: 'Les grands ensembles géologiques', nature: 'nominale', type: 'zones', theme: /g[ée]olog|roche|sous-sol|socle/i,
+      consigne: 'Donnée qualitative nominale, implantation zonale. Choisis une couleur pour chaque ensemble, colorie les 4 zones sur la carte, puis fais le titre et l\'habillage. Deux ensembles sont de toutes petites zones (au contour épais) : agrandis la carte pour bien les voir.'},
+    {cle: 'villes', titre: 'La hiérarchie des villes', nature: 'ordonnee', type: 'points', theme: /ville|hi[ée]rarch|urbain|capitale|chef/i,
+      consigne: 'Donnée qualitative ordonnée, implantation ponctuelle. Choisis un symbole pour chaque rang, place les 7 villes demandées, puis fais le titre et l\'habillage.',
+      aPlacer: [['Abidjan', 0], ['Yamoussoukro', 0], ['Bouaké', 1], ['Korhogo', 1], ['San-Pédro', 1], ['Divo', 2], ['Agboville', 2]]},
+    {cle: 'densite', titre: 'La densité de population des districts en 2021', nature: 'relative', type: 'zones', theme: /densit/i,
+      consigne: 'Donnée quantitative relative, implantation zonale, déjà mise en 4 classes (seuils fixes : 50, 100 et 150 hab./km²). Choisis une couleur pour chaque classe, colorie chaque district selon sa densité (regarde les données), puis fais le titre et l\'habillage.'},
+    {cle: 'population', titre: 'La population des régions en 2021', nature: 'absolue', type: 'representation', theme: /population|habitant/i,
+      consigne: 'Donnée quantitative absolue (des habitants). Choisis ta représentation et sa couleur, touche les 6 régions demandées, puis fais le titre et l\'habillage.',
+      aPlacer: ['District autonome d\'Abidjan', 'Gbêkê', 'Poro', 'Haut-Sassandra', 'San-Pédro', 'Bafing']}
+  ];
+  let n2 = null, score2 = 0, notes2 = [];
+  const sujet2 = () => N2[n2.i];
+  const couleurZone = c => (c ? FAMILLES_ZONES[c.famille][c.valeur] : '#ffffff');
+  const couleurPoint = c => FAMILLES_POINTS[c.famille][c.valeur];
+
+  async function preparer2(i) { // les zones à colorier, ou ce qu'il faut placer
+    const s = N2[i], d = {i, etape: 1, actif: 0, zones: [], places: [], titre: '', habillage: {echelle: false, nord: false, source: false},
+      representation: null, famille: null, vue: 'moi', note: null};
+    if (s.cle === 'geologie') {
+      const fs = await featuresGeologie(), noms = Object.values(CLASSES_GEOLOGIE).map(c => c.nom);
+      d.entrees = noms.map(nom => ({nom, couleur: null}));
+      d.zones = fs.map(f => ({f, nom: classeGeologie(f.properties).nom, bonne: noms.indexOf(classeGeologie(f.properties).nom), choisie: null}));
+    } else if (s.cle === 'densite') {
+      const fs = (await lire('districts.geojson')).features, p = (await lire('population.json')).regions, cumul = {};
+      fs.forEach(f => { f.cadre = f.cadre || cadreDe(f.geometry); });
+      regions.forEach(r => { const c = cumul[r.properties.district] = cumul[r.properties.district] || [0, 0]; c[0] += (p[r.properties.nom] || [0, 0])[1]; c[1] += r.properties.surface_km2; });
+      d.entrees = CLASSES_DENSITE.map(nom => ({nom, couleur: null}));
+      d.zones = fs.map(f => {
+        const c = cumul[f.properties.nom] || [0, 1], densite = c[0] / c[1];
+        return {f, nom: f.properties.nom, densite, bonne: SEUILS_DENSITE.filter(x => densite >= x).length, choisie: null};
+      });
+    } else if (s.cle === 'villes') {
+      d.entrees = RANGS.map(nom => ({nom, forme: null, taille: null, couleur: null}));
+    } else {
+      d.pop = (await lire('population.json')).regions;
+    }
+    // Un toucher choisit la plus petite zone qui le contient (une zone peut en entourer une autre)
+    d.zones.forEach(z => { z.f.cadre = z.f.cadre || cadreDe(z.f.geometry); });
+    const aire = z => (z.f.cadre[2] - z.f.cadre[0]) * (z.f.cadre[3] - z.f.cadre[1]);
+    d.ordreZones = [...d.zones].sort((a, b) => aire(a) - aire(b));
+    return d;
+  }
+
+  async function commencer2() {
+    score2 = 0; notes2 = [];
+    R.etat('semio2');
+    fondPays();
+    await ouvrirSujet2(0);
+  }
+  async function ouvrirSujet2(i) {
+    $('rv-n2-contenu').innerHTML = '<small>Préparation…</small>';
+    try { n2 = await preparer2(i); } catch (e) {
+      console.warn('SIG CI : sujet impossible', e);
+      $('rv-n2-contenu').textContent = 'Impossible de préparer ce sujet (' + e.message + ').';
+      return;
+    }
+    cacherLegende('rv-n2-legende');
+    redessiner2();
+    afficher2();
+    vueDuPays();
+  }
+
+  // ---------- La carte de l'élève (redessinée à chaque changement) ----------
+  function redessiner2() {
+    dessin.clearLayers();
+    const s = sujet2();
+    // Les grandes zones d'abord, les petites par-dessus. Une zone pas encore coloriée reste blanche avec son contour :
+    // c'est le fond de carte à colorier.
+    if (s.type === 'zones') [...n2.ordreZones].reverse().forEach(z => {
+      if (z.choisie !== null) zones([z.f], () => couleurZone(n2.entrees[z.choisie].couleur));
+      else L.geoJSON(z.f, options({style: {color: '#8d7b68', weight: aireDe(z.f) < PETITE ? 2.5 : 1, fillColor: '#ffffff', fillOpacity: 0.6}})).addTo(dessin);
+    });
+    else if (s.type === 'points') n2.places.forEach(p => { const e = n2.entrees[p.rang]; symbole(p.latlng, e.forme, couleurPoint(e.couleur), TAILLES2[e.taille]); });
+    else {
+      const habitants = f => (n2.pop[f.properties.nom] || [0, 0])[1], max = Math.max(...regions.map(habitants));
+      const k = classes(regions.map(habitants), 4), teinte = FAMILLES_ZONES[n2.famille || 'orange'];
+      n2.places.forEach(p => {
+        const f = p.region;
+        if (!f) return;
+        if (n2.representation === 'aplats') zones([f], () => teinte[k.index(habitants(f))]);
+        else { const c = centre(f); if (c) rond(c, n2.representation === 'cercles' ? Math.max(2, 26 * Math.sqrt(habitants(f) / max)) : 7, teinte[3]); }
+      });
+    }
+  }
+
+  // ---------- Le panneau, selon l'étape ----------
+  const pastille = (couleur, vide) => '<i class="rv-l-carre' + (vide ? ' rv-vide' : '') + '" style="background:' + couleur + '"></i>';
+  function apercu(e) { // le symbole d'un élément de la légende, ou un « ? » s'il n'est pas encore choisi
+    if (sujet2().type === 'points') return e.forme && e.taille && e.couleur ? forme(e.forme, couleurPoint(e.couleur), TAILLES2[e.taille]) : '<i class="rv-l-carre rv-vide">?</i>';
+    return e.couleur ? pastille(couleurZone(e.couleur)) : '<i class="rv-l-carre rv-vide">?</i>';
+  }
+  const listeEntrees = () => '<div class="rv-n2-entrees">' + n2.entrees.map((e, k) => '<button type="button" class="rv-n2-entree' + (k === n2.actif ? ' actif' : '')
+    + '" data-entree="' + k + '">' + apercu(e) + '<span>' + esc(e.nom) + '</span></button>').join('') + '</div>';
+  function afficher2() {
+    const s = sujet2(), c = $('rv-n2-contenu'), act = n2.entrees && n2.entrees[n2.actif] || {};
+    const choisie = (fam, k) => (act.couleur && act.couleur.famille === fam && act.couleur.valeur === k ? ' actif' : '');
+    $('rv-n2-progres').textContent = 'Niveau 2 · Sujet ' + (n2.i + 1) + ' sur ' + N2.length;
+    $('rv-n2-score').textContent = 'Score : ' + score2 + ' / ' + N2.length * 10;
+    $('rv-n2-titre').textContent = s.titre;
+    $('rv-n2-consigne').textContent = s.consigne;
+    $('rv-n2-retour').textContent = '';
+    $('rv-n2-retour').className = '';
+    $('rv-n2-suivant').style.display = '';
+    $('rv-n2-annuler').style.display = 'none';
+    $('rv-n2-voir').style.display = 'none';
+    if (n2.etape === 1) {
+      $('rv-n2-etape').textContent = 'Étape 1 sur 3 : ta légende';
+      if (s.type === 'zones') c.innerHTML = '<small>Touche un élément de la légende, puis sa couleur.</small>' + listeEntrees()
+        + '<div class="rv-n2-palette">' + Object.entries(FAMILLES_ZONES).map(([fam, vs]) => '<div class="rv-n2-famille">' + vs.map((v, k) =>
+          '<button type="button" class="rv-n2-nuance' + choisie(fam, k) + '" data-famille="' + fam + '" data-valeur="' + k + '" style="background:' + v + '" aria-label="' + fam + ' ' + (k + 1) + '"></button>').join('') + '</div>').join('') + '</div>';
+      else if (s.type === 'points') c.innerHTML = '<small>Touche un rang, puis choisis sa forme, sa taille et sa couleur.</small>' + listeEntrees()
+        + '<div class="rv-n2-ligne"><span>Forme</span>' + Object.keys(FORMES2).map(f => '<button type="button" class="rv-n2-forme' + (act.forme === f ? ' actif' : '') + '" data-forme="' + f + '" aria-label="' + FORMES2[f] + '">' + svgForme(f, '#555', 16) + '</button>').join('') + '</div>'
+        + '<div class="rv-n2-ligne"><span>Taille</span>' + Object.keys(TAILLES2).map(t => '<button type="button" class="rv-n2-taille' + (act.taille === t ? ' actif' : '') + '" data-taille="' + t + '">' + NOMS_TAILLES[t] + '</button>').join('') + '</div>'
+        + '<div class="rv-n2-ligne rv-n2-couleurs"><span>Couleur</span><div class="rv-n2-palette">' + Object.entries(FAMILLES_POINTS).map(([fam, vs]) => '<div class="rv-n2-famille">' + vs.map((v, k) =>
+          '<button type="button" class="rv-n2-nuance' + choisie(fam, k) + '" data-famille="' + fam + '" data-valeur="' + k + '" style="background:' + v + '" aria-label="' + fam + ' ' + (k + 1) + '"></button>').join('') + '</div>').join('') + '</div></div>';
+      else c.innerHTML = '<small>Ta représentation :</small><div class="rv-n2-entrees">' + Object.entries(REPRESENTATIONS).map(([k, t]) => '<button type="button" class="rv-n2-repr'
+          + (n2.representation === k ? ' actif' : '') + '" data-repr="' + k + '"><span>' + t + '</span></button>').join('') + '</div>'
+        + '<div class="rv-n2-ligne"><span>Couleur</span>' + Object.entries(FAMILLES_ZONES).map(([fam, vs]) => '<button type="button" class="rv-n2-nuance' + (n2.famille === fam ? ' actif' : '')
+          + '" data-famille="' + fam + '" style="background:' + vs[3] + '" aria-label="' + fam + '"></button>').join('') + '</div>';
+      $('rv-n2-suivant').textContent = 'Continuer : poser sur la carte';
+    } else if (n2.etape === 2) {
+      $('rv-n2-etape').textContent = 'Étape 2 sur 3 : pose tes symboles sur la carte';
+      if (s.type === 'zones') {
+        const faites = n2.zones.filter(z => z.choisie !== null).length;
+        c.innerHTML = '<small>Touche un élément de ta légende, puis les zones de la carte à colorier avec lui. ' + pluriel(faites, 'zone') + ' coloriée' + (faites > 1 ? 's' : '') + ' sur ' + n2.zones.length + '.</small>'
+          + listeEntrees() + (s.cle === 'densite' ? '<details class="rv-n2-donnees"' + (n2.donneesOuvertes ? ' open' : '') + '><summary>Voir les données (densité de chaque district)</summary><table>'
+            + [...n2.zones].sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map(z => '<tr><td>' + esc(z.nom) + '</td><td>' + nombreFr(z.densite, 1) + ' hab./km²</td></tr>').join('') + '</table></details>' : '');
+      } else {
+        const aPlacer = s.aPlacer, n = n2.places.length;
+        if (n < aPlacer.length) {
+          const [nom, rang] = s.type === 'points' ? aPlacer[n] : [aPlacer[n], null];
+          c.innerHTML = '<p class="rv-n2-demande">📍 Touche sur la carte : <b>' + esc(nom) + '</b>' + (rang !== null ? ' (' + RANGS[rang].toLowerCase() + ')' : '') + '</p><small>' + n + ' sur ' + aPlacer.length + ' placé' + (n > 1 ? 's' : '') + '.</small>';
+        } else c.innerHTML = '<p class="rv-n2-demande">✓ Tout est placé.</p>';
+        $('rv-n2-annuler').style.display = '';
+        $('rv-n2-annuler').disabled = !n;
+      }
+      $('rv-n2-suivant').textContent = 'Continuer : titre et habillage';
+    } else if (n2.etape === 3) {
+      $('rv-n2-etape').textContent = 'Étape 3 sur 3 : le titre et l\'habillage';
+      c.innerHTML = '<label class="rv-n2-champ">Titre de ta carte<input id="rv-n2-titre-carte" type="text" maxlength="120" placeholder="Quoi, où, quand ?" value="' + esc(n2.titre) + '"></label>'
+        + '<small>Ce que ta carte doit aussi avoir :</small>'
+        + [['echelle', 'Une échelle'], ['nord', 'L\'orientation (la flèche du nord)'], ['source', 'La source des données']].map(([k, t]) =>
+          '<label class="rv-n2-case"><input type="checkbox" data-habit="' + k + '"' + (n2.habillage[k] ? ' checked' : '') + '> ' + t + '</label>').join('');
+      $('rv-n2-suivant').textContent = 'Corriger ma carte';
+    } else {
+      $('rv-n2-etape').textContent = '✅ La correction';
+      c.innerHTML = '<ul class="rv-n2-notes">' + n2.note.lignes.map(([juste, texte]) => '<li class="' + (juste ? 'juste' : 'faux') + '">' + (juste ? '✓ ' : '✗ ') + texte + '</li>').join('')
+        + '</ul><p class="rv-n2-total">Ta note : <b>' + n2.note.total + ' / 10</b></p>';
+      $('rv-n2-voir').textContent = n2.vue === 'moi' ? 'Voir le corrigé' : 'Revoir ma carte';
+      $('rv-n2-voir').style.display = '';
+      $('rv-n2-suivant').textContent = n2.i < N2.length - 1 ? 'Sujet suivant' : 'Voir mon résultat';
+    }
+  }
+
+  // Les choix de l'étape 1, et le « pinceau » de l'étape 2
+  $('rv-n2-contenu').addEventListener('click', e => {
+    if (!n2) return;
+    const b = e.target.closest('button');
+    if (!b) return;
+    const s = sujet2(), entree = n2.entrees && n2.entrees[n2.actif];
+    if (b.dataset.entree !== undefined) n2.actif = Number(b.dataset.entree);
+    else if (n2.etape !== 1) return;
+    else if (b.dataset.repr) n2.representation = b.dataset.repr;
+    else if (b.dataset.famille && s.type === 'representation') n2.famille = b.dataset.famille;
+    else if (b.dataset.famille) entree.couleur = {famille: b.dataset.famille, valeur: Number(b.dataset.valeur)};
+    else if (b.dataset.forme) entree.forme = b.dataset.forme;
+    else if (b.dataset.taille) entree.taille = b.dataset.taille;
+    // Le rang suivant devient actif quand celui-ci est complet (forme, taille et couleur)
+    if (n2.etape === 1 && entree && !b.dataset.entree && (s.type === 'zones' ? entree.couleur : entree.forme && entree.taille && entree.couleur)
+      && n2.actif < n2.entrees.length - 1 && (s.type === 'zones' || b.dataset.famille)) n2.actif++;
+    redessiner2();
+    afficher2();
+  });
+  // Les données ouvertes restent ouvertes, et la carte se replace au-dessus du panneau qui a grandi
+  $('rv-n2-contenu').addEventListener('toggle', e => { if (n2 && e.target.matches('details')) { n2.donneesOuvertes = e.target.open; vueDuPays(); } }, true);
+  $('rv-n2-contenu').addEventListener('input', e => {
+    if (!n2) return;
+    if (e.target.id === 'rv-n2-titre-carte') n2.titre = e.target.value;
+    if (e.target.dataset.habit) n2.habillage[e.target.dataset.habit] = e.target.checked;
+  });
+
+  // La zone que prend un toucher : la plus petite qui le contient. Une toute petite zone se prend aussi
+  // en touchant juste à côté d'elle (jusqu'à 14 pixels), car un doigt est plus gros qu'elle.
+  function zoneTouchee(ll) {
+    const c = map.latLngToContainerPoint(ll), px = p => map.latLngToContainerPoint([p[1], p[0]]);
+    const pres = f => dansRegion(ll.lat, ll.lng, f) || polygonesDe(f.geometry).some(anneaux => anneaux.some(a =>
+      a.some((p, i) => i > 0 && L.LineUtil.pointToSegmentDistance(c, px(a[i - 1]), px(p)) <= 14)));
+    return n2.ordreZones.find(x => aireDe(x.f) < PETITE && pres(x.f)) || n2.ordreZones.find(x => dansRegion(ll.lat, ll.lng, x.f));
+  }
+  // Un toucher sur la carte, à l'étape 2
+  map.on('click', e => {
+    if (!n2 || n2.etape !== 2 || $('panneau-revision').dataset.etat !== 'semio2' || n2.vue !== 'moi') return;
+    const s = sujet2(), ll = e.latlng;
+    if (s.type === 'zones') {
+      const z = zoneTouchee(ll);
+      if (!z) { $('rv-n2-retour').textContent = 'Touche à l\'intérieur du pays.'; return; }
+      z.choisie = n2.actif;
+    } else {
+      if (n2.places.length >= s.aPlacer.length) return;
+      if (s.type === 'points') n2.places.push({latlng: ll, rang: s.aPlacer[n2.places.length][1]});
+      else {
+        const f = regions.find(r => dansRegion(ll.lat, ll.lng, r));
+        if (!f) { $('rv-n2-retour').textContent = 'Touche à l\'intérieur du pays.'; return; }
+        n2.places.push({region: f, latlng: ll});
+      }
+    }
+    redessiner2();
+    afficher2();
+  });
+
+  // ---------- La correction ----------
+  function corriger2() {
+    const s = sujet2(), lignes = [];
+    let semio = 0, place = 0;
+    const ligne = (ok, points, max, texte) => { lignes.push([ok, texte + ' (' + points + ' / ' + max + ')']); return points; };
+    if (s.cle === 'geologie') {
+      const c = n2.entrees.map(x => x.couleur), familles = new Set(c.map(x => x.famille));
+      const differentes = new Set(c.map(x => x.famille + x.valeur)).size === c.length;
+      semio += ligne(differentes, differentes ? 2 : 0, 2, differentes ? 'Chaque ensemble a sa couleur.' : 'Deux ensembles ont la même couleur : on ne peut plus les distinguer.');
+      semio += ligne(familles.size > 1, familles.size > 1 ? 1 : 0, 1, familles.size > 1 ? 'Des teintes différentes, sans ordre : c\'est juste pour une donnée nominale.'
+        : 'Un dégradé d\'une seule couleur invente un ordre entre les roches : pour une donnée nominale, il faut des teintes différentes.');
+      const eau = n2.entrees.findIndex(x => /eau/i.test(x.nom)), bleu = eau < 0 || c[eau].famille === 'bleu';
+      semio += ligne(bleu, bleu ? 1 : 0, 1, bleu ? 'L\'eau est en bleu : un code couleur familier.' : 'L\'eau devrait être en bleu : c\'est un code couleur familier que tout le monde comprend.');
+    } else if (s.cle === 'villes') {
+      const e = n2.entrees, t = e.map(x => TAILLES2[x.taille]), v = e.map(x => x.couleur.valeur);
+      const memeForme = new Set(e.map(x => x.forme)).size === 1, memeFamille = new Set(e.map(x => x.couleur.famille)).size === 1;
+      const parTaille = t[0] > t[1] && t[1] > t[2], parValeur = memeFamille && t[0] === t[1] && t[1] === t[2] && v[0] > v[1] && v[1] > v[2];
+      semio += ligne(memeForme, memeForme ? 1 : 0, 1, memeForme ? 'La même forme pour tous les rangs.' : 'Des formes différentes : la forme montre des différences, jamais un ordre.');
+      semio += ligne(parTaille || parValeur, parTaille || parValeur ? 2 : 0, 2, parTaille ? 'L\'ordre se voit par la taille : le plus gros symbole pour la capitale.'
+        : parValeur ? 'L\'ordre se voit par la valeur : le plus foncé pour la capitale.' : 'L\'ordre ne se voit pas : la capitale doit avoir le plus gros symbole (taille) ou le plus foncé (valeur), puis on descend rang par rang.');
+      semio += ligne(memeFamille, memeFamille ? 1 : 0, 1, memeFamille ? 'Une seule famille de couleur.' : 'Des couleurs différentes ajoutent des différences sans ordre : garde une seule famille de couleur.');
+    } else if (s.cle === 'densite') {
+      const c = n2.entrees.map(x => x.couleur), memeFamille = new Set(c.map(x => x.famille)).size === 1;
+      const croissant = memeFamille && c.every((x, k) => k === 0 || x.valeur > c[k - 1].valeur);
+      semio += ligne(memeFamille, memeFamille ? 2 : 0, 2, memeFamille ? 'Une seule couleur pour les 4 classes : un dégradé.' : 'Des couleurs différentes ne montrent pas d\'ordre : pour une donnée relative, il faut un dégradé d\'une même couleur.');
+      semio += ligne(croissant, croissant ? 2 : 0, 2, croissant ? 'Du clair (peu dense) au foncé (très dense) : la variable valeur.' : 'Les classes doivent aller du plus clair (faible densité) au plus foncé (forte densité).');
+    } else {
+      const ok = n2.representation === 'cercles';
+      semio += ligne(ok, ok ? 4 : 0, 4, ok ? 'Des cercles proportionnels : la taille, la seule variable possible pour une quantité absolue.'
+        : n2.representation === 'aplats' ? 'Des aplats de couleur pour un total : c\'est l\'erreur classique. Il fallait des cercles proportionnels (la taille).'
+          : 'Des symboles de même taille ne montrent pas les quantités : il fallait des cercles proportionnels (la taille).');
+    }
+    // La position des symboles
+    let justes = 0, total = 0;
+    if (s.type === 'zones') { total = n2.zones.length; justes = n2.zones.filter(z => z.choisie === z.bonne).length; }
+    else if (s.type === 'points') {
+      total = s.aPlacer.length;
+      n2.places.forEach((p, k) => {
+        const vrai = L.latLng(R.VILLES[s.aPlacer[k][0]]);
+        const px = map.latLngToContainerPoint(p.latlng).distanceTo(map.latLngToContainerPoint(vrai));
+        p.juste = map.distance(p.latlng, vrai) / 1000 <= 30 || px <= 28;
+        if (p.juste) justes++;
+      });
+    } else {
+      total = s.aPlacer.length;
+      n2.places.forEach((p, k) => { p.juste = p.region && p.region.properties.nom === s.aPlacer[k]; if (p.juste) justes++; });
+    }
+    place = Math.round(3 * justes / total);
+    ligne(justes === total, place, 3, (s.type === 'zones' ? 'Zones bien coloriées' : s.type === 'points' ? 'Villes bien placées' : 'Régions bien touchées') + ' : ' + justes + ' sur ' + total);
+    // Le titre et l'habillage
+    const titre = n2.titre.trim(), theme = s.theme.test(titre), lieu = ICI.test(titre);
+    const pTitre = (theme ? 1 : 0) + (lieu ? 1 : 0);
+    ligne(pTitre === 2, pTitre, 2, !titre ? 'Ta carte n\'a pas de titre : il doit dire quoi, où et quand.'
+      : theme && lieu ? 'Le titre dit de quoi parle la carte et où.' : !theme ? 'Le titre doit dire de quoi parle la carte.' : 'Le titre doit dire où : en Côte d\'Ivoire.');
+    const manque = [['echelle', 'l\'échelle'], ['nord', 'l\'orientation'], ['source', 'la source']].filter(([k]) => !n2.habillage[k]).map(([, t]) => t);
+    ligne(!manque.length, manque.length ? 0 : 1, 1, manque.length ? 'Il manque à l\'habillage : ' + manque.join(', ') + '.' : 'L\'habillage est complet : échelle, orientation et source.');
+    const totalSujet = semio + place + pTitre + (manque.length ? 0 : 1);
+    return {lignes, total: totalSujet};
+  }
+  async function voir2() { // « Voir le corrigé » ou « Revoir ma carte »
+    n2.vue = n2.vue === 'moi' ? 'corrige' : 'moi';
+    if (n2.vue === 'moi') { cacherLegende('rv-n2-legende'); redessiner2(); afficher2(); return; }
+    dessin.clearLayers();
+    const s = sujet2();
+    let l;
+    if (s.cle === 'densite') {
+      const t = FAMILLES_ZONES.rouge;
+      n2.zones.forEach(z => zones([z.f], () => t[z.bonne]));
+      l = {titre: 'La densité de population des districts de Côte d\'Ivoire en 2021', source: 'INS (RGPH 2021), CNTIG / OCHA', lignes: CLASSES_DENSITE.map((n, k) => [carre(t[k]), n])};
+    } else l = await SUJETS.find(x => x.titre === s.titre || (s.cle === 'geologie' && x.titre === 'Les grands ensembles géologiques')).dessiner(true);
+    montrerLegende({...l, titre: 'Corrigé : ' + l.titre}, false, 'rv-n2-legende');
+    afficher2();
+    vueDuPays();
+  }
+  function suivant2() {
+    const s = sujet2();
+    if (n2.etape === 1) {
+      const manque = s.type === 'representation' ? (!n2.representation || !n2.famille) : n2.entrees.some(e => (s.type === 'zones' ? !e.couleur : !(e.forme && e.taille && e.couleur)));
+      if (manque) { $('rv-n2-retour').textContent = s.type === 'representation' ? 'Choisis ta représentation et sa couleur.' : 'Choisis d\'abord un symbole pour chaque élément de la légende.'; $('rv-n2-retour').className = 'faux'; return; }
+      n2.etape = 2; n2.actif = 0;
+    } else if (n2.etape === 2) n2.etape = 3;
+    else if (n2.etape === 3) {
+      n2.note = corriger2();
+      score2 += n2.note.total;
+      notes2.push([s.titre, n2.note.total]);
+      n2.etape = 4;
+    } else {
+      if (n2.vue !== 'moi') cacherLegende('rv-n2-legende');
+      if (n2.i < N2.length - 1) { ouvrirSujet2(n2.i + 1); return; }
+      terminer2();
+      return;
+    }
+    redessiner2();
+    afficher2();
+    vueDuPays();
+  }
+  function terminer2() {
+    dessin.clearLayers();
+    cacherLegende('rv-n2-legende');
+    const total = N2.length * 10, records = R.lireRecords(), ancien = records['semio|2'] ? Number(records['semio|2'].split('/')[0]) : -1;
+    let record = '';
+    if (score2 > ancien) {
+      records['semio|2'] = score2 + '/' + total;
+      try { localStorage.setItem('revision-records', JSON.stringify(records)); } catch (e) {}
+      if (ancien >= 0) record = ' Nouveau record !';
+    } else record = ' Ton record : ' + records['semio|2'] + '.';
+    const part = score2 / total;
+    $('rv-n2-resultat').textContent = 'Score : ' + score2 + ' sur ' + total;
+    $('rv-n2-message').textContent = (part >= 0.9 ? 'Excellent, tu sais faire une carte !' : part >= 0.7 ? 'Très bien !' : part >= 0.5 ? 'Pas mal : relis les corrections.'
+      : 'Relis la fiche des règles, puis recommence.') + record;
+    $('rv-n2-notes').innerHTML = notes2.map(([t, n]) => '<li>' + esc(t) + ' : <b>' + n + ' / 10</b></li>').join('');
+    n2 = null;
+    R.etat('semio2-fin');
+    vueDuPays();
+  }
+
   // ---------- Les boutons ----------
   $('rv-lire-regles').onclick = () => { cacherLegende(); R.etat('regles'); $('rv-regles').scrollTop = 0; $('panneau-revision').scrollTop = 0; };
   $('rv-regles-retour').onclick = () => { R.etat('choix'); accueil(); };
@@ -380,8 +741,19 @@ const Semiologie = (() => {
   $('rv-s-arreter').onclick = () => { R.etat('choix'); accueil(); };
   $('rv-s-rejouer').onclick = commencer;
   $('rv-s-menu').onclick = () => { R.etat('choix'); accueil(); };
-  R.surFermeture(() => { dessin.clearLayers(); cacherLegende(); });
+  $('rv-jeu-semio2').onclick = commencer2;
+  $('rv-n2-suivant').onclick = suivant2;
+  $('rv-n2-voir').onclick = voir2;
+  $('rv-n2-annuler').onclick = () => { if (n2 && n2.places.length) { n2.places.pop(); redessiner2(); afficher2(); } };
+  $('rv-n2-arreter').onclick = () => { n2 = null; cacherLegende('rv-n2-legende'); R.etat('choix'); accueil(); };
+  $('rv-n2-rejouer').onclick = commencer2;
+  $('rv-n2-menu').onclick = () => { R.etat('choix'); accueil(); };
+  R.surFermeture(() => { dessin.clearLayers(); cacherLegende(); cacherLegende('rv-n2-legende'); n2 = null; });
 
   return {accueil, etat: () => ({sujet: rang, etape, score, total: total(), repondu, vue, titre: SUJETS[rang] && SUJETS[rang].titre}),
-    reponses: () => { const s = SUJETS[rang]; return etape === 0 ? [s.type] : etape === 1 ? [s.implantation] : s.variables; }, nombreSujets: SUJETS.length};
+    reponses: () => { const s = SUJETS[rang]; return etape === 0 ? [s.type] : etape === 1 ? [s.implantation] : s.variables; }, nombreSujets: SUJETS.length,
+    // Pour les essais automatiques du niveau 2 : où en est le sujet, et ses zones
+    niveau2: () => n2 && {sujet: N2[n2.i].cle, etape: n2.etape, actif: n2.actif, places: n2.places.length, note: n2.note && n2.note.total,
+      zones: n2.zones.map(z => ({nom: z.nom, bonne: z.bonne, choisie: z.choisie})), aPlacer: N2[n2.i].aPlacer || null, score: score2},
+    zoneNiveau2: k => n2.zones[k].f, zoneTouchee: ll => n2.zones.indexOf(zoneTouchee(L.latLng(ll)))};
 })();

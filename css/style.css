@@ -477,10 +477,10 @@ body.revision .leaflet-control-attribution{display:none}
 #rv-s-resultat{font-size:19px}
 #rv-s-message{margin:0}
 #rv-s-erreurs{margin:0;padding-left:20px;max-height:22vh;overflow:auto;font-size:14px}
-#rv-s-legende{display:none;padding:8px 10px;border:1px solid #ccc;border-radius:8px;background:#fafafa;font-size:13px}
-#rv-s-legende.visible{display:block}
-#rv-s-legende b{display:block;margin-bottom:4px}
-#rv-s-legende small{display:block;margin-top:4px;color:#666}
+#rv-s-legende,#rv-n2-legende{display:none;padding:8px 10px;border:1px solid #ccc;border-radius:8px;background:#fafafa;font-size:13px}
+#rv-s-legende.visible,#rv-n2-legende.visible{display:block}
+#rv-s-legende b,#rv-n2-legende b{display:block;margin-bottom:4px}
+#rv-s-legende small,#rv-n2-legende small{display:block;margin-top:4px;color:#666}
 .rv-l-lignes.rv-l-colonnes{columns:2;column-gap:10px}
 .rv-l-ligne{display:flex;align-items:center;gap:6px;margin:2px 0;break-inside:avoid}
 .rv-l-carre{display:inline-block;width:16px;height:12px;border:1px solid #999;flex:none}
@@ -492,3 +492,43 @@ body.revision .leaflet-control-attribution{display:none}
 #panneau-revision.rv-carte-sujet #rv-s-texte{display:none}
 #rv-semio>.row{position:sticky;bottom:-14px;padding:6px 0 4px;background:#fff}
 @media (max-width:699px){#panneau-revision[data-etat="semio"]{max-height:55vh}}
+/* Le jeu, niveau 2 (version 3.8) : la légende à construire, les symboles à poser, le titre, l'habillage et la correction */
+#panneau-revision[data-etat="semio2"] #rv-semio2,#panneau-revision[data-etat="semio2-fin"] #rv-semio2-fin{display:flex}
+@media (max-width:699px){#panneau-revision[data-etat="semio2"]{max-height:55vh}}
+#rv-semio2>.row{position:sticky;bottom:-14px;padding:6px 0 4px;background:#fff}
+#rv-n2-etape{margin:0;font-weight:bold;color:#174ea6}
+#rv-n2-contenu{display:flex;flex-direction:column;gap:6px}
+#rv-n2-retour{margin:0;min-height:1.2em;font-size:14px}
+#rv-n2-retour.faux{color:#b71c1c}
+.rv-n2-entrees{display:flex;flex-direction:column;gap:5px}
+.rv-n2-entree,.rv-n2-repr{display:flex;align-items:center;gap:8px;padding:7px 8px;border:1px solid #ccc;border-radius:8px;background:#fff;color:#222;font-size:14px;text-align:left}
+.rv-n2-entree.actif,.rv-n2-repr.actif{border:2px solid #1a73e8;background:#e8f0fe}
+.rv-vide{display:inline-flex;align-items:center;justify-content:center;color:#999;font-size:10px;font-style:normal;background:#fff}
+.rv-n2-palette{display:flex;flex-direction:column;gap:4px}
+.rv-n2-famille{display:flex;gap:4px}
+.rv-n2-nuance{width:34px;height:26px;padding:0;border:1px solid #999;border-radius:5px}
+.rv-n2-nuance.actif,.rv-n2-forme.actif,.rv-n2-taille.actif{outline:3px solid #1a73e8;outline-offset:1px}
+.rv-n2-ligne{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.rv-n2-ligne>span{width:58px;color:#555;font-size:13px}
+.rv-n2-couleurs{align-items:flex-start}
+.rv-n2-forme,.rv-n2-taille{display:inline-flex;align-items:center;padding:5px 8px;border:1px solid #bbb;border-radius:6px;background:#fff;font-size:13px}
+.rv-n2-demande{margin:0;font-size:16px}
+.rv-n2-donnees summary{color:#174ea6;cursor:pointer;font-size:14px}
+.rv-n2-donnees table{width:100%;border-collapse:collapse;font-size:13px}
+.rv-n2-donnees td{padding:3px;border-bottom:1px solid #eee}
+.rv-n2-champ{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.rv-n2-champ input{padding:8px;border:1px solid #bbb;border-radius:6px;font-size:15px}
+.rv-n2-case{display:flex;align-items:center;gap:8px;font-size:14px}
+.rv-n2-notes{margin:0;padding:0;list-style:none;font-size:14px}
+.rv-n2-notes li{margin:4px 0}
+.rv-n2-notes li.juste{color:#1b5e20}
+.rv-n2-notes li.faux{color:#b71c1c}
+.rv-n2-total{margin:0;font-size:16px}
+#rv-n2-annuler{padding:8px;border:1px solid #bbb;border-radius:8px;background:#fff;font-size:14px}
+#rv-n2-voir{padding:9px;border:1px solid #2e7d32;border-radius:8px;background:#e8f5e9;color:#1b5e20;font-size:14px}
+#rv-n2-suivant,#rv-n2-rejouer{background:#1a73e8;color:#fff}
+#rv-n2-arreter,#rv-n2-menu{background:#eee}
+#rv-n2-resultat{font-size:19px}
+#rv-n2-message{margin:0}
+#rv-n2-notes{padding-left:20px}
+#rv-n2-annuler:disabled{opacity:.45}
