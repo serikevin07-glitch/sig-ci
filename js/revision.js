@@ -45,16 +45,17 @@ const Revision = (() => {
   const calques = L.layerGroup();   // le dessin du thème et les marques de la question en cours
   const marques = [];               // ce qui est retiré à chaque question : marqueurs, traits, noms affichés
   const donnees = {};               // par thème, une fois préparé : {fond, items}
-  let theme = THEMES[0], tour = null, question = null, repondu = false, minuteur = null, vueAvant = null;
+  let theme = THEMES[0], tour = null, question = null, repondu = false, minuteur = null, vueAvant = null, partieChoisie = 'carte';
+  const aFermer = [];               // ce que les autres parties (semiologie.js) rangent à la fermeture
 
   const lireRecords = () => { try { return JSON.parse(localStorage.getItem('revision-records')) || {}; } catch (e) { return {}; } };
   const cleRecord = () => theme.cle + '|' + $('rv-type').value + '|' + $('rv-nombre').value;
   const melanger = liste => { const t = [...liste]; for (let i = t.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [t[i], t[j]] = [t[j], t[i]]; } return t; };
   const etat = e => { $('panneau-revision').dataset.etat = e; };
   const hauteurPanneau = () => (window.innerWidth >= 700 ? 0 : $('panneau-revision').offsetHeight);
-  function vueEnsemble() { // tout le pays, au-dessus du panneau
-    const fond = donnees[theme.cle] && donnees[theme.cle].fond;
-    if (fond) map.fitBounds(fond.getBounds(), {paddingTopLeft: [10, 10], paddingBottomRight: [window.innerWidth >= 700 ? 430 : 10, hauteurPanneau() + 10], animate: false});
+  function vueEnsemble(cadre) { // tout le pays (ou le cadre donné), au-dessus du panneau
+    const fond = donnees[theme.cle] && donnees[theme.cle].fond, b = cadre || (fond && fond.getBounds());
+    if (b) map.fitBounds(b, {paddingTopLeft: [10, 10], paddingBottomRight: [window.innerWidth >= 700 ? 430 : 10, hauteurPanneau() + 10], animate: false});
   }
 
   // ---------- Les données de chaque thème (sans connexion : tout vient de l'application) ----------
@@ -324,6 +325,16 @@ const Revision = (() => {
     vueEnsemble();
   }
 
+  // ---------- Les deux parties du choix : « La carte » (le quiz) et « Sémiologie graphique » (semiologie.js) ----------
+  function partie(p) {
+    partieChoisie = p;
+    $('panneau-revision').dataset.partie = p;
+    $('rv-onglet-carte').classList.toggle('actif', p === 'carte');
+    $('rv-onglet-semio').classList.toggle('actif', p === 'semio');
+    if (p === 'carte') choisirTheme(theme.cle);
+    else if (typeof Semiologie !== 'undefined') Semiologie.accueil();
+  }
+
   // ---------- Ouvrir et fermer ----------
   async function ouvrir() {
     if ($('form').style.display === 'block') { alert('Termine d\'abord l\'élément en cours : touche « Enregistrer » ou « Annuler ».'); return; }
@@ -334,13 +345,14 @@ const Revision = (() => {
     calques.addTo(map);
     etat('choix');
     dessinerThemes();
-    await choisirTheme(theme.cle);
+    partie(partieChoisie);
   }
   function fermer() {
     clearTimeout(minuteur);
     tour = null;
     question = null;
     effacerMarques();
+    aFermer.forEach(f => f());
     calques.clearLayers();
     calques.remove();
     document.body.classList.remove('revision');
@@ -359,6 +371,8 @@ const Revision = (() => {
   });
   new ControleRevision().addTo(map);
   $('btn-revision').onclick = e => { e.preventDefault(); ouvrir(); };
+  $('rv-onglet-carte').onclick = () => partie('carte');
+  $('rv-onglet-semio').onclick = () => partie('semio');
   $('rv-themes').addEventListener('change', e => { if (e.target.name === 'rv-theme') choisirTheme(e.target.value); });
   ['rv-type', 'rv-nombre'].forEach(id => $(id).addEventListener('change', dessinerThemes));
   $('rv-commencer').onclick = () => { if (donnees[theme.cle]) nouveauTour(); };
@@ -367,9 +381,11 @@ const Revision = (() => {
   $('rv-revoir').onclick = () => commencer(melanger(tour.erreurs).map(q => ({...q})), false);
   $('rv-rejouer').onclick = nouveauTour;
   $('rv-autre').onclick = () => { tour = null; etat('choix'); dessinerThemes(); vueEnsemble(); };
-  [$('rv-fermer'), $('rv-quitter')].forEach(b => { b.onclick = fermer; });
+  [$('rv-fermer'), $('rv-quitter'), $('rv-fermer-semio')].forEach(b => { b.onclick = fermer; });
 
-  return {ouvrir, fermer, etat: () => ({ouvert: document.body.classList.contains('revision'), theme: theme.cle,
+  // Pour semiologie.js : le dessin du quiz, le panneau et les données partagées
+  const interne = {calques, rendu, STYLE, VILLES, etat, vueEnsemble, attendreLimites, lireFichier, lireRecords, surFermeture: f => aFermer.push(f)};
+  return {ouvrir, fermer, interne, etat: () => ({ouvert: document.body.classList.contains('revision'), theme: theme.cle,
     question: question && {type: question.type, nom: question.item.nom, region: question.region}, repondu,
     tour: tour && {i: tour.i, n: tour.questions.length, score: tour.score, erreurs: tour.erreurs.length}})};
 })();

@@ -224,6 +224,13 @@ Le bouton 🎓 ouvre un quiz sur la carte de la Côte d'Ivoire, qui marche aussi
 - Après chaque réponse, la bonne est en vert avec son nom, l'erreur en rouge. À la fin : le score, la liste des erreurs et « Revoir mes erreurs ». Le meilleur score de chaque thème reste sur l'appareil.
 - Fermer le quiz rend la carte comme avant. Sources : limites CNTIG / OCHA, cours d'eau © contributeurs OpenStreetMap, villes GeoNames (CC BY 4.0).
 
+### La sémiologie graphique (version 3.7)
+
+Dans 🎓, l'onglet **📐 Sémiologie graphique** :
+
+- **📖 Les règles**, d'après le cours de Théorie des SIG (B. Mericskay, 2024) et Jacques Bertin (1967) : la nature des données (qualitative nominale ou ordonnée, quantitative absolue ou relative), l'implantation (ponctuelle, linéaire, zonale), les 6 variables visuelles, le tableau de synthèse, la discrétisation, les erreurs à éviter, les 8 étapes de la construction d'une carte et son habillage.
+- **🎮 Le jeu, niveau 1** : 8 sujets sur la Côte d'Ivoire (districts, barrages et aéroports, hiérarchie des villes, fleuves, population, densité, géologie, pluies). Pour chacun : la nature des données, l'implantation, puis la variable visuelle ; ensuite la bonne carte se dessine avec sa légende, et on peut voir l'erreur à éviter.
+
 ## Les mises à jour et le mode sans connexion
 
 Le téléphone garde une copie complète de l'application (service worker `sw.js`). À chaque ouverture :

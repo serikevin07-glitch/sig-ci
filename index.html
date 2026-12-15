@@ -8,12 +8,12 @@
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#1a73e8">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<!-- ?v=3.6 et VERSION_PAGE : à changer à chaque version (comme VERSION_APP dans js/carte.js et APP dans sw.js). -->
-<link rel="stylesheet" href="css/style.css?v=3.6">
+<!-- ?v=3.7 et VERSION_PAGE : à changer à chaque version (comme VERSION_APP dans js/carte.js et APP dans sw.js). -->
+<link rel="stylesheet" href="css/style.css?v=3.7">
 <!-- La version de cette page (les fichiers js/ doivent avoir la même : voir js/carte.js), et le service worker (sw.js) :
      à chaque ouverture, on vérifie s'il existe une nouvelle version. -->
 <script>
-var VERSION_PAGE = '3.6';
+var VERSION_PAGE = '3.7';
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}));
 </script>
 </head>
@@ -292,15 +292,107 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 <!-- Le mode révision (bouton 🎓, js/revision.js, version 3.6) : un quiz sur la carte, qui marche sans connexion -->
 <div id="panneau-revision" data-etat="choix">
   <div id="rv-choix">
-    <b>🎓 Réviser la carte de la Côte d'Ivoire</b>
-    <small>La carte s'affiche sans fond et sans noms : à toi de les retrouver. Choisis un thème.</small>
-    <div id="rv-themes"></div>
-    <div class="rv-reglages">
-      <select id="rv-type" aria-label="Genre de questions"><option value="les-deux">Sur la carte et choix du nom</option><option value="carte">Touche sur la carte</option><option value="nom">Choix du nom (4 réponses)</option></select>
-      <select id="rv-nombre" aria-label="Nombre de questions"><option value="10">10 questions</option><option value="20">20 questions</option><option value="tout">Tout le thème</option></select>
+    <div class="rv-onglets"><button id="rv-onglet-carte" type="button" class="actif">🗺 La carte</button><button id="rv-onglet-semio" type="button">📐 Sémiologie graphique</button></div>
+    <div id="rv-partie-carte">
+      <b>🎓 Réviser la carte de la Côte d'Ivoire</b>
+      <small>La carte s'affiche sans fond et sans noms : à toi de les retrouver. Choisis un thème.</small>
+      <div id="rv-themes"></div>
+      <div class="rv-reglages">
+        <select id="rv-type" aria-label="Genre de questions"><option value="les-deux">Sur la carte et choix du nom</option><option value="carte">Touche sur la carte</option><option value="nom">Choix du nom (4 réponses)</option></select>
+        <select id="rv-nombre" aria-label="Nombre de questions"><option value="10">10 questions</option><option value="20">20 questions</option><option value="tout">Tout le thème</option></select>
+      </div>
+      <small id="rv-info"></small>
+      <div class="row"><button id="rv-commencer" type="button">Commencer</button><button id="rv-fermer" type="button">Fermer</button></div>
     </div>
-    <small id="rv-info"></small>
-    <div class="row"><button id="rv-commencer" type="button">Commencer</button><button id="rv-fermer" type="button">Fermer</button></div>
+    <div id="rv-partie-semio">
+      <b>📐 La sémiologie graphique</b>
+      <small>Les règles pour bien choisir les symboles d'une carte (d'après ton cours), puis un jeu de 8 sujets sur la Côte d'Ivoire.</small>
+      <button id="rv-lire-regles" type="button" class="rv-gros">📖 Lire les règles</button>
+      <button id="rv-jeu-semio" type="button" class="rv-gros">🎮 Jeu, niveau 1 : choisir la bonne représentation</button>
+      <small id="rv-record-semio"></small>
+      <div class="row"><button id="rv-fermer-semio" type="button">Fermer</button></div>
+    </div>
+  </div>
+  <div id="rv-regles">
+    <div class="rv-tete"><b>📖 Les règles de la sémiologie graphique</b><button id="rv-regles-retour" type="button">Retour</button></div>
+    <small>D'après ton cours (B. Mericskay, <i>Théorie des SIG</i>, 2024) et Jacques Bertin (<i>Sémiologie graphique</i>, 1967).</small>
+    <p>La sémiologie graphique, ce sont les règles pour utiliser des signes graphiques afin de transmettre une information juste et lisible par tous. Une bonne carte tient compte de 3 choses : <b>la nature des données</b>, <b>l'implantation</b> et <b>la variable visuelle</b>.</p>
+    <h4>1. La nature des données</h4>
+    <ul>
+      <li><b>Qualitative nominale</b> : des catégories sans aucun ordre (climat, végétation, utilisation du sol, districts).</li>
+      <li><b>Qualitative ordonnée</b> (ordinale) : des catégories que l'on peut classer (petit, moyen, grand ; une hiérarchie de villes).</li>
+      <li><b>Quantitative absolue</b> : un total sur un territoire (la population, un effectif).</li>
+      <li><b>Quantitative relative</b> : un rapport (une densité, un taux, un pourcentage).</li>
+    </ul>
+    <h4>2. L'implantation</h4>
+    <ul>
+      <li><b>Ponctuelle</b> : un lieu précis (une ville, un barrage).</li>
+      <li><b>Linéaire</b> : un trait (un fleuve, une route, une frontière).</li>
+      <li><b>Zonale</b> (surfacique) : une surface (une région, une zone de climat).</li>
+    </ul>
+    <h4>3. Les 6 variables visuelles</h4>
+    <table class="rv-variables">
+      <tr><th></th><th>Variable</th><th>Ce qu'elle montre</th></tr>
+      <tr><td><span class="rv-picto rv-picto-forme"></span></td><td><b>1. Forme</b></td><td>Des différences, surtout pour des points (5 à 7 formes au plus)</td></tr>
+      <tr><td><span class="rv-picto rv-picto-couleur"></span></td><td><b>2. Couleur</b></td><td>Des différences ; l'œil n'y voit pas d'ordre. Surtout pour des surfaces</td></tr>
+      <tr><td><span class="rv-picto rv-picto-valeur"></span></td><td><b>3. Valeur</b></td><td>Un ordre : clair = faible, foncé = fort (6 à 7 paliers au plus)</td></tr>
+      <tr><td><span class="rv-picto rv-picto-grain"></span></td><td><b>4. Grain</b></td><td>Des différences : une trame plus ou moins serrée, avec autant de noir</td></tr>
+      <tr><td><span class="rv-picto rv-picto-orientation"></span></td><td><b>5. Orientation</b></td><td>Des différences : des hachures dans plusieurs directions</td></tr>
+      <tr><td><span class="rv-picto rv-picto-taille"></span></td><td><b>6. Taille</b></td><td>Un ordre et des quantités : la seule variable pour une quantité absolue</td></tr>
+    </table>
+    <small>Taille et valeur montrent un <b>ordre</b> (une hiérarchie) ; forme, couleur, grain et orientation montrent des <b>différences</b> et des ressemblances.</small>
+    <h4>Le tableau de synthèse</h4>
+    <table class="rv-synthese">
+      <tr><th></th><th>Nominale</th><th>Ordonnée</th><th>Relative</th><th>Absolue</th></tr>
+      <tr><th>Ponctuelle</th><td>forme, couleur</td><td>taille, valeur</td><td>valeur</td><td>taille</td></tr>
+      <tr><th>Linéaire</th><td>forme, couleur</td><td>taille (épaisseur), valeur</td><td>valeur</td><td>taille (épaisseur)</td></tr>
+      <tr><th>Zonale</th><td>couleur, grain</td><td>valeur, grain</td><td>valeur, grain</td><td>taille : cercles sur le centroïde</td></tr>
+    </table>
+    <small>D'après Zanin et Trémélo (2003), repris dans ton cours. Un dégradé de couleur (du jaune clair au rouge foncé) compte comme une variation de valeur.</small>
+    <h4>La discrétisation (les classes)</h4>
+    <p>Pour une donnée relative, on découpe la série en classes : 5 classes, c'est 4 seuils. Trois méthodes : l'égale étendue (des classes de même largeur), les quantiles (autant d'éléments dans chaque classe) et les seuils fixes (choisis par toi). De bonnes classes sont homogènes et bien distinctes.</p>
+    <h4>Les erreurs à éviter</h4>
+    <ul>
+      <li>Une quantité absolue (un total) en aplats de couleur.</li>
+      <li>Un dégradé pour des catégories nominales : il invente un ordre.</li>
+      <li>Des couleurs différentes pour un ordre : l'œil n'y voit aucun ordre.</li>
+      <li>Des tailles différentes pour des catégories : elles font croire à « plus » ou « moins ».</li>
+      <li>Cercle, carré et triangle ensemble : l'œil les sépare mal.</li>
+      <li>Trop d'informations, des symboles trop figuratifs, des couleurs mélangées sans logique.</li>
+    </ul>
+    <h4>Construire une carte en 8 étapes</h4>
+    <ol>
+      <li>Identifier l'objectif de la carte.</li>
+      <li>Identifier le public et le support.</li>
+      <li>Identifier l'information à cartographier.</li>
+      <li>Identifier l'implantation.</li>
+      <li>Choisir le fond de carte.</li>
+      <li>Choisir la variable visuelle et la figuration.</li>
+      <li>Choisir les habits de la carte.</li>
+      <li>Choisir la mise en scène.</li>
+    </ol>
+    <small>D'après Lambert et Zanin (2016), repris dans ton cours.</small>
+    <h4>Les habits de la carte (l'habillage)</h4>
+    <p>Une carte a toujours un <b>titre</b>, une <b>légende</b>, une <b>échelle</b>, l'<b>orientation</b> (le nord), les <b>sources</b>, et les noms de lieux utiles (la toponymie).</p>
+    <div class="row"><button id="rv-regles-jeu" type="button">🎮 S'entraîner avec le jeu</button></div>
+  </div>
+  <div id="rv-semio">
+    <div class="rv-tete"><span id="rv-s-progres"></span><span id="rv-s-score"></span></div>
+    <b id="rv-s-titre"></b>
+    <small id="rv-s-texte"></small>
+    <p id="rv-s-question"></p>
+    <div id="rv-s-choix"></div>
+    <div id="rv-s-legende"></div>
+    <p id="rv-s-retour" role="status"></p>
+    <button id="rv-s-erreur" type="button">Voir l'erreur à éviter</button>
+    <div class="row"><button id="rv-s-suivant" type="button">Continuer</button><button id="rv-s-arreter" type="button">Arrêter</button></div>
+  </div>
+  <div id="rv-semio-fin">
+    <b id="rv-s-resultat"></b>
+    <p id="rv-s-message"></p>
+    <small id="rv-s-titre-erreurs">À revoir :</small>
+    <ul id="rv-s-erreurs"></ul>
+    <div class="row"><button id="rv-s-rejouer" type="button">Rejouer</button><button id="rv-s-menu" type="button">Retour</button></div>
   </div>
   <div id="rv-jeu">
     <div class="rv-tete"><span id="rv-progres"></span><span id="rv-score"></span></div>
@@ -344,29 +436,30 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 <!-- La bibliothèque de carte et son extension « carte de chaleur », puis les fichiers de l'application, dans cet ordre. -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
-<script src="js/carte.js?v=3.6"></script>
-<script src="js/mesures.js?v=3.6"></script>
-<script src="js/db.js?v=3.6"></script>
-<script src="js/app.js?v=3.6"></script>
-<script src="js/regions.js?v=3.6"></script>
-<script src="js/analyses.js?v=3.6"></script>
-<script src="js/themes.js?v=3.6"></script>
-<script src="js/climat.js?v=3.6"></script>
-<script src="js/relief.js?v=3.6"></script>
-<script src="js/geologie.js?v=3.6"></script>
-<script src="js/imports.js?v=3.6"></script>
-<script src="js/cartes.js?v=3.6"></script>
-<script src="js/miseenpage.js?v=3.6"></script>
-<script src="js/table.js?v=3.6"></script>
-<script src="js/recherche.js?v=3.6"></script>
-<script src="js/projets.js?v=3.6"></script>
-<script src="js/formulaires.js?v=3.6"></script>
-<script src="js/dessin.js?v=3.6"></script>
-<script src="js/parcours.js?v=3.6"></script>
-<script src="js/horsligne.js?v=3.6"></script>
-<script src="js/export.js?v=3.6"></script>
-<script src="js/compte.js?v=3.6"></script>
-<script src="js/revision.js?v=3.6"></script>
+<script src="js/carte.js?v=3.7"></script>
+<script src="js/mesures.js?v=3.7"></script>
+<script src="js/db.js?v=3.7"></script>
+<script src="js/app.js?v=3.7"></script>
+<script src="js/regions.js?v=3.7"></script>
+<script src="js/analyses.js?v=3.7"></script>
+<script src="js/themes.js?v=3.7"></script>
+<script src="js/climat.js?v=3.7"></script>
+<script src="js/relief.js?v=3.7"></script>
+<script src="js/geologie.js?v=3.7"></script>
+<script src="js/imports.js?v=3.7"></script>
+<script src="js/cartes.js?v=3.7"></script>
+<script src="js/miseenpage.js?v=3.7"></script>
+<script src="js/table.js?v=3.7"></script>
+<script src="js/recherche.js?v=3.7"></script>
+<script src="js/projets.js?v=3.7"></script>
+<script src="js/formulaires.js?v=3.7"></script>
+<script src="js/dessin.js?v=3.7"></script>
+<script src="js/parcours.js?v=3.7"></script>
+<script src="js/horsligne.js?v=3.7"></script>
+<script src="js/export.js?v=3.7"></script>
+<script src="js/compte.js?v=3.7"></script>
+<script src="js/revision.js?v=3.7"></script>
+<script src="js/semiologie.js?v=3.7"></script>
 <!-- Les fichiers js/ sont-ils de la même version que cette page ? Sinon (connexion lente juste après une mise à jour),
      la page se recharge : voir miseAJourIncomplete dans js/carte.js. -->
 <script>

@@ -433,3 +433,62 @@ body.revision .leaflet-bottom .leaflet-control,body.revision #modes,body.revisio
 body.revision #gps,body.revision #export,body.revision #panneau-dessin,body.revision #panneau-parcours,body.revision #annonce,
 body.revision .leaflet-control-attribution{display:none}
 #rv-sources{display:block;margin-top:8px;color:#777;font-size:11px}
+
+/* La sémiologie graphique (js/semiologie.js, version 3.7) : les onglets du choix, la fiche des règles et le jeu */
+.rv-onglets{display:flex;gap:6px}
+.rv-onglets button{flex:1;padding:8px 4px;border:1px solid #1a73e8;border-radius:8px;background:#fff;color:#1a73e8;font-size:14px}
+.rv-onglets button.actif{background:#1a73e8;color:#fff}
+#rv-partie-carte,#rv-partie-semio{display:flex;flex-direction:column;gap:8px}
+#panneau-revision[data-partie="semio"] #rv-partie-carte,#panneau-revision:not([data-partie="semio"]) #rv-partie-semio{display:none}
+.rv-gros{padding:12px;font-size:15px;border:1px solid #1a73e8;border-radius:8px;background:#e8f0fe;color:#174ea6;text-align:left}
+#panneau-revision[data-etat="regles"] #rv-regles,#panneau-revision[data-etat="semio"] #rv-semio,#panneau-revision[data-etat="semio-fin"] #rv-semio-fin{display:flex}
+#panneau-revision[data-etat="regles"]{max-height:86vh}
+#rv-regles p{margin:0;font-size:14px}
+#rv-regles h4{margin:8px 0 0;font-size:15px;color:#174ea6}
+#rv-regles ul,#rv-regles ol{margin:0;padding-left:20px;font-size:14px}
+#rv-regles li{margin:2px 0}
+#rv-regles .rv-tete{align-items:center;color:#222}
+#rv-regles-retour{background:#eee;border:none;border-radius:8px;padding:8px 12px;font-size:14px}
+.rv-variables,.rv-synthese{border-collapse:collapse;width:100%;font-size:13px}
+.rv-variables td,.rv-variables th,.rv-synthese td,.rv-synthese th{border-bottom:1px solid #e5e5e5;padding:4px 3px;text-align:left;vertical-align:middle}
+.rv-synthese th{background:#f1f5fb;font-size:12px}
+.rv-synthese td{font-size:12px}
+.rv-picto{display:inline-block;width:38px;height:16px;vertical-align:middle;background-repeat:no-repeat;background-size:38px 16px}
+.rv-picto-forme{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='16' viewBox='0 0 38 16'%3E%3Cpolygon points='6,1 7.6,5.6 12.4,5.6 8.6,8.6 10,13.4 6,10.6 2,13.4 3.4,8.6 -0.4,5.6 4.4,5.6' fill='%23444' transform='translate%281,1%29'/%3E%3Cpath d='M18 3h3v4h4v3h-4v4h-3v-4h-4V7h4z' fill='%23444'/%3E%3Crect x='28' y='3' width='9' height='9' fill='%23444'/%3E%3C/svg%3E")}
+.rv-picto-couleur{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='16' viewBox='0 0 38 16'%3E%3Crect x='1' y='3' width='10' height='10' fill='%2366bb6a'/%3E%3Crect x='14' y='3' width='10' height='10' fill='%2342a5f5'/%3E%3Crect x='27' y='3' width='10' height='10' fill='%23ffa726'/%3E%3C/svg%3E")}
+.rv-picto-valeur{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='16' viewBox='0 0 38 16'%3E%3Crect x='1' y='3' width='10' height='10' fill='%23fde0d2' stroke='%23bbb' stroke-width='0.5'/%3E%3Crect x='14' y='3' width='10' height='10' fill='%23fb6a4a'/%3E%3Crect x='27' y='3' width='10' height='10' fill='%23a50f15'/%3E%3C/svg%3E")}
+.rv-picto-grain{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='16' viewBox='0 0 38 16'%3E%3Crect x='1' y='3' width='1' height='10' fill='%23444'/%3E%3Crect x='3' y='3' width='1' height='10' fill='%23444'/%3E%3Crect x='5' y='3' width='1' height='10' fill='%23444'/%3E%3Crect x='7' y='3' width='1' height='10' fill='%23444'/%3E%3Crect x='9' y='3' width='1' height='10' fill='%23444'/%3E%3Crect x='14' y='3' width='2' height='10' fill='%23444'/%3E%3Crect x='18' y='3' width='2' height='10' fill='%23444'/%3E%3Crect x='22' y='3' width='2' height='10' fill='%23444'/%3E%3Crect x='27' y='3' width='3' height='10' fill='%23444'/%3E%3Crect x='33' y='3' width='3' height='10' fill='%23444'/%3E%3C/svg%3E")}
+.rv-picto-orientation{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='16' viewBox='0 0 38 16'%3E%3Cpath d='M1 4.5h10M1 8h10M1 11.5h10M14 13l10-10M14 8l5-5M19 13l5-5M29 3v10M32.5 3v10M36 3v10' stroke='%23444' stroke-width='1.2' fill='none'/%3E%3C/svg%3E")}
+.rv-picto-taille{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='16' viewBox='0 0 38 16'%3E%3Ccircle cx='3' cy='8' r='2' fill='%23444'/%3E%3Ccircle cx='12' cy='8' r='4' fill='%23444'/%3E%3Ccircle cx='28' cy='8' r='6.5' fill='%23444'/%3E%3C/svg%3E")}
+#rv-s-question{margin:0;font-weight:bold}
+#rv-s-choix{display:flex;flex-direction:column;gap:6px}
+#rv-s-choix:empty{display:none}
+#rv-s-choix.rv-s-variables{display:grid;grid-template-columns:1fr 1fr}
+#rv-s-choix button{display:flex;align-items:center;gap:6px;padding:9px 8px;font-size:14px;border:1px solid #bbb;border-radius:8px;background:#fff;color:#222;text-align:left}
+#rv-s-choix button .rv-picto{flex:none}
+#rv-s-choix button.juste{background:#43a047;border-color:#2e7d32;color:#fff}
+#rv-s-choix button.faux{background:#e53935;border-color:#b71c1c;color:#fff}
+#rv-s-retour{margin:0;min-height:1.2em;font-size:14px}
+#rv-s-retour.juste{color:#1b5e20}
+#rv-s-retour.faux{color:#b71c1c}
+#rv-s-erreur{padding:9px;border:1px solid #ef6c00;border-radius:8px;background:#fff3e0;color:#e65100;font-size:14px}
+#rv-s-suivant,#rv-s-rejouer{background:#1a73e8;color:#fff}
+#rv-s-arreter,#rv-s-menu,#rv-fermer-semio{background:#eee}
+#rv-s-resultat{font-size:19px}
+#rv-s-message{margin:0}
+#rv-s-erreurs{margin:0;padding-left:20px;max-height:22vh;overflow:auto;font-size:14px}
+#rv-s-legende{display:none;padding:8px 10px;border:1px solid #ccc;border-radius:8px;background:#fafafa;font-size:13px}
+#rv-s-legende.visible{display:block}
+#rv-s-legende b{display:block;margin-bottom:4px}
+#rv-s-legende small{display:block;margin-top:4px;color:#666}
+.rv-l-lignes.rv-l-colonnes{columns:2;column-gap:10px}
+.rv-l-ligne{display:flex;align-items:center;gap:6px;margin:2px 0;break-inside:avoid}
+.rv-l-carre{display:inline-block;width:16px;height:12px;border:1px solid #999;flex:none}
+.rv-l-trait{display:inline-block;width:24px;flex:none}
+.rv-l-disque{display:inline-block;border-radius:50%;box-shadow:0 0 0 1px #888;flex:none}
+.rv-l-forme{display:inline-flex;flex:none}
+.rv-l-faux{color:#c62828;font-weight:bold}
+.leaflet-marker-icon.rv-symbole{background:none;border:none}
+#panneau-revision.rv-carte-sujet #rv-s-texte{display:none}
+#rv-semio>.row{position:sticky;bottom:-14px;padding:6px 0 4px;background:#fff}
+@media (max-width:699px){#panneau-revision[data-etat="semio"]{max-height:55vh}}
