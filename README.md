@@ -244,17 +244,19 @@ Le bouton 🛰 ouvre la comparaison : deux images satellite de la même zone, à
 - **6 lieux en raccourci**, avec ce qu'il faut regarder : Abidjan, Parc national de Taï, Mont Péko, Marahoué, San-Pédro, Lac de Kossou.
 - Les points collectés restent visibles par-dessus les images ; les autres couches (pluie, géologie…) passent dessous.
 - **Il faut internet** : ces images ne sont jamais gardées sur l'appareil. Le service d'EOX est un service de démonstration : il peut être lent ou changer sans prévenir.
+- De loin, Esri montre des images moins nettes (par exemple 15 m par pixel, de 1999) : il faut zoomer sur un quartier pour voir les photos nettes, et le panneau le rappelle. La date écrite sous chaque année est toujours celle de l'image qu'on voit à ce zoom.
 - Le choix de la source (Esri ou Sentinel-2) est gardé sur l'appareil pour la fois suivante. Quand le panneau est ouvert, les mentions des sources passent au-dessus de lui (téléphone) ou à sa gauche (ordinateur), pour rester lisibles.
 
 ## La clé Esri (version 3.10)
 
 Esri demande une clé pour afficher son fond World Imagery dans une application comme SIG CI. Elle est dans `js/cle-esri.js`.
 
-- Elle a été créée avec le compte gratuit ArcGIS Location Platform de SIG CI, seulement pour les fonds de carte. Une clé de ce type est faite pour être écrite dans une page web : tout le monde peut la lire. Elle doit être limitée au site de SIG CI (réglage « référents » de la clé : `https://serikevin07-glitch.github.io`), pour qu'aucun autre site ne puisse s'en servir.
+- Elle a été créée avec le compte gratuit ArcGIS Location Platform de SIG CI, seulement pour les fonds de carte. Une clé de ce type est faite pour être écrite dans une page web : tout le monde peut la lire. Ses réglages la limitent au site de SIG CI (« Référents » : `https://serikevin07-glitch.github.io`), mais Esri ne vérifie pas ce réglage pour le fond Satellite (essai du 16 décembre 2026 depuis un autre site : accepté). Un autre site pourrait donc s'en servir ; le risque reste limité (voir le point suivant).
 - Le compte gratuit donne 2 millions de morceaux de carte (tuiles) par mois. Le paiement à l'usage est désactivé : au-delà, le fond s'arrête jusqu'au mois suivant, rien n'est jamais payé.
-- Elle **expire au plus tard 1 an après sa création**. Si Esri la refuse (expirée, supprimée…), le fond Satellite montre à la place les images Sentinel-2 de 2025 (moins nettes) et un message le dit.
+- Une clé dure au plus 1 an : **la clé actuelle expire le 17 novembre 2027**. Si Esri la refuse (expirée, supprimée…), le fond Satellite montre à la place les images Sentinel-2 de 2025 (moins nettes) et un message le dit.
 - **Pour la remplacer** : créer une nouvelle clé sur [location.arcgis.com](https://location.arcgis.com/), la coller entre les deux apostrophes de `js/cle-esri.js`, puis publier une nouvelle version (voir « Publier une modification ») : le téléphone garde une copie des fichiers, il ne prend la nouvelle clé qu'avec un nouveau numéro de version.
 - Ne jamais mettre dans ce fichier (ni ailleurs dans le dépôt) un mot de passe ou une clé secrète : seulement cette clé publique.
+- Esri demande que « Powered by Esri » ne soit jamais caché : depuis la version 3.11, les boutons et les panneaux du bas (« Ma position », « Exporter », dessin, analyse, parcours) se placent toujours au-dessus des mentions des sources, même quand elles prennent plusieurs lignes sur un téléphone.
 
 ## Les mises à jour et le mode sans connexion
 

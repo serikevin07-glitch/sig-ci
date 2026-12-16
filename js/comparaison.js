@@ -138,7 +138,7 @@ const Comparaison = (() => {
     $('cmp-src-esri').classList.toggle('actif', source === 'esri');
     $('cmp-src-eox').classList.toggle('actif', source === 'eox');
     $('cmp-src-aide').textContent = source === 'esri'
-      ? 'Photos très nettes (moins de 1 m), une version par année depuis 2014. Sous chaque année : la vraie date de la photo, au centre de la carte.'
+      ? 'Photos très nettes (moins de 1 m), une version par année depuis 2014 : zoome sur un quartier pour les voir (de loin, les images sont moins nettes). Sous chaque année : la vraie date de la photo, au centre de la carte.'
       : 'Une image par année (2016 à 2025), 10 m par pixel : pour les grands changements (forêts, lacs, villes).';
     $('cmp-source-esri').hidden = source !== 'esri';
     $('cmp-source-eox').hidden = source !== 'eox';

@@ -1,8 +1,8 @@
 // SIG CI : la carte, ses fonds de carte et le menu des couches.
 
 // Numéro de version, affiché en bas à droite de la carte.
-// À augmenter à chaque mise à jour, avec VERSION_PAGE (index.html) et APP (sw.js) : 3.9, 3.10...
-const VERSION_APP = '3.10';
+// À augmenter à chaque mise à jour, avec VERSION_PAGE (index.html) et APP (sw.js) : 3.10, 3.11...
+const VERSION_APP = '3.11';
 
 // La page (index.html) et les fichiers js/ doivent être de la même version. Juste après une mise à jour, avec une
 // connexion lente, un téléphone pouvait montrer l'ancienne page gardée sans connexion avec les nouveaux fichiers :
@@ -99,3 +99,13 @@ fonds['Satellite'].on('add', () => {
 const controleCouches = L.control.layers(fonds).addTo(map);
 
 map.attributionControl.setPrefix('SIG CI v' + VERSION_APP + ' | ' + map.attributionControl.options.prefix);
+
+// Les boutons et les panneaux du bas restent au-dessus des mentions des sources (version 3.11) : sur un téléphone,
+// celles du fond Satellite prennent plusieurs lignes, et Esri demande que « Powered by Esri » ne soit jamais caché.
+// La hauteur des mentions est suivie, et donnée aux boutons par la variable CSS --bas (40 px au moins, comme avant).
+const mentions = map.attributionControl.getContainer();
+function placerAuDessusDesMentions() {
+  document.documentElement.style.setProperty('--bas', Math.max(40, Math.ceil(mentions.offsetHeight) + 8) + 'px');
+}
+if (window.ResizeObserver) new ResizeObserver(placerAuDessusDesMentions).observe(mentions);
+placerAuDessusDesMentions();
