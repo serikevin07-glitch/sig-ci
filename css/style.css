@@ -532,3 +532,28 @@ body.revision .leaflet-control-attribution{display:none}
 #rv-n2-message{margin:0}
 #rv-n2-notes{padding-left:20px}
 #rv-n2-annuler:disabled{opacity:.45}
+/* 3.9 — Comparer deux dates (images satellite) */
+#panneau-comparaison{display:none;position:absolute;z-index:2000;left:12px;right:12px;bottom:12px;box-sizing:border-box;max-height:42vh;overflow:auto;flex-direction:column;gap:8px;background:#fff;padding:12px 14px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+body.comparaison #panneau-comparaison{display:flex}
+@media (min-width:700px){#panneau-comparaison{left:auto;right:16px;width:360px;max-height:80vh}}
+.cmp-tete{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#cmp-fermer{border:none;background:none;font-size:20px;line-height:1;cursor:pointer;padding:4px 8px}
+.cmp-annees{display:flex;gap:10px}
+.cmp-annees label{flex:1;display:flex;flex-direction:column;gap:2px;font-size:13px;color:#555}
+.cmp-annees select{font-size:16px;padding:5px;border:1px solid #bbb;border-radius:6px;background:#fff}
+#cmp-basculer{font-size:16px;font-weight:bold;padding:9px;border:none;border-radius:8px;background:#1565c0;color:#fff;cursor:pointer}
+#panneau-comparaison[data-mode="rideau"] #cmp-basculer{display:none}
+#cmp-lieux{display:flex;flex-wrap:wrap;gap:6px}
+#cmp-lieux button{font-size:13px;padding:6px 9px;border:1px solid #90a4ae;border-radius:16px;background:#f5f7f8;cursor:pointer}
+#cmp-etat{color:#b71c1c;font-weight:bold}
+#cmp-conseil{background:#fff8e1;border-radius:6px;padding:6px 8px}
+.cmp-source{color:#666;font-size:11px}
+#cmp-rideau{display:none;position:absolute;top:0;bottom:0;left:50%;width:0;border-left:3px solid #fff;margin-left:-1.5px;box-shadow:0 0 5px rgba(0,0,0,.6);z-index:500;pointer-events:none}
+body.comparaison:not(.cmp-bascule) #cmp-rideau{display:block}
+#cmp-poignee{position:absolute;top:28%;left:-24px;width:44px;height:44px;margin-top:-22px;border-radius:50%;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:bold;color:#1565c0;pointer-events:auto;touch-action:none;cursor:ew-resize;user-select:none}
+.cmp-etiquette{position:absolute;z-index:500;background:rgba(0,0,0,.65);color:#fff;font-weight:bold;font-size:15px;padding:3px 9px;border-radius:6px;pointer-events:none;white-space:nowrap}
+#cmp-etiquette-a{top:28%;right:30px;margin-top:-13px}
+#cmp-etiquette-b{top:28%;left:30px;margin-top:-13px}
+#cmp-annee-vue{display:none;top:12px;left:50%;transform:translateX(-50%);font-size:18px}
+body.comparaison.cmp-bascule #cmp-annee-vue{display:block}
+body.comparaison #modes,body.comparaison #btn-projet,body.comparaison #gps,body.comparaison #export,body.comparaison #panneau-dessin,body.comparaison #panneau-parcours,body.comparaison #annonce{display:none}

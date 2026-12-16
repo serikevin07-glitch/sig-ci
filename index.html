@@ -8,12 +8,12 @@
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#1a73e8">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<!-- ?v=3.8 et VERSION_PAGE : à changer à chaque version (comme VERSION_APP dans js/carte.js et APP dans sw.js). -->
-<link rel="stylesheet" href="css/style.css?v=3.8">
+<!-- ?v=3.9 et VERSION_PAGE : à changer à chaque version (comme VERSION_APP dans js/carte.js et APP dans sw.js). -->
+<link rel="stylesheet" href="css/style.css?v=3.9">
 <!-- La version de cette page (les fichiers js/ doivent avoir la même : voir js/carte.js), et le service worker (sw.js) :
      à chaque ouverture, on vérifie s'il existe une nouvelle version. -->
 <script>
-var VERSION_PAGE = '3.8';
+var VERSION_PAGE = '3.9';
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}));
 </script>
 </head>
@@ -453,32 +453,47 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 </div>
 
 <!-- La bibliothèque de carte et son extension « carte de chaleur », puis les fichiers de l'application, dans cet ordre. -->
+<div id="panneau-comparaison" data-mode="rideau">
+  <div class="cmp-tete"><b>🛰 Comparer deux dates</b><button id="cmp-fermer" type="button" aria-label="Fermer">✕</button></div>
+  <div class="rv-onglets"><button id="cmp-mode-rideau" type="button" class="actif">↔ Rideau</button><button id="cmp-mode-bascule" type="button">⇄ Basculer</button></div>
+  <div class="cmp-annees">
+    <label><span id="cmp-titre-a">À gauche</span><select id="cmp-annee-a"></select></label>
+    <label><span id="cmp-titre-b">À droite</span><select id="cmp-annee-b"></select></label>
+  </div>
+  <button id="cmp-basculer" type="button">Voir 2025</button>
+  <small id="cmp-aide"></small>
+  <small id="cmp-etat" hidden></small>
+  <div id="cmp-lieux"></div>
+  <small id="cmp-conseil" hidden></small>
+  <small class="cmp-source">Images satellite : <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a>, mosaïques sans nuages de Sentinel-2 (une par année, 10 m par pixel), par EOX IT Services GmbH, à partir de données Copernicus Sentinel modifiées, via <a href="https://maps.eox.at" target="_blank" rel="noopener">EOX::Maps</a>. Licence CC BY-NC-SA 4.0 : usage non commercial seulement. Il faut une connexion internet : ces images ne sont pas gardées sur l'appareil.</small>
+</div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
-<script src="js/carte.js?v=3.8"></script>
-<script src="js/mesures.js?v=3.8"></script>
-<script src="js/db.js?v=3.8"></script>
-<script src="js/app.js?v=3.8"></script>
-<script src="js/regions.js?v=3.8"></script>
-<script src="js/analyses.js?v=3.8"></script>
-<script src="js/themes.js?v=3.8"></script>
-<script src="js/climat.js?v=3.8"></script>
-<script src="js/relief.js?v=3.8"></script>
-<script src="js/geologie.js?v=3.8"></script>
-<script src="js/imports.js?v=3.8"></script>
-<script src="js/cartes.js?v=3.8"></script>
-<script src="js/miseenpage.js?v=3.8"></script>
-<script src="js/table.js?v=3.8"></script>
-<script src="js/recherche.js?v=3.8"></script>
-<script src="js/projets.js?v=3.8"></script>
-<script src="js/formulaires.js?v=3.8"></script>
-<script src="js/dessin.js?v=3.8"></script>
-<script src="js/parcours.js?v=3.8"></script>
-<script src="js/horsligne.js?v=3.8"></script>
-<script src="js/export.js?v=3.8"></script>
-<script src="js/compte.js?v=3.8"></script>
-<script src="js/revision.js?v=3.8"></script>
-<script src="js/semiologie.js?v=3.8"></script>
+<script src="js/carte.js?v=3.9"></script>
+<script src="js/mesures.js?v=3.9"></script>
+<script src="js/db.js?v=3.9"></script>
+<script src="js/app.js?v=3.9"></script>
+<script src="js/regions.js?v=3.9"></script>
+<script src="js/analyses.js?v=3.9"></script>
+<script src="js/themes.js?v=3.9"></script>
+<script src="js/climat.js?v=3.9"></script>
+<script src="js/relief.js?v=3.9"></script>
+<script src="js/geologie.js?v=3.9"></script>
+<script src="js/imports.js?v=3.9"></script>
+<script src="js/cartes.js?v=3.9"></script>
+<script src="js/miseenpage.js?v=3.9"></script>
+<script src="js/table.js?v=3.9"></script>
+<script src="js/recherche.js?v=3.9"></script>
+<script src="js/projets.js?v=3.9"></script>
+<script src="js/formulaires.js?v=3.9"></script>
+<script src="js/dessin.js?v=3.9"></script>
+<script src="js/parcours.js?v=3.9"></script>
+<script src="js/horsligne.js?v=3.9"></script>
+<script src="js/export.js?v=3.9"></script>
+<script src="js/compte.js?v=3.9"></script>
+<script src="js/revision.js?v=3.9"></script>
+<script src="js/semiologie.js?v=3.9"></script>
+<script src="js/comparaison.js?v=3.9"></script>
 <!-- Les fichiers js/ sont-ils de la même version que cette page ? Sinon (connexion lente juste après une mise à jour),
      la page se recharge : voir miseAJourIncomplete dans js/carte.js. -->
 <script>

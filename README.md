@@ -232,6 +232,16 @@ Dans 🎓, l'onglet **📐 Sémiologie graphique** :
 - **🎮 Le jeu, niveau 1** : 8 sujets sur la Côte d'Ivoire (districts, barrages et aéroports, hiérarchie des villes, fleuves, population, densité, géologie, pluies). Pour chacun : la nature des données, l'implantation, puis la variable visuelle ; ensuite la bonne carte se dessine avec sa légende, et on peut voir l'erreur à éviter.
 - **🎯 Le jeu, niveau 2** (version 3.8) : 4 sujets (géologie, hiérarchie des villes, densité des districts, population des régions). Pour chacun : choisir ses symboles (la légende), les poser sur la carte, écrire le titre et cocher l'habillage ; puis la correction, notée sur 10 (sémiologie, position, titre, habillage), et le corrigé. Les zones à colorier sont dessinées en blanc avec leur contour (le fond de carte) ; les toutes petites zones (roches magmatiques, eau de surface) ont un contour épais et se prennent aussi en touchant juste à côté.
 
+## Comparer deux dates avec des images satellite (version 3.9)
+
+Le bouton 🛰 ouvre la comparaison : deux images satellite de la même zone, à deux années différentes, pour voir la croissance des villes ou la déforestation.
+
+- **Les images** : EOxCloudless d'EOX IT Services GmbH, des mosaïques Sentinel-2 sans nuages (une par année, 10 m par pixel), à partir de données Copernicus Sentinel modifiées, servies par EOX::Maps. Années : 2016 et 2018 à 2025 (2017 n'a pas d'image sur la Côte d'Ivoire). Licence CC BY-NC-SA 4.0 : **usage non commercial seulement**, avec l'attribution affichée sous la carte et dans le panneau.
+- **Deux façons de comparer** : le **rideau** (une barre blanche à faire glisser, une année de chaque côté) ou **Basculer** (un bouton passe d'une année à l'autre, en plein écran).
+- **6 lieux en raccourci**, avec ce qu'il faut regarder : Abidjan, Parc national de Taï, Mont Péko, Marahoué, San-Pédro, Lac de Kossou.
+- Les points collectés restent visibles par-dessus les images ; les autres couches (pluie, géologie…) passent dessous.
+- **Il faut internet** : ces images ne sont jamais gardées sur l'appareil. Le service d'EOX est un service de démonstration : il peut être lent ou changer sans prévenir.
+
 ## Les mises à jour et le mode sans connexion
 
 Le téléphone garde une copie complète de l'application (service worker `sw.js`). À chaque ouverture :
