@@ -1,8 +1,8 @@
 // SIG CI : la carte, ses fonds de carte et le menu des couches.
 
 // Numéro de version, affiché en bas à droite de la carte.
-// À augmenter à chaque mise à jour, avec VERSION_PAGE (index.html) et APP (sw.js) : 3.8, 3.9...
-const VERSION_APP = '3.9';
+// À augmenter à chaque mise à jour, avec VERSION_PAGE (index.html) et APP (sw.js) : 3.9, 3.10...
+const VERSION_APP = '3.10';
 
 // La page (index.html) et les fichiers js/ doivent être de la même version. Juste après une mise à jour, avec une
 // connexion lente, un téléphone pouvait montrer l'ancienne page gardée sans connexion avec les nouveaux fichiers :
@@ -45,13 +45,55 @@ L.Popup.mergeOptions({
   autoPanPaddingBottomRight: L.point(60, 100)
 });
 
+// Le fond Satellite (version 3.10) : les photos d'Esri (World Imagery), avec la clé de SIG CI (js/cle-esri.js),
+// comme le demandent les règles d'Esri. Sans clé, ou si Esri la refuse (clé expirée…), on montre à la place
+// la mosaïque Sentinel-2 de 2025 d'EOX : moins nette (10 m par pixel), mais sans clé.
+const CLE_ESRI_OK = typeof CLE_ESRI === 'string' && CLE_ESRI.trim().length > 20;
+const SATELLITE_ESRI = 'https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer';
+const POWERED_BY_ESRI = 'Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a>';
+const SATELLITE_SECOURS = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/{z}/{y}/{x}.jpg';
+const ATTRIBUTION_SECOURS = '<a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> 2025 par EOX IT Services GmbH ' +
+  '(données Copernicus Sentinel modifiées), via <a href="https://maps.eox.at" target="_blank" rel="noopener">EOX::Maps</a>';
+
 const fonds = {
   // crossOrigin : le service worker (sw.js) peut lire la réponse, pour garder le Plan déjà regardé 7 jours (carte sans connexion).
   'Plan': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap', crossOrigin: 'anonymous'}),
   'Relief': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {maxZoom: 17, attribution: '© OpenStreetMap, SRTM | © OpenTopoMap (CC-BY-SA)'}),
-  'Satellite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom: 19, attribution: '© Esri'})
+  'Satellite': CLE_ESRI_OK
+    ? L.tileLayer(SATELLITE_ESRI + '/tile/{z}/{y}/{x}?token=' + encodeURIComponent(CLE_ESRI.trim()),
+        {maxZoom: 19, attribution: POWERED_BY_ESRI + ' | Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community'})
+    : L.tileLayer(SATELLITE_SECOURS, {maxZoom: 19, maxNativeZoom: 15, attribution: ATTRIBUTION_SECOURS})
 };
 fonds['Plan'].addTo(map);
+
+// La première fois qu'on choisit Satellite, on demande à Esri si la clé est acceptée.
+// Esri demande aussi d'afficher ses sources telles que son service les donne : on prend ce texte à jour.
+// Pas de réponse (pas de connexion) : on n'en conclut rien, on redemandera la prochaine fois.
+let cleEsriVerifiee = false;
+function changerFondSatellite(url, attribution, maxNativeZoom) {
+  const c = fonds['Satellite'], affiche = map.hasLayer(c);
+  if (affiche) map.attributionControl.removeAttribution(c.options.attribution);
+  c.options.attribution = attribution;
+  if (maxNativeZoom) c.options.maxNativeZoom = maxNativeZoom;
+  if (affiche) map.attributionControl.addAttribution(attribution);
+  if (url) c.setUrl(url);
+}
+fonds['Satellite'].on('add', () => {
+  if (!CLE_ESRI_OK || cleEsriVerifiee || navigator.onLine === false) return;
+  cleEsriVerifiee = true;
+  fetch(SATELLITE_ESRI + '?f=json&token=' + encodeURIComponent(CLE_ESRI.trim()), {cache: 'no-store'})
+    .then(r => r.json())
+    .then(j => {
+      if (j && j.error) {
+        changerFondSatellite(SATELLITE_SECOURS, ATTRIBUTION_SECOURS, 15);
+        if (typeof annoncer === 'function') annoncer("🛰 Esri refuse la clé de SIG CI (elle a peut-être expiré) : le fond Satellite montre les images Sentinel-2, moins nettes.");
+      } else if (j && typeof j.copyrightText === 'string' && j.copyrightText.trim()) {
+        const sources = j.copyrightText.trim().replace(/[<>&"]/g, x => ({'<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;'})[x]);
+        changerFondSatellite(null, POWERED_BY_ESRI + ' | ' + sources);
+      }
+    })
+    .catch(() => { cleEsriVerifiee = false; });
+});
 
 // Le menu des couches (en haut à droite). app.js y ajoute les points, lignes et zones.
 const controleCouches = L.control.layers(fonds).addTo(map);

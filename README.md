@@ -11,6 +11,8 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 | `index.html` | La page : la carte, les boutons, les panneaux et le formulaire |
 | `css/style.css` | L'apparence |
 | `js/carte.js` | La carte, les fonds de carte, le menu des couches et le numéro de version |
+| `js/cle-esri.js` | La clé Esri de SIG CI, pour le fond Satellite (voir « La clé Esri ») |
+| `js/comparaison.js` | Comparer deux dates avec des images satellite (bouton 🛰) : photos d'Esri très nettes ou images Sentinel-2 |
 | `js/mesures.js` | Le calcul des longueurs, des surfaces et des périmètres, et les coordonnées UTM |
 | `js/db.js` | La base de données du téléphone (IndexedDB) |
 | `js/app.js` | Les couches, les couleurs, le formulaire (nouvel élément ou modification), le GPS et sa précision, et l'export |
@@ -51,7 +53,7 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 
 ## Sources des données
 
-- Fonds de carte : © OpenStreetMap, OpenTopoMap, Esri.
+- Fonds de carte : © OpenStreetMap, OpenTopoMap. Satellite : World Imagery d'Esri, avec la clé de SIG CI (Powered by Esri ; Source : Esri, Vantor, Earthstar Geographics, and the GIS User Community). Sans clé valable : EOxCloudless 2025 d'EOX (voir « Comparer deux dates »).
 - Bibliothèques : [Leaflet](https://leafletjs.com) et son extension [Leaflet.heat](https://github.com/Leaflet/Leaflet.heat) pour la carte de chaleur (licences libres BSD et MIT).
 - Limites des districts, régions et départements : CNTIG et OCHA, publiées sur [HDX](https://data.humdata.org/dataset/cod-ab-civ) (limites de 2018), licence CC BY-IGO. Les contours sont simplifiés à 250 m près. Les surfaces affichées sont calculées sur les contours d'origine. Quelques noms de départements ont été corrigés (accents, traits d'union), par exemple Odienné, Tengréla ou San-Pédro.
 - Population : recensements de l'INS (RGPH 2014 et 2021), d'après [citypopulation.de](https://www.citypopulation.de/de/ivorycoast/sub/admin). La population des départements est la somme de leurs sous-préfectures, d'après les limites de 2018 : la sous-préfecture de Gnanmangui est comptée avec Soubré.
@@ -232,15 +234,27 @@ Dans 🎓, l'onglet **📐 Sémiologie graphique** :
 - **🎮 Le jeu, niveau 1** : 8 sujets sur la Côte d'Ivoire (districts, barrages et aéroports, hiérarchie des villes, fleuves, population, densité, géologie, pluies). Pour chacun : la nature des données, l'implantation, puis la variable visuelle ; ensuite la bonne carte se dessine avec sa légende, et on peut voir l'erreur à éviter.
 - **🎯 Le jeu, niveau 2** (version 3.8) : 4 sujets (géologie, hiérarchie des villes, densité des districts, population des régions). Pour chacun : choisir ses symboles (la légende), les poser sur la carte, écrire le titre et cocher l'habillage ; puis la correction, notée sur 10 (sémiologie, position, titre, habillage), et le corrigé. Les zones à colorier sont dessinées en blanc avec leur contour (le fond de carte) ; les toutes petites zones (roches magmatiques, eau de surface) ont un contour épais et se prennent aussi en touchant juste à côté.
 
-## Comparer deux dates avec des images satellite (version 3.9)
+## Comparer deux dates avec des images satellite (versions 3.9 et 3.10)
 
 Le bouton 🛰 ouvre la comparaison : deux images satellite de la même zone, à deux années différentes, pour voir la croissance des villes ou la déforestation.
 
-- **Les images** : EOxCloudless d'EOX IT Services GmbH, des mosaïques Sentinel-2 sans nuages (une par année, 10 m par pixel), à partir de données Copernicus Sentinel modifiées, servies par EOX::Maps. Années : 2016 et 2018 à 2025 (2017 n'a pas d'image sur la Côte d'Ivoire). Licence CC BY-NC-SA 4.0 : **usage non commercial seulement**, avec l'attribution affichée sous la carte et dans le panneau.
+- **🔍 Esri, très nettes** (version 3.10, choisi au départ) : [World Imagery Wayback](https://livingatlas.arcgis.com/wayback/) d'Esri, les versions successives de son fond World Imagery, gardées depuis 2014 (moins de 1 m par pixel : on voit les maisons et les routes). Une version par année, de 2014 à 2026 (la toute première de février 2014, puis la dernière de chaque année). Une version peut reprendre une photo plus ancienne : sous chaque année, le panneau écrit la **vraie date de la photo** au centre de la carte, son fournisseur (Maxar, Vantor…) et sa résolution. Si les deux côtés montrent la même photo, le panneau le dit. Powered by Esri, selon les conditions d'utilisation d'Esri. Ces images n'ont pas besoin de la clé Esri.
+- **🌍 Sentinel-2, 10 m** : EOxCloudless d'EOX IT Services GmbH, des mosaïques Sentinel-2 sans nuages (une par année, 10 m par pixel), à partir de données Copernicus Sentinel modifiées, servies par EOX::Maps. Années : 2016 et 2018 à 2025 (2017 n'a pas d'image sur la Côte d'Ivoire). Licence CC BY-NC-SA 4.0 : **usage non commercial seulement**, avec l'attribution affichée sous la carte et dans le panneau.
 - **Deux façons de comparer** : le **rideau** (une barre blanche à faire glisser, une année de chaque côté) ou **Basculer** (un bouton passe d'une année à l'autre, en plein écran).
 - **6 lieux en raccourci**, avec ce qu'il faut regarder : Abidjan, Parc national de Taï, Mont Péko, Marahoué, San-Pédro, Lac de Kossou.
 - Les points collectés restent visibles par-dessus les images ; les autres couches (pluie, géologie…) passent dessous.
 - **Il faut internet** : ces images ne sont jamais gardées sur l'appareil. Le service d'EOX est un service de démonstration : il peut être lent ou changer sans prévenir.
+- Le choix de la source (Esri ou Sentinel-2) est gardé sur l'appareil pour la fois suivante. Quand le panneau est ouvert, les mentions des sources passent au-dessus de lui (téléphone) ou à sa gauche (ordinateur), pour rester lisibles.
+
+## La clé Esri (version 3.10)
+
+Esri demande une clé pour afficher son fond World Imagery dans une application comme SIG CI. Elle est dans `js/cle-esri.js`.
+
+- Elle a été créée avec le compte gratuit ArcGIS Location Platform de SIG CI, seulement pour les fonds de carte. Une clé de ce type est faite pour être écrite dans une page web : tout le monde peut la lire. Elle doit être limitée au site de SIG CI (réglage « référents » de la clé : `https://serikevin07-glitch.github.io`), pour qu'aucun autre site ne puisse s'en servir.
+- Le compte gratuit donne 2 millions de morceaux de carte (tuiles) par mois. Le paiement à l'usage est désactivé : au-delà, le fond s'arrête jusqu'au mois suivant, rien n'est jamais payé.
+- Elle **expire au plus tard 1 an après sa création**. Si Esri la refuse (expirée, supprimée…), le fond Satellite montre à la place les images Sentinel-2 de 2025 (moins nettes) et un message le dit.
+- **Pour la remplacer** : créer une nouvelle clé sur [location.arcgis.com](https://location.arcgis.com/), la coller entre les deux apostrophes de `js/cle-esri.js`, puis publier une nouvelle version (voir « Publier une modification ») : le téléphone garde une copie des fichiers, il ne prend la nouvelle clé qu'avec un nouveau numéro de version.
+- Ne jamais mettre dans ce fichier (ni ailleurs dans le dépôt) un mot de passe ou une clé secrète : seulement cette clé publique.
 
 ## Les mises à jour et le mode sans connexion
 

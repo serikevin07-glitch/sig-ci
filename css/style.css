@@ -557,3 +557,9 @@ body.comparaison:not(.cmp-bascule) #cmp-rideau{display:block}
 #cmp-annee-vue{display:none;top:12px;left:50%;transform:translateX(-50%);font-size:18px}
 body.comparaison.cmp-bascule #cmp-annee-vue{display:block}
 body.comparaison #modes,body.comparaison #btn-projet,body.comparaison #gps,body.comparaison #export,body.comparaison #panneau-dessin,body.comparaison #panneau-parcours,body.comparaison #annonce{display:none}
+/* 3.10 — Comparer deux dates : deux sources d'images (Esri, très nettes ; Sentinel-2, 10 m) et la date de chaque photo d'Esri */
+#cmp-src-aide{color:#555;font-size:12px}
+.cmp-photo{font-size:11px;color:#37474f;line-height:1.3}
+#panneau-comparaison[data-source="eox"] .cmp-photo{display:none}
+#cmp-meme-photo{background:#e3f2fd;border-radius:6px;padding:6px 8px}
+@media (max-width:699px){body.comparaison .leaflet-control-attribution{font-size:10px;line-height:1.3}}
