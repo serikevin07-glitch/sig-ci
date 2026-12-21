@@ -379,6 +379,36 @@ body.compte #panneau-compte{display:block}
 #cp-statut{margin:0;font-size:15px;font-weight:bold}
 #cp-statut-detail{margin:6px 0 0}
 #cp-statut-detail:empty{display:none}
+/* Les cartes, les notifications et l'administration (version 3.13) */
+#cp-cartes{margin:12px 0 0;padding:10px 0 0;border-top:1px solid #dadce0}
+#cp-liste-cartes,#cp-liste-notifs{margin:4px 0 8px;padding-left:18px;font-size:14px;line-height:1.4}
+#panneau-compte select{display:block;width:100%;box-sizing:border-box;margin:0 0 10px;padding:9px;font-size:16px;border:1px solid #ccc;border-radius:8px;background:#fff}
+#panneau-compte input[type=file]{font-size:14px;padding:8px}
+#cp-notifs{margin:12px 0 0}
+#cp-liste-notifs li{margin:0 0 4px}
+#cp-liste-notifs .cp-nouvelle{font-weight:bold}
+#cp-admin{display:block;width:100%;margin:0 0 8px}
+#cp-admin[hidden],#cp-notifs[hidden],#cp-cartes[hidden],#cp-notifs-lues[hidden]{display:none}
+#panneau-admin{display:none;position:absolute;z-index:2000;left:12px;right:12px;bottom:12px;box-sizing:border-box;max-height:85vh;overflow-y:auto;background:#fff;padding:16px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+body.admin #panneau-admin{display:block}
+@media (min-width:700px){#panneau-admin{left:auto;right:64px;width:560px}}
+#panneau-admin input{display:block;width:100%;box-sizing:border-box;margin:8px 0 10px;padding:10px;font-size:16px;border:1px solid #ccc;border-radius:8px}
+#panneau-admin button{padding:8px 12px;font-size:14px;border:1px solid #ccc;border-radius:8px;background:#fff;cursor:pointer;margin:2px}
+#ad-qr{display:block;width:200px;height:200px;margin:8px auto;background:#fff}
+#ad-qr[hidden]{display:none}
+#ad-secret{word-break:break-all}
+.ad-onglets{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}
+#panneau-admin .ad-onglets button.actif{background:#1a73e8;color:#fff;border-color:#1a73e8}
+#panneau-admin .cp-lien{border:none;background:none;padding:4px 0}
+#ad-actualiser{margin-left:auto !important}
+.ad-comptes,.ad-journal,.ad-cartes{list-style:none;margin:6px 0;padding:0}
+.ad-comptes li,.ad-cartes li{padding:8px 0;border-bottom:1px solid #eee;font-size:14px;line-height:1.4}
+.ad-journal li{padding:4px 0;border-bottom:1px solid #f1f3f4;font-size:13px}
+#panneau-admin .ad-compte{font-weight:bold;border:none;padding:0 4px 0 0;background:none;color:#1a73e8;text-align:left}
+.ad-actions{display:block;margin-top:4px}
+.ad-titre{font-size:17px;font-weight:bold;margin:8px 0 2px}
+.ad-vide{color:#555;font-size:14px}
+#ad-message:empty{display:none}
 /* En haut à droite de « Mes projets » : le panneau ne grandit pas, les boutons de la carte restent visibles */
 #pr-compte{position:absolute;top:8px;right:12px;margin:0;padding:4px 10px;font-size:13px;line-height:16px;border:1px solid #0b8043;border-radius:14px;background:#e6f4ea;color:#0b8043;cursor:pointer;white-space:nowrap}
 /* Les équipes (version 3.4) : dans « ☁ Mon compte », et le partage du projet ouvert dans « Mes projets » */

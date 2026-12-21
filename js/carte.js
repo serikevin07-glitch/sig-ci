@@ -1,8 +1,8 @@
 // SIG CI : la carte, ses fonds de carte et le menu des couches.
 
 // Numéro de version, affiché en bas à droite de la carte.
-// À augmenter à chaque mise à jour, avec VERSION_PAGE (index.html) et APP (sw.js) : 3.11, 3.12...
-const VERSION_APP = '3.12';
+// À augmenter à chaque mise à jour, avec VERSION_PAGE (index.html) et APP (sw.js) : 3.12, 3.13...
+const VERSION_APP = '3.13';
 
 // La page (index.html) et les fichiers js/ doivent être de la même version. Juste après une mise à jour, avec une
 // connexion lente, un téléphone pouvait montrer l'ancienne page gardée sans connexion avec les nouveaux fichiers :

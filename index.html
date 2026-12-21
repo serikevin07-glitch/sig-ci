@@ -8,12 +8,12 @@
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#1a73e8">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<!-- ?v=3.12 et VERSION_PAGE : à changer à chaque version (comme VERSION_APP dans js/carte.js et APP dans sw.js). -->
-<link rel="stylesheet" href="css/style.css?v=3.12">
+<!-- ?v=3.13 et VERSION_PAGE : à changer à chaque version (comme VERSION_APP dans js/carte.js et APP dans sw.js). -->
+<link rel="stylesheet" href="css/style.css?v=3.13">
 <!-- La version de cette page (les fichiers js/ doivent avoir la même : voir js/carte.js), et le service worker (sw.js) :
      à chaque ouverture, on vérifie s'il existe une nouvelle version. -->
 <script>
-var VERSION_PAGE = '3.12';
+var VERSION_PAGE = '3.13';
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}));
 </script>
 </head>
@@ -128,6 +128,23 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
     <div id="cp-demande">
       <p id="cp-statut"></p>
       <small id="cp-statut-detail" class="cp-explication"></small>
+      <!-- Ta carte, pendant la demande (version 3.13) : elle va dans ton dossier privé ; seul l'administrateur la voit -->
+      <div id="cp-cartes" hidden>
+        <b class="cp-sous-titre">🪪 Ta carte</b>
+        <small id="cp-cartes-aide" class="cp-explication"></small>
+        <ul id="cp-liste-cartes"></ul>
+        <select id="cp-type-carte" aria-label="Quelle carte ?"></select>
+        <input id="cp-fichier-carte" type="file" accept="image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf" aria-label="Photo ou PDF de la carte">
+        <button id="cp-envoyer-carte" type="button">📤 Envoyer la carte</button>
+      </div>
+    </div>
+    <!-- Pour l'administrateur seulement (version 3.13) : la base vérifie aussi son rôle et sa double authentification -->
+    <button id="cp-admin" type="button" hidden>🛡 Administration</button>
+    <!-- Les notifications envoyées par la base (version 3.13) -->
+    <div id="cp-notifs" hidden>
+      <b>🔔 Notifications <span id="cp-notifs-nb"></span></b>
+      <ul id="cp-liste-notifs"></ul>
+      <button id="cp-notifs-lues" type="button" class="cp-lien">Tout marquer comme lu</button>
     </div>
     <div class="row"><button id="cp-synchro" type="button">🔄 Synchroniser</button><button id="cp-deconnexion" type="button">Se déconnecter</button></div>
     <!-- Les équipes, pour collecter à plusieurs (version 3.4) -->
@@ -147,6 +164,31 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
   <p id="cp-etat" role="status"></p>
   <p id="cp-message" role="status"></p>
   <div class="row"><button id="cp-fermer" type="button">Fermer</button></div>
+</div>
+
+<!-- L'administration (version 3.13, js/admin.js) : pour le seul compte administrateur, après la double authentification.
+     C'est la base qui vérifie tout : ce panneau ne montre que ce qu'elle accepte de lui donner. -->
+<div id="panneau-admin">
+  <b>🛡 Administration</b>
+  <div id="ad-mfa" hidden>
+    <p id="ad-mfa-titre" class="cp-explication"></p>
+    <img id="ad-qr" alt="Code à scanner avec ton application d'authentification" hidden>
+    <small id="ad-secret" class="cp-explication"></small>
+    <input id="ad-code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="Code à 6 chiffres">
+    <button id="ad-valider" type="button">Valider</button>
+  </div>
+  <div id="ad-espace" hidden>
+    <div class="ad-onglets" role="tablist">
+      <button type="button" data-onglet="demandes" class="actif">Demandes <span id="ad-nb-demandes"></span></button>
+      <button type="button" data-onglet="comptes">Comptes</button>
+      <button type="button" data-onglet="journal">Journal</button>
+      <button type="button" id="ad-actualiser" title="Actualiser">🔄</button>
+    </div>
+    <div id="ad-liste"></div>
+    <div id="ad-fiche" hidden></div>
+  </div>
+  <p id="ad-message" role="status"></p>
+  <div class="row"><button id="ad-fermer" type="button">Fermer</button></div>
 </div>
 
 <!-- La carte sans connexion (« 📶 Carte sans connexion », en bas du menu des couches) : le fond Plan déjà regardé,
@@ -490,32 +532,33 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
 <!-- La clé Esri de SIG CI (fond Satellite) : avant carte.js, qui s'en sert. -->
-<script src="js/cle-esri.js?v=3.12"></script>
-<script src="js/carte.js?v=3.12"></script>
-<script src="js/mesures.js?v=3.12"></script>
-<script src="js/db.js?v=3.12"></script>
-<script src="js/app.js?v=3.12"></script>
-<script src="js/regions.js?v=3.12"></script>
-<script src="js/analyses.js?v=3.12"></script>
-<script src="js/themes.js?v=3.12"></script>
-<script src="js/climat.js?v=3.12"></script>
-<script src="js/relief.js?v=3.12"></script>
-<script src="js/geologie.js?v=3.12"></script>
-<script src="js/imports.js?v=3.12"></script>
-<script src="js/cartes.js?v=3.12"></script>
-<script src="js/miseenpage.js?v=3.12"></script>
-<script src="js/table.js?v=3.12"></script>
-<script src="js/recherche.js?v=3.12"></script>
-<script src="js/projets.js?v=3.12"></script>
-<script src="js/formulaires.js?v=3.12"></script>
-<script src="js/dessin.js?v=3.12"></script>
-<script src="js/parcours.js?v=3.12"></script>
-<script src="js/horsligne.js?v=3.12"></script>
-<script src="js/export.js?v=3.12"></script>
-<script src="js/compte.js?v=3.12"></script>
-<script src="js/revision.js?v=3.12"></script>
-<script src="js/semiologie.js?v=3.12"></script>
-<script src="js/comparaison.js?v=3.12"></script>
+<script src="js/cle-esri.js?v=3.13"></script>
+<script src="js/carte.js?v=3.13"></script>
+<script src="js/mesures.js?v=3.13"></script>
+<script src="js/db.js?v=3.13"></script>
+<script src="js/app.js?v=3.13"></script>
+<script src="js/regions.js?v=3.13"></script>
+<script src="js/analyses.js?v=3.13"></script>
+<script src="js/themes.js?v=3.13"></script>
+<script src="js/climat.js?v=3.13"></script>
+<script src="js/relief.js?v=3.13"></script>
+<script src="js/geologie.js?v=3.13"></script>
+<script src="js/imports.js?v=3.13"></script>
+<script src="js/cartes.js?v=3.13"></script>
+<script src="js/miseenpage.js?v=3.13"></script>
+<script src="js/table.js?v=3.13"></script>
+<script src="js/recherche.js?v=3.13"></script>
+<script src="js/projets.js?v=3.13"></script>
+<script src="js/formulaires.js?v=3.13"></script>
+<script src="js/dessin.js?v=3.13"></script>
+<script src="js/parcours.js?v=3.13"></script>
+<script src="js/horsligne.js?v=3.13"></script>
+<script src="js/export.js?v=3.13"></script>
+<script src="js/compte.js?v=3.13"></script>
+<script src="js/admin.js?v=3.13"></script>
+<script src="js/revision.js?v=3.13"></script>
+<script src="js/semiologie.js?v=3.13"></script>
+<script src="js/comparaison.js?v=3.13"></script>
 <!-- Les fichiers js/ sont-ils de la même version que cette page ? Sinon (connexion lente juste après une mise à jour),
      la page se recharge : voir miseAJourIncomplete dans js/carte.js. -->
 <script>

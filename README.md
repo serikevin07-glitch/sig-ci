@@ -212,6 +212,14 @@ Dans 🗂 (Mes projets), le bouton « ☁ Mon compte » ouvre le panneau du comp
 - Se déconnecter d'un compte non approuvé ne retire rien de l'appareil : rien n'est en ligne, ce serait perdu.
 - La catégorie, le prénom et le nom ne donnent aucun droit : c'est l'administrateur qui approuve et choisit le rôle. Les comptes créés avant la version 3.12 sont approuvés comme étudiants.
 
+### L'administration et les cartes (version 3.13)
+
+- Pendant sa demande, chacun envoie sa **carte** depuis « ☁ Mon compte » : la carte d'étudiant (étudiants) ou la carte professionnelle (professionnels) est obligatoire, la carte d'identité facultative. Une photo nette ou un PDF, 5 Mo au plus. Elle va dans un espace privé de Supabase : seuls la personne et l'administrateur peuvent l'ouvrir, et aucun numéro n'est recopié.
+- Le compte **administrateur** est un compte à part, créé à la main dans le tableau de bord de Supabase puis nommé par un petit script SQL (jamais publié). L'espace « 🛡 Administration » demande la **double authentification** (un code à 6 chiffres d'une application comme Google Authenticator) ; la base la vérifie elle-même.
+- L'administrateur examine les cartes, approuve (étudiant ou professionnel : seulement avec la carte obligatoire acceptée), refuse, suspend, réactive ou exclut, avec un motif que la personne lit. Chaque décision va au **journal**, que personne ne peut modifier. Suspendre ou exclure ferme aussi les sessions de la personne.
+- Les **notifications** arrivent dans « ☁ Mon compte » (et sur le bouton : « 🔔 »).
+- Les cartes sont **supprimées 30 jours après la décision**, à chaque ouverture de l'espace d'administration.
+
 ### Collecter en équipe (version 3.4)
 
 - Dans « ☁ Mon compte », **créer une équipe** (son nom et son prénom) : elle reçoit un **code de 6 caractères**, à donner aux camarades. Ils écrivent ce code et leur prénom, puis touchent « Rejoindre ».

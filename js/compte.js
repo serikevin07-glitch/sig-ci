@@ -11,6 +11,8 @@
 // Version 3.12 : chaque compte a un statut (EN_ATTENTE, APPROUVE, REFUSE, SUSPENDU, EXCLU) et un rôle, gardés dans la table « profiles ».
 // Un nouveau compte est « EN_ATTENTE » : SIG CI marche comme avant, mais rien ne part en ligne et rien n'en arrive
 // tant que l'administrateur ne l'a pas approuvé (la base en ligne le refuse de toute façon). Ses données restent sur l'appareil.
+// Version 3.13 : pendant la demande, on envoie sa carte (étudiant ou professionnelle) ; les notifications arrivent dans
+// « ☁ Mon compte » ; l'administrateur y trouve le bouton « 🛡 Administration » (admin.js). C'est toujours la base qui décide.
 // A besoin de carte.js, db.js, app.js, projets.js et horsligne.js, chargés avant lui.
 
 const Compte = (() => {
@@ -22,7 +24,7 @@ const Compte = (() => {
   const LOT = 50;          // éléments envoyés par demande
   const PAGE = 1000;       // lignes reçues par demande (le maximum du serveur)
   const MARGE = 60000;     // on relit toujours la dernière minute, au cas où deux appareils écrivent en même temps
-  const AUTRES_PANNEAUX = ['table', 'thematique', 'miseenpage', 'recherche', 'projets', 'questions', 'export', 'horsligne'];
+  const AUTRES_PANNEAUX = ['table', 'thematique', 'miseenpage', 'recherche', 'projets', 'questions', 'export', 'horsligne', 'admin'];
 
   const brut = {...DB}; // les fonctions d'origine de db.js ; celles de DB (plus bas) préviennent aussi la synchronisation
   let client = null, chargement = null, utilisateur = null, recuperation = false;
@@ -40,6 +42,8 @@ const Compte = (() => {
   const monProfil = () => (profil && utilisateur && profil.uid === utilisateur.id ? profil : null);
   const approuve = () => { const p = monProfil(); return !p || p.statut === 'APPROUVE'; };
   let annonceStatut = ''; // ce qui vient de changer dans le statut, annoncé avec ce que la même synchronisation reçoit
+  // Version 3.13 : les dernières notifications et les cartes envoyées, gardées pour les montrer sans réseau
+  let notifs = lire('sync-notifs', []), cartes = lire('sync-cartes', []);
   // Version 3.5 : SIG CI peut être ouvert dans plusieurs onglets ou fenêtres du même appareil. Ils partagent la même base locale
   // et ces petites listes : chaque synchronisation les relit avant de commencer, et une seule synchronisation a lieu à la fois.
   const FORMAT = 2;        // 2 : version 3.5 (une relecture complète, une seule fois, pour réparer)
@@ -205,6 +209,88 @@ const Compte = (() => {
       return texte;
     }
     return '';
+  }
+
+  // ---------- Les notifications (version 3.13) : les 20 dernières, écrites par la base ----------
+  async function lireNotifs() {
+    if (!client || !utilisateur) return;
+    const r = await client.from('notifications').select('id,type,message,read_at,created_at').order('id', {ascending: false}).limit(20);
+    if (r.error) return; // base d'avant la 3.12, ou panne : on garde ce qu'on avait
+    notifs = r.data || [];
+    ecrire('sync-notifs', notifs);
+    const vue = lire('sync-notif-vue', null), dernier = Math.max(0, ...notifs.map(n => n.id));
+    const nouvelle = vue !== null && notifs.find(n => !n.read_at && n.id > vue);
+    if (nouvelle && !annonceStatut && typeof annoncer === 'function') annoncer('🔔 ' + nouvelle.message);
+    if (vue === null || dernier > vue) ecrire('sync-notif-vue', dernier);
+    dessinerNotifs();
+  }
+  function dessinerNotifs() {
+    const liste = $('cp-liste-notifs'), nonLues = notifs.filter(n => !n.read_at).length;
+    $('cp-notifs').hidden = !utilisateur || !notifs.length;
+    $('cp-notifs-nb').textContent = nonLues ? '(' + nonLues + (nonLues > 1 ? ' nouvelles)' : ' nouvelle)') : '';
+    $('cp-notifs-lues').hidden = !nonLues;
+    liste.textContent = '';
+    for (const n of notifs.slice(0, 10)) {
+      const li = document.createElement('li');
+      li.textContent = n.message; // écrit par la base (parfois avec un motif écrit par l'administrateur) : du texte, jamais du HTML
+      if (!n.read_at) li.className = 'cp-nouvelle';
+      const quand = document.createElement('small');
+      quand.textContent = ' — ' + new Date(n.created_at).toLocaleDateString('fr-FR');
+      li.appendChild(quand);
+      liste.appendChild(li);
+    }
+  }
+
+  // ---------- Les cartes, pendant la demande (version 3.13) ----------
+  const CARTES = {carte_etudiant: 'Carte d\'étudiant', carte_professionnelle: 'Carte professionnelle', carte_identite: 'Carte d\'identité (facultative)'};
+  const ETATS_CARTE = {a_examiner: '⏳ à examiner', accepte: '✅ acceptée', refuse: '⛔ refusée'};
+  async function lireCartes() {
+    if (!client || !utilisateur) return;
+    const r = await client.from('documents').select('id,type,etat,motif,envoye_le').order('envoye_le', {ascending: false});
+    if (r.error) return; // base d'avant la 3.13 : pas encore de cartes
+    cartes = r.data || [];
+    ecrire('sync-cartes', cartes);
+    dessinerCartes();
+  }
+  function dessinerCartes() {
+    const p = monProfil(), zone = $('cp-cartes');
+    zone.hidden = !p || p.statut !== 'EN_ATTENTE';
+    if (zone.hidden) return;
+    const obligatoire = p.categorie === 'professionnel' ? 'carte_professionnelle' : 'carte_etudiant';
+    $('cp-cartes-aide').textContent = (p.categorie
+      ? 'Envoie ta ' + CARTES[obligatoire].toLowerCase() + ' : elle est obligatoire pour que ta demande soit approuvée. '
+      : 'Envoie ta carte d\'étudiant ou ta carte professionnelle : l\'une des deux est obligatoire. ')
+      + 'Une photo nette ou un PDF, 5 Mo au plus. La carte d\'identité est facultative. '
+      + 'Tes cartes sont supprimées 30 jours après la décision, et aucun numéro n\'est recopié.';
+    const choix = $('cp-type-carte'), avant = choix.value;
+    const ordre = [obligatoire, obligatoire === 'carte_etudiant' ? 'carte_professionnelle' : 'carte_etudiant', 'carte_identite'];
+    choix.textContent = '';
+    for (const t of ordre) { const o = document.createElement('option'); o.value = t; o.textContent = CARTES[t]; choix.appendChild(o); }
+    if (avant && ordre.includes(avant)) choix.value = avant;
+    const liste = $('cp-liste-cartes');
+    liste.textContent = '';
+    for (const c of cartes) {
+      const li = document.createElement('li');
+      li.textContent = (CARTES[c.type] || c.type).replace(' (facultative)', '') + ' — ' + (ETATS_CARTE[c.etat] || c.etat)
+        + (c.etat === 'refuse' && c.motif ? ' : ' + c.motif : '') + ' (envoyée le ' + new Date(c.envoye_le).toLocaleDateString('fr-FR') + ')';
+      liste.appendChild(li);
+    }
+  }
+  // Une photo de carte est réduite (2000 pixels au plus) avant l'envoi : plus léger, et toujours lisible
+  function reduireImage(fichier) {
+    return new Promise((ok, ko) => {
+      const img = new Image();
+      img.onload = () => {
+        const r = Math.min(1, 2000 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(img.src);
+        c.toBlob(b => b ? ok(b) : ko(new Error('Impossible de lire cette photo.')), 'image/jpeg', 0.85);
+      };
+      img.onerror = () => { URL.revokeObjectURL(img.src); ko(new Error('Impossible de lire cette photo.')); };
+      img.src = URL.createObjectURL(fichier);
+    });
   }
 
   // ---------- La synchronisation ----------
@@ -540,6 +626,8 @@ const Compte = (() => {
           // Version 3.12 : d'abord le statut du compte. Pas approuvé : on ne reçoit et on n'envoie rien, les données restent ici
           // (sinon, la base en ligne ne montrant plus rien à ce compte, les projets partagés quitteraient l'appareil).
           annonceStatut = (await lireProfil()) || '';
+          await lireNotifs().catch(() => {}); // version 3.13
+          if ((monProfil() || {}).statut === 'EN_ATTENTE') await lireCartes().catch(() => {});
           if (!approuve()) return;
           relire(); // ce qu'un autre onglet a reçu ou envoyé entre-temps
           if (touches.size) aEnvoyer = true; // des changements notés dans un autre onglet, peut-être fermé depuis
@@ -730,9 +818,9 @@ const Compte = (() => {
   async function effacerAppareil() {
     const effacer = async () => {
       await brut.toutEffacer();
-      ['sync-compte', 'sync-empreintes', 'sync-photos', 'sync-touches', 'sync-curseur', 'sync-suppressions', 'sync-equipes', 'sync-pseudo', 'sync-format', 'sync-profil', 'projet-actif']
+      ['sync-compte', 'sync-empreintes', 'sync-photos', 'sync-touches', 'sync-curseur', 'sync-suppressions', 'sync-equipes', 'sync-pseudo', 'sync-format', 'sync-profil', 'sync-notifs', 'sync-notif-vue', 'sync-cartes', 'projet-actif']
         .forEach(k => ecrire(k, null));
-      emp = {}; photos = {}; touches = new Set(); equipes = []; profil = null;
+      emp = {}; photos = {}; touches = new Set(); equipes = []; profil = null; notifs = []; cartes = [];
     };
     // Jamais pendant la synchronisation d'un autre onglet (elle remettrait des données dans l'appareil vidé).
     await verrou(effacer).catch(e => { if (e && e.occupe) return effacer(); throw e; });
@@ -746,7 +834,7 @@ const Compte = (() => {
         + 'Ils restent donc sur cet appareil (ils ne sont pas effacés).')) return;
       await client.auth.signOut({scope: 'local'}).catch(() => {});
       try { localStorage.removeItem(CLE_SESSION); } catch (e) {}
-      ecrire('sync-profil', null);
+      ['sync-profil', 'sync-notifs', 'sync-notif-vue', 'sync-cartes'].forEach(k => ecrire(k, null));
       location.reload();
       return;
     }
@@ -832,8 +920,13 @@ const Compte = (() => {
       : court ? (horsLigne ? '📵 Pas de réseau : ton statut sera revérifié au retour de la connexion.' : derniere ? 'Statut vérifié à ' + heure(derniere) + '.' : '')
       : (n ? '⏳ ' + pluriel(n, 'changement') + (horsLigne ? (n > 1 ? ' attendent' : ' attend') + ' le réseau pour partir.' : ' à envoyer.')
         : '✓ Tout est en ligne.') + (derniere ? ' Dernière synchronisation : ' + heure(derniere) + '.' : '');
-    $('pr-compte').textContent = !dedans ? '☁ Mon compte' : court ? '☁ ' + court : n ? '☁ ' + n + ' à envoyer' : '☁ En ligne ✓';
+    const nonLues = dedans ? notifs.filter(x => !x.read_at).length : 0;
+    $('pr-compte').textContent = (!dedans ? '☁ Mon compte' : court ? '☁ ' + court : n ? '☁ ' + n + ' à envoyer' : '☁ En ligne ✓')
+      + (nonLues ? ' · 🔔' + nonLues : '');
+    $('cp-admin').hidden = !(p && p.role === 'admin' && p.statut === 'APPROUVE'); // la base vérifie de son côté (rôle + double authentification)
     dessinerDemande();
+    dessinerNotifs();
+    dessinerCartes();
   }
 
   async function ouvrir() {
@@ -843,7 +936,12 @@ const Compte = (() => {
     document.body.classList.add('compte');
     majPanneau();
     dessinerEquipes();
-    if (client) { lireProfil().catch(() => {}).then(() => { majPanneau(); return chargerEquipes(); }).catch(() => {}); return; }
+    if (client) {
+      lireProfil().catch(() => {})
+        .then(() => Promise.all([lireNotifs().catch(() => {}), (monProfil() || {}).statut === 'EN_ATTENTE' ? lireCartes().catch(() => {}) : null]))
+        .then(() => { majPanneau(); return chargerEquipes(); }).catch(() => {});
+      return;
+    }
     dire('Préparation…');
     try { await charger(); await client.auth.getSession(); dire(''); }
     catch (e) { dire('Le compte ne se prépare pas : vérifie ta connexion à Internet, puis rouvre ce panneau.'); }
@@ -927,6 +1025,34 @@ const Compte = (() => {
     dire('✓ Mot de passe changé. Tu es connecté.');
   });
   $('cp-synchro').onclick = () => agir(async () => { dire(''); aEnvoyer = true; await synchroniser(); });
+  // Version 3.13 : envoyer sa carte (pendant la demande) : le fichier va dans son dossier privé, puis la base l'enregistre
+  $('cp-envoyer-carte').onclick = () => agir(async () => {
+    const fichier = $('cp-fichier-carte').files[0], type = $('cp-type-carte').value;
+    if (!fichier) return dire('Choisis d\'abord la photo ou le PDF de ta carte.');
+    let corps = fichier, genre = fichier.type, ext = 'pdf';
+    if (genre !== 'application/pdf') {
+      if (!/^image\/(jpeg|png)$/.test(genre) && !/\.(jpe?g|png)$/i.test(fichier.name)) return dire('Envoie une photo (JPEG ou PNG) ou un PDF.');
+      try { corps = await reduireImage(fichier); } catch (e) { return dire(e.message); }
+      genre = 'image/jpeg'; ext = 'jpg';
+    }
+    if (corps.size > 5 * 1024 * 1024) return dire('Le fichier dépasse 5 Mo : envoie une photo plus légère ou un PDF plus petit.');
+    dire('Envoi de la carte…');
+    const chemin = utilisateur.id + '/' + crypto.randomUUID() + '.' + ext;
+    const octetsCarte = new Uint8Array(await corps.arrayBuffer()); // envoyés tels quels, avec leur type (PDF, JPEG)
+    const envoi = await client.storage.from('justificatifs').upload(chemin, octetsCarte, {contentType: genre, upsert: false});
+    if (envoi.error) return dire(envoi.error.statusCode ? '⚠ L\'envoi est refusé : ' + envoi.error.message : traduire(envoi.error));
+    const {error} = await client.rpc('ajouter_justificatif', {type_doc: type, chemin_fichier: chemin});
+    if (error) return dire('⚠ ' + error.message);
+    $('cp-fichier-carte').value = '';
+    await lireCartes();
+    dire('✓ Carte envoyée. L\'administrateur va l\'examiner : tu seras prévenu ici.');
+  });
+  $('cp-notifs-lues').onclick = () => agir(async () => {
+    const {error} = await client.from('notifications').update({read_at: new Date().toISOString()}).is('read_at', null);
+    if (error) return dire('⚠ ' + error.message);
+    await lireNotifs();
+  });
+  $('cp-admin').onclick = () => { if (typeof Admin !== 'undefined') Admin.ouvrir(); }; // admin.js (const Admin n'est pas dans window)
   $('cp-deconnexion').onclick = () => agir(deconnecter);
 
   // Un autre panneau s'ouvre : celui-ci se ferme (ils sont au même endroit).
@@ -1015,11 +1141,14 @@ const Compte = (() => {
     else if (e.key === 'sync-touches') { touches = new Set(lire('sync-touches', [])); majPanneau(); }
     else if (e.key === 'sync-equipes') { equipes = lire('sync-equipes', []); dessinerEquipes(); dessinerPartage(); }
     else if (e.key === 'sync-profil') { profil = lire('sync-profil', null); majPanneau(); dessinerPartage(); }
+    else if (e.key === 'sync-notifs' || e.key === 'sync-cartes') { notifs = lire('sync-notifs', []); cartes = lire('sync-cartes', []); majPanneau(); }
     else if (e.key === 'sync-compte' && e.oldValue && e.newValue !== e.oldValue) location.reload(); // déconnexion (ou autre compte) dans un autre onglet
   });
   setInterval(() => { if (utilisateur && !document.hidden && navigator.onLine !== false && !enCours) synchroniser(); }, 2 * 60000);
   majPanneau();
 
-  return {synchroniser, ouvrir, peutModifier, pseudo, dessinerPartage, etat: () => ({connecte: !!utilisateur, email: utilisateur && utilisateur.email, enAttente: enAttente(), enCours: !!enCours, probleme, horsLigne, derniere,
-    statut: (monProfil() || {}).statut || null, approuve: approuve()})};
+  // Pour admin.js (version 3.13) : le même client Supabase et le même profil
+  const interne = {client: () => client, charger, profil: () => monProfil(), utilisateur: () => utilisateur};
+  return {synchroniser, ouvrir, peutModifier, pseudo, dessinerPartage, interne, etat: () => ({connecte: !!utilisateur, email: utilisateur && utilisateur.email, enAttente: enAttente(), enCours: !!enCours, probleme, horsLigne, derniere,
+    statut: (monProfil() || {}).statut || null, approuve: approuve(), notifs: notifs.length, cartes: cartes.length})};
 })();
