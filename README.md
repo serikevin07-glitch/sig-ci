@@ -195,13 +195,22 @@ Le bouton 📋 montre tous les points, lignes et zones collectés dans un tablea
 
 Dans 🗂 (Mes projets), le bouton « ☁ Mon compte » ouvre le panneau du compte (depuis la version 3.3).
 
-- **Créer un compte** avec son adresse e-mail et un mot de passe (8 caractères ou plus). Un e-mail arrive : toucher son lien confirme l'adresse et ouvre SIG CI, connecté.
-- Une fois connecté, les projets, les points, les lignes, les zones et leurs photos sont **copiés en ligne** tout seuls, quelques secondes après chaque changement. Sur un autre appareil (l'ordinateur), se connecter avec le même compte : tout y revient, photos comprises.
+- **Créer un compte** : toucher « Créer un compte », dire qui on est (étudiant ou professionnel de l'éducation), écrire son prénom et son nom, son adresse e-mail et un mot de passe (au moins 10 caractères, avec une minuscule, une majuscule, un chiffre et un symbole), puis toucher encore « Créer un compte ». Un e-mail arrive : toucher son lien confirme l'adresse et ouvre SIG CI, connecté.
+- Une fois le compte approuvé (voir plus bas), les projets, les points, les lignes, les zones et leurs photos sont **copiés en ligne** tout seuls, quelques secondes après chaque changement. Sur un autre appareil (l'ordinateur), se connecter avec le même compte : tout y revient, photos comprises.
 - **Sans réseau**, tout marche comme avant : les changements attendent sur l'appareil (le panneau dit combien) et partent dès que la connexion revient.
 - Chaque compte ne voit que ses propres données : la base en ligne (Supabase, serveurs en Europe) le vérifie à chaque demande, et les photos sont dans un espace privé. Un élément supprimé est aussi effacé en ligne, avec sa photo.
 - Si un même élément est changé sur deux appareils en même temps, c'est la version de l'appareil qui envoie en dernier qui reste.
 - **Se déconnecter** retire les projets et les éléments de l'appareil (utile sur un ordinateur partagé) ; ils restent en ligne et reviennent à la prochaine connexion. Les fichiers importés (📂) et la carte gardée hors ligne restent sur l'appareil et ne partent pas en ligne.
 - **Mot de passe oublié ?** : écrire son adresse e-mail, toucher le lien, puis le lien de l'e-mail reçu, et choisir un nouveau mot de passe.
+
+### Les demandes de compte (version 3.12)
+
+- Chaque compte a un **statut** : en attente, approuvé, refusé, suspendu ou exclu. Un nouveau compte est **en attente** : l'administrateur de SIG CI doit l'approuver.
+- Tant que le compte n'est pas approuvé, SIG CI marche comme avant, mais **rien ne part en ligne et rien n'en arrive** : les données restent sur l'appareil, et partent toutes seules dès l'approbation. La base en ligne le vérifie elle-même (règles RLS) : un compte non approuvé n'y lit et n'y écrit rien.
+- Dans « ☁ Mon compte », **Ma demande** montre le statut, avec le motif d'un refus ou d'une suspension. Le bouton de « Mes projets » le dit aussi (par exemple « ☁ ⏳ En attente »). Le statut est revérifié à chaque synchronisation.
+- Les équipes sont réservées aux comptes approuvés.
+- Se déconnecter d'un compte non approuvé ne retire rien de l'appareil : rien n'est en ligne, ce serait perdu.
+- La catégorie, le prénom et le nom ne donnent aucun droit : c'est l'administrateur qui approuve et choisit le rôle. Les comptes créés avant la version 3.12 sont approuvés comme étudiants.
 
 ### Collecter en équipe (version 3.4)
 

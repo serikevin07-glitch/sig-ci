@@ -8,6 +8,9 @@
 // Comment ça marche : chaque projet et chaque élément reçoit un identifiant universel (uid), le même sur tous les appareils.
 // À chaque échange, une « empreinte » (un résumé de son contenu) est gardée : si l'empreinte change, il est à renvoyer.
 // Si un élément a changé à la fois ici et sur un autre appareil, c'est la version de cet appareil qui gagne.
+// Version 3.12 : chaque compte a un statut (EN_ATTENTE, APPROUVE, REFUSE, SUSPENDU, EXCLU) et un rôle, gardés dans la table « profiles ».
+// Un nouveau compte est « EN_ATTENTE » : SIG CI marche comme avant, mais rien ne part en ligne et rien n'en arrive
+// tant que l'administrateur ne l'a pas approuvé (la base en ligne le refuse de toute façon). Ses données restent sur l'appareil.
 // A besoin de carte.js, db.js, app.js, projets.js et horsligne.js, chargés avant lui.
 
 const Compte = (() => {
@@ -31,6 +34,12 @@ const Compte = (() => {
   const ecrire = (cle, v) => { try { if (v == null) localStorage.removeItem(cle); else localStorage.setItem(cle, JSON.stringify(v)); } catch (e) {} };
   let emp = lire('sync-empreintes', {}), photos = lire('sync-photos', {}), touches = new Set(lire('sync-touches', []));
   let equipes = lire('sync-equipes', []); // les équipes du compte et leurs membres, gardées pour s'en servir sans réseau
+  // Version 3.12 : le profil du compte (statut, rôle, catégorie demandée, prénom, nom, motif), relu à chaque synchronisation
+  // et gardé sur l'appareil. Inconnu (null) : base en ligne d'avant la 3.12, la synchronisation marche alors comme avant.
+  let profil = lire('sync-profil', null);
+  const monProfil = () => (profil && utilisateur && profil.uid === utilisateur.id ? profil : null);
+  const approuve = () => { const p = monProfil(); return !p || p.statut === 'APPROUVE'; };
+  let annonceStatut = ''; // ce qui vient de changer dans le statut, annoncé avec ce que la même synchronisation reçoit
   // Version 3.5 : SIG CI peut être ouvert dans plusieurs onglets ou fenêtres du même appareil. Ils partagent la même base locale
   // et ces petites listes : chaque synchronisation les relit avant de commencer, et une seule synchronisation a lieu à la fois.
   const FORMAT = 2;        // 2 : version 3.5 (une relecture complète, une seule fois, pour réparer)
@@ -164,6 +173,38 @@ const Compte = (() => {
     }
     majPanneau();
     dessinerPartage();
+  }
+
+  // ---------- Le statut du compte (version 3.12) ----------
+  const ANNONCES = {
+    APPROUVE: '✅ Ton compte SIG CI est approuvé : tes données partent en ligne.',
+    EN_ATTENTE: '⏳ Ton compte SIG CI attend la validation de l\'administrateur.',
+    REFUSE: '⛔ Ta demande de compte SIG CI est refusée : ouvre « ☁ Mon compte » pour voir le motif.',
+    SUSPENDU: '⏸️ Ton compte SIG CI est suspendu : rien ne part en ligne pour l\'instant.',
+    EXCLU: '🚫 Ton compte SIG CI est exclu : ouvre « ☁ Mon compte » pour en savoir plus.'
+  };
+  async function lireProfil() {
+    if (!client || !utilisateur) return;
+    const moi = utilisateur.id;
+    const r = await client.from('profiles').select('account_status,role,requested_category,first_name,last_name,status_reason').eq('id', moi).maybeSingle();
+    if (r.error) {
+      if (!r.status) throw coupure();
+      if (r.status === 401) throw sessionFinie();
+      if (r.status === 404) { profil = null; ecrire('sync-profil', null); return; } // base en ligne d'avant la 3.12 : pas encore de profils
+      throw new Error(r.error.message || 'Erreur du serveur');
+    }
+    if (!utilisateur || utilisateur.id !== moi) return; // déconnecté pendant la lecture
+    const d = r.data || {}, avant = monProfil();
+    profil = {uid: moi, statut: d.account_status || 'EN_ATTENTE', role: d.role || null, categorie: d.requested_category || null,
+      prenom: d.first_name || '', nom: d.last_name || '', motif: d.status_reason || ''};
+    ecrire('sync-profil', profil);
+    if (!avant || avant.statut !== profil.statut) dessinerPartage(); // « Mes projets » : le partage avec une équipe s'ouvre ou se ferme
+    if (avant && avant.statut !== profil.statut) { // le statut vient de changer : on le dit, et on renvoie ce qui a été dit
+      const texte = ANNONCES[profil.statut] || ANNONCES.EN_ATTENTE;
+      if (typeof annoncer === 'function') annoncer(texte);
+      return texte;
+    }
+    return '';
   }
 
   // ---------- La synchronisation ----------
@@ -365,9 +406,10 @@ const Compte = (() => {
     if (!changes) return;
     marquerChangement(); // les autres onglets de SIG CI relisent la base locale
     majVue();
-    if (partis.length) annoncer('👥 ' + (partis.length > 1 ? 'Les projets « ' + partis.join(' », « ') + ' » ne sont plus partagés' : 'Le projet « ' + partis[0] + ' » n\'est plus partagé')
+    const avec = annonceStatut ? annonceStatut + ' ' : '';
+    if (partis.length) annoncer(avec + '👥 ' + (partis.length > 1 ? 'Les projets « ' + partis.join(' », « ') + ' » ne sont plus partagés' : 'Le projet « ' + partis[0] + ' » n\'est plus partagé')
       + ' avec toi : ' + (partis.length > 1 ? 'ils ont été retirés' : 'il a été retiré') + ' de cet appareil.');
-    else if (recus) annoncer('☁ ' + pluriel(recus, 'élément') + ' reçu' + (recus > 1 ? 's' : '') + ' de ton compte en ligne.');
+    else if (recus) annoncer(avec + '☁ ' + pluriel(recus, 'élément') + ' reçu' + (recus > 1 ? 's' : '') + ' de ton compte en ligne.');
   }
 
   // Les suppressions faites ici : en ligne, l'élément devient une « tombe » vide (pour prévenir les autres appareils),
@@ -495,12 +537,16 @@ const Compte = (() => {
         await verrou(async () => {
           // Ce compte a été déconnecté dans un autre onglet (l'appareil a alors été vidé) : cette page se recharge, sans rien recevoir.
           if (lire('sync-compte', null) !== utilisateur.id) { location.reload(); throw Object.assign(new Error('Compte changé.'), {occupe: true}); }
+          // Version 3.12 : d'abord le statut du compte. Pas approuvé : on ne reçoit et on n'envoie rien, les données restent ici
+          // (sinon, la base en ligne ne montrant plus rien à ce compte, les projets partagés quitteraient l'appareil).
+          annonceStatut = (await lireProfil()) || '';
+          if (!approuve()) return;
           relire(); // ce qu'un autre onglet a reçu ou envoyé entre-temps
           if (touches.size) aEnvoyer = true; // des changements notés dans un autre onglet, peut-être fermé depuis
           await recevoir();
           await envoyer();
         });
-        await chargerEquipes().catch(() => {});
+        if (approuve()) await chargerEquipes().catch(() => {});
         derniere = Date.now(); probleme = ''; horsLigne = false;
       } catch (e) {
         occupe = !!e.occupe;
@@ -510,10 +556,11 @@ const Compte = (() => {
       }
       progression = '';
       enCours = null;
+      annonceStatut = '';
       majPanneau();
       if (encore || occupe) { encore = false; planifier(occupe ? 20000 : 1500); }
       rafraichirSiBesoin();
-      return !probleme && !horsLigne && !occupe;
+      return !probleme && !horsLigne && !occupe && approuve();
     })();
     return enCours;
   }
@@ -559,7 +606,7 @@ const Compte = (() => {
   // Créer, rejoindre, quitter une équipe et retirer un membre passent par 4 fonctions de la base (creer_equipe…).
   const echec = r => (!r.status ? 'Pas de connexion Internet : réessaie quand tu as du réseau.' : '⚠ ' + (r.error.message || 'Erreur du serveur.'));
   async function chargerEquipes() {
-    if (!client || !utilisateur) return;
+    if (!client || !utilisateur || !approuve()) return; // version 3.12 : les équipes, pour les comptes approuvés seulement
     const [e, m] = await Promise.all([client.from('equipes').select('id,nom,code,chef'), client.from('membres').select('equipe_id,user_id,pseudo')]);
     if (e.error || m.error) return; // sans réseau : on garde la liste connue
     equipes = e.data.map(q => ({...q, membres: m.data.filter(x => x.equipe_id === q.id).map(x => ({user_id: x.user_id, pseudo: x.pseudo}))
@@ -599,6 +646,7 @@ const Compte = (() => {
     if (p.proprietaire) zone.innerHTML = '👥 Projet de l\'équipe « ' + esc(nomEquipe(p.equipe)) + ' », créé par ' + esc(pseudo(p.proprietaire))
       + '. Tu y ajoutes tes éléments ; seul son chef peut le renommer, le supprimer ou changer ses questions.';
     else if (p.equipe) zone.innerHTML = '👥 Partagé avec l\'équipe « ' + esc(nomEquipe(p.equipe)) + ' ». <button type="button" id="pr-departager">Ne plus partager</button>';
+    else if (!approuve()) zone.innerHTML = '<small>Le partage avec une équipe s\'ouvrira quand ton compte sera approuvé.</small>';
     else if (equipes.length) zone.innerHTML = '<button type="button" id="pr-partager">👥 Partager avec l\'équipe</button>' + (equipes.length > 1
       ? '<select id="pr-choix-equipe">' + equipes.map(q => '<option value="' + esc(q.id) + '">' + esc(q.nom) + '</option>').join('') + '</select>'
       : ' « ' + esc(equipes[0].nom) + ' »');
@@ -682,9 +730,9 @@ const Compte = (() => {
   async function effacerAppareil() {
     const effacer = async () => {
       await brut.toutEffacer();
-      ['sync-compte', 'sync-empreintes', 'sync-photos', 'sync-touches', 'sync-curseur', 'sync-suppressions', 'sync-equipes', 'sync-pseudo', 'sync-format', 'projet-actif']
+      ['sync-compte', 'sync-empreintes', 'sync-photos', 'sync-touches', 'sync-curseur', 'sync-suppressions', 'sync-equipes', 'sync-pseudo', 'sync-format', 'sync-profil', 'projet-actif']
         .forEach(k => ecrire(k, null));
-      emp = {}; photos = {}; touches = new Set(); equipes = [];
+      emp = {}; photos = {}; touches = new Set(); equipes = []; profil = null;
     };
     // Jamais pendant la synchronisation d'un autre onglet (elle remettrait des données dans l'appareil vidé).
     await verrou(effacer).catch(e => { if (e && e.occupe) return effacer(); throw e; });
@@ -693,6 +741,15 @@ const Compte = (() => {
   async function deconnecter() {
     if (!utilisateur) return;
     await synchroniser();
+    if (!approuve()) { // version 3.12 : rien n'est en ligne, donc rien n'est retiré de l'appareil (ce serait perdu)
+      if (!confirm('Te déconnecter ?\n\nTon compte n\'est pas approuvé : tes projets et tes éléments ne sont pas en ligne. '
+        + 'Ils restent donc sur cet appareil (ils ne sont pas effacés).')) return;
+      await client.auth.signOut({scope: 'local'}).catch(() => {});
+      try { localStorage.removeItem(CLE_SESSION); } catch (e) {}
+      ecrire('sync-profil', null);
+      location.reload();
+      return;
+    }
     const n = enAttente();
     const message = n
       ? '⚠ ' + pluriel(n, 'changement') + (n > 1 ? ' ne sont' : ' n\'est') + ' pas encore en ligne (pas de connexion ?).\n\nSi tu te déconnectes maintenant, '
@@ -707,12 +764,16 @@ const Compte = (() => {
   }
 
   // ---------- Le panneau « ☁ Mon compte » ----------
+  // Version 3.12 : les mêmes règles que celles réglées dans Supabase (10 caractères au moins, minuscule, majuscule, chiffre, symbole).
+  const SYMBOLES = '!@#$%^&*()_+-=[]{};\'\\:"|<>?,./`~';
+  const REGLE_MDP = 'au moins 10 caractères, avec une minuscule, une majuscule, un chiffre et un symbole (par exemple - ! ? @ #)';
+  const mdpSolide = m => [...m].length >= 10 && /[a-z]/.test(m) && /[A-Z]/.test(m) && /[0-9]/.test(m) && [...m].some(c => SYMBOLES.includes(c));
   const MESSAGES = {
     invalid_credentials: 'E-mail ou mot de passe incorrect.',
     email_not_confirmed: 'Ton adresse n\'est pas encore confirmée : ouvre l\'e-mail reçu et touche le lien (regarde aussi dans les spams).',
     user_already_exists: 'Ce compte existe déjà : touche « Se connecter ».',
     email_exists: 'Ce compte existe déjà : touche « Se connecter ».',
-    weak_password: 'Mot de passe trop faible : mets au moins 8 caractères, avec des lettres et des chiffres.',
+    weak_password: 'Mot de passe trop faible : il faut ' + REGLE_MDP + '.',
     same_password: 'C\'est déjà ton mot de passe : choisis-en un autre.',
     over_email_send_rate_limit: 'Trop d\'e-mails envoyés pour le moment. Attends une heure, puis réessaie.',
     over_request_rate_limit: 'Trop d\'essais d\'un coup. Attends quelques minutes, puis réessaie.',
@@ -729,8 +790,38 @@ const Compte = (() => {
   }
   const dire = t => { $('cp-message').textContent = t || ''; };
 
+  // « Ma demande » (version 3.12) : le statut du compte, avec ce que ça change. Le motif est écrit par l'administrateur (textContent).
+  const STATUTS = {
+    EN_ATTENTE: ['⏳ Demande en attente de validation', '⏳ En attente'],
+    REFUSE: ['⛔ Demande refusée', '⛔ Refusé'],
+    SUSPENDU: ['⏸️ Compte suspendu', '⏸️ Suspendu'],
+    EXCLU: ['🚫 Compte exclu', '🚫 Exclu']
+  };
+  const ROLES = {etudiant: 'étudiant', professionnel: 'professionnel de l\'éducation', admin: 'administrateur'};
+  function dessinerDemande() {
+    const p = monProfil();
+    $('cp-demande').style.display = p ? '' : 'none';
+    $('cp-equipes').style.display = approuve() ? '' : 'none';
+    if (!p) return;
+    const nom = [p.prenom, p.nom].filter(Boolean).join(' ');
+    if (p.statut === 'APPROUVE') {
+      $('cp-statut').textContent = '✅ Compte approuvé' + (ROLES[p.role] ? ' : ' + ROLES[p.role] : '');
+      $('cp-statut-detail').textContent = nom;
+      return;
+    }
+    const motif = p.motif ? 'Motif : ' + p.motif + (/[.!?…]$/.test(p.motif) ? ' ' : '. ') : '';
+    $('cp-statut').textContent = (STATUTS[p.statut] || STATUTS.EN_ATTENTE)[0];
+    $('cp-statut-detail').textContent = p.statut === 'REFUSE' ? motif + 'Rien ne part en ligne : tes données restent sur cet appareil.'
+      : p.statut === 'SUSPENDU' ? motif + 'Pendant la suspension, rien ne part en ligne et rien n\'en arrive : tes données restent sur cet appareil.'
+      : p.statut === 'EXCLU' ? motif + 'Ce compte ne peut plus rien envoyer en ligne. Ce qui est sur cet appareil y reste.'
+      : 'Demande de compte' + (ROLES[p.categorie] ? ' ' + ROLES[p.categorie] : '') + (nom ? ', au nom de ' + nom : '') + '. '
+        + 'L\'administrateur de SIG CI doit l\'approuver. En attendant, tu utilises SIG CI comme avant, mais rien ne part en ligne : '
+        + 'tes données restent sur cet appareil, et partiront dès que ton compte sera approuvé.';
+  }
+
   function majPanneau() {
     const dedans = !!utilisateur, n = enAttente();
+    const p = dedans && monProfil(), court = p && p.statut !== 'APPROUVE' ? (STATUTS[p.statut] || STATUTS.EN_ATTENTE)[1] : '';
     $('cp-dehors').style.display = dedans || recuperation ? 'none' : '';
     $('cp-dedans').style.display = dedans && !recuperation ? '' : 'none';
     $('cp-recup').style.display = recuperation ? '' : 'none';
@@ -738,9 +829,11 @@ const Compte = (() => {
     $('cp-etat').textContent = !dedans || recuperation ? ''
       : enCours ? '🔄 ' + (progression || 'Synchronisation en cours…')
       : probleme ? '⚠ La synchronisation n\'a pas marché : ' + probleme
+      : court ? (horsLigne ? '📵 Pas de réseau : ton statut sera revérifié au retour de la connexion.' : derniere ? 'Statut vérifié à ' + heure(derniere) + '.' : '')
       : (n ? '⏳ ' + pluriel(n, 'changement') + (horsLigne ? (n > 1 ? ' attendent' : ' attend') + ' le réseau pour partir.' : ' à envoyer.')
         : '✓ Tout est en ligne.') + (derniere ? ' Dernière synchronisation : ' + heure(derniere) + '.' : '');
-    $('pr-compte').textContent = !dedans ? '☁ Mon compte' : n ? '☁ ' + n + ' à envoyer' : '☁ En ligne ✓';
+    $('pr-compte').textContent = !dedans ? '☁ Mon compte' : court ? '☁ ' + court : n ? '☁ ' + n + ' à envoyer' : '☁ En ligne ✓';
+    dessinerDemande();
   }
 
   async function ouvrir() {
@@ -750,7 +843,7 @@ const Compte = (() => {
     document.body.classList.add('compte');
     majPanneau();
     dessinerEquipes();
-    if (client) { chargerEquipes().catch(() => {}); return; }
+    if (client) { lireProfil().catch(() => {}).then(() => { majPanneau(); return chargerEquipes(); }).catch(() => {}); return; }
     dire('Préparation…');
     try { await charger(); await client.auth.getSession(); dire(''); }
     catch (e) { dire('Le compte ne se prépare pas : vérifie ta connexion à Internet, puis rouvre ce panneau.'); }
@@ -768,12 +861,22 @@ const Compte = (() => {
   function lireChamps(pourCreer) {
     const email = $('cp-email').value.trim(), password = $('cp-mdp').value;
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { dire('Écris ton adresse e-mail en entier (par exemple kouame@gmail.com).'); $('cp-email').focus(); return null; }
-    if (pourCreer ? password.length < 8 : !password) {
-      dire(pourCreer ? 'Choisis un mot de passe d\'au moins 8 caractères, que toi seul connais.' : 'Écris ton mot de passe.');
+    if (pourCreer ? !mdpSolide(password) : !password) {
+      dire(pourCreer ? 'Choisis un mot de passe que toi seul connais, avec ' + REGLE_MDP + '.' : 'Écris ton mot de passe.');
       $('cp-mdp').focus();
       return null;
     }
     return {email, password};
+  }
+  // Version 3.12 : la demande de compte (catégorie, prénom, nom). Elle part avec l'inscription ; la base en ligne la range dans
+  // « profiles », avec le statut EN_ATTENTE. Elle ne donne aucun droit : c'est l'administrateur qui approuve et choisit le rôle.
+  function lireDemande() {
+    const choix = document.querySelector('input[name="cp-categorie"]:checked');
+    const prenom = $('cp-prenom').value.trim().replace(/\s+/g, ' '), nom = $('cp-nom').value.trim().replace(/\s+/g, ' ');
+    if (!choix) { dire('Dis qui tu es : étudiant ou professionnel de l\'éducation.'); $('cp-cat-etudiant').focus(); return null; }
+    if (!prenom) { dire('Écris ton prénom.'); $('cp-prenom').focus(); return null; }
+    if (!nom) { dire('Écris ton nom.'); $('cp-nom').focus(); return null; }
+    return {categorie: choix.value, prenom, nom};
   }
 
   $('pr-compte').onclick = ouvrir;
@@ -782,22 +885,31 @@ const Compte = (() => {
     const champs = lireChamps(false);
     if (!champs) return;
     dire('Connexion…');
-    const {error} = await client.auth.signInWithPassword(champs);
+    const {data, error} = await client.auth.signInWithPassword(champs);
     if (error) return dire(traduire(error));
     $('cp-mdp').value = '';
-    dire('✓ Connecté. Tes données se synchronisent.');
+    dire('✓ Connecté.' + (data && data.weakPassword
+      ? ' Ton mot de passe ne suit plus les règles de SIG CI (' + REGLE_MDP + ') : pense à en choisir un nouveau avec « Mot de passe oublié ? ».' : ''));
   });
   $('cp-creer').onclick = () => agir(async () => {
+    if ($('cp-creation').hidden) { // premier appui : ce qu'il faut en plus pour une demande de compte (version 3.12)
+      $('cp-creation').hidden = false;
+      $('cp-mdp').autocomplete = 'new-password';
+      dire('Pour créer ton compte, dis qui tu es, écris ton prénom et ton nom, puis touche encore « Créer un compte ».');
+      return;
+    }
     const champs = lireChamps(true);
     if (!champs) return;
+    const demande = lireDemande();
+    if (!demande) return;
     dire('Création du compte…');
-    const {data, error} = await client.auth.signUp({...champs, options: {emailRedirectTo: adresseApp()}});
+    const {data, error} = await client.auth.signUp({...champs, options: {emailRedirectTo: adresseApp(), data: demande}});
     if (error) return dire(traduire(error));
     if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) return dire(MESSAGES.user_already_exists);
     $('cp-mdp').value = '';
-    dire(data.session ? '✓ Compte créé : tu es connecté. Tes données partent en ligne.'
+    dire(data.session ? '✓ Compte créé : tu es connecté. Ta demande va être examinée par l\'administrateur ; en attendant, tes données restent sur cet appareil.'
       : '✓ Compte créé. Ouvre l\'e-mail envoyé à ' + champs.email + ' et touche le lien pour confirmer ton adresse : SIG CI s\'ouvrira, connecté. '
-        + '(Regarde aussi dans les spams.)');
+        + '(Regarde aussi dans les spams.) Ta demande sera ensuite examinée par l\'administrateur.');
   });
   $('cp-oubli').onclick = () => agir(async () => {
     const email = $('cp-email').value.trim();
@@ -807,7 +919,7 @@ const Compte = (() => {
   });
   $('cp-changer').onclick = () => agir(async () => {
     const password = $('cp-nouveau').value;
-    if (password.length < 8) { dire('Le mot de passe doit avoir au moins 8 caractères.'); return; }
+    if (!mdpSolide(password)) { dire('Le mot de passe doit avoir ' + REGLE_MDP + '.'); return; }
     const {error} = await client.auth.updateUser({password});
     if (error) return dire(traduire(error));
     recuperation = false;
@@ -887,7 +999,7 @@ const Compte = (() => {
     charger().then(() => client.auth.getSession()).then(({data}) => {
       if (!data.session || recuperation || /type=recovery/.test(retour)) return;
       ouvrir();
-      dire(/type=signup/.test(retour) ? '✓ Ton adresse est confirmée : tu es connecté. Tes données partent en ligne.' : '✓ Tu es connecté.');
+      dire(/type=signup/.test(retour) ? '✓ Ton adresse est confirmée : tu es connecté.' : '✓ Tu es connecté.');
     }).catch(() => {});
   } else if (lire(CLE_SESSION, null)) charger().catch(() => {}); // déjà connecté : on prépare la synchronisation
   window.addEventListener('online', () => { if (utilisateur) planifier(1000); });
@@ -902,10 +1014,12 @@ const Compte = (() => {
     if (e.key === 'sync-changements') { aRafraichir = true; reessayer(300); }
     else if (e.key === 'sync-touches') { touches = new Set(lire('sync-touches', [])); majPanneau(); }
     else if (e.key === 'sync-equipes') { equipes = lire('sync-equipes', []); dessinerEquipes(); dessinerPartage(); }
+    else if (e.key === 'sync-profil') { profil = lire('sync-profil', null); majPanneau(); dessinerPartage(); }
     else if (e.key === 'sync-compte' && e.oldValue && e.newValue !== e.oldValue) location.reload(); // déconnexion (ou autre compte) dans un autre onglet
   });
   setInterval(() => { if (utilisateur && !document.hidden && navigator.onLine !== false && !enCours) synchroniser(); }, 2 * 60000);
   majPanneau();
 
-  return {synchroniser, ouvrir, peutModifier, pseudo, dessinerPartage, etat: () => ({connecte: !!utilisateur, email: utilisateur && utilisateur.email, enAttente: enAttente(), enCours: !!enCours, probleme, horsLigne, derniere})};
+  return {synchroniser, ouvrir, peutModifier, pseudo, dessinerPartage, etat: () => ({connecte: !!utilisateur, email: utilisateur && utilisateur.email, enAttente: enAttente(), enCours: !!enCours, probleme, horsLigne, derniere,
+    statut: (monProfil() || {}).statut || null, approuve: approuve()})};
 })();

@@ -8,12 +8,12 @@
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#1a73e8">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<!-- ?v=3.11 et VERSION_PAGE : à changer à chaque version (comme VERSION_APP dans js/carte.js et APP dans sw.js). -->
-<link rel="stylesheet" href="css/style.css?v=3.11">
+<!-- ?v=3.12 et VERSION_PAGE : à changer à chaque version (comme VERSION_APP dans js/carte.js et APP dans sw.js). -->
+<link rel="stylesheet" href="css/style.css?v=3.12">
 <!-- La version de cette page (les fichiers js/ doivent avoir la même : voir js/carte.js), et le service worker (sw.js) :
      à chaque ouverture, on vérifie s'il existe une nouvelle version. -->
 <script>
-var VERSION_PAGE = '3.11';
+var VERSION_PAGE = '3.12';
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}));
 </script>
 </head>
@@ -104,15 +104,31 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 <!-- ☁ Mon compte (bouton dans « Mes projets ») : la sauvegarde en ligne des projets, des éléments et des photos (js/compte.js) -->
 <div id="panneau-compte">
   <b>☁ Mon compte</b>
-  <small class="cp-explication">Avec un compte, tes projets, tes points, lignes, zones et leurs photos sont copiés en ligne, protégés par ton mot de passe : les autres comptes ne peuvent pas les voir. Connecte-toi avec le même compte sur l'ordinateur pour les y retrouver. Sans réseau, rien n'est perdu : les changements partent dès que la connexion revient.</small>
+  <small class="cp-explication">Avec un compte approuvé, tes projets, tes points, lignes, zones et leurs photos sont copiés en ligne, protégés par ton mot de passe : les autres comptes ne peuvent pas les voir. Connecte-toi avec le même compte sur l'ordinateur pour les y retrouver. Sans réseau, rien n'est perdu : les changements partent dès que la connexion revient.</small>
   <div id="cp-dehors">
     <input id="cp-email" type="email" autocomplete="username" inputmode="email" maxlength="120" placeholder="Ton adresse e-mail">
-    <input id="cp-mdp" type="password" autocomplete="current-password" maxlength="72" placeholder="Mot de passe (8 caractères ou plus)">
+    <input id="cp-mdp" type="password" autocomplete="current-password" maxlength="72" placeholder="Ton mot de passe">
+    <!-- Pour créer un compte : la demande (version 3.12), montrée au premier appui sur « Créer un compte » -->
+    <div id="cp-creation" hidden>
+      <b class="cp-sous-titre">Nouveau compte : tu es…</b>
+      <div class="cp-choix" role="radiogroup" aria-label="Tu es">
+        <label><input type="radio" name="cp-categorie" id="cp-cat-etudiant" value="etudiant"> 🎓 Étudiant(e)</label>
+        <label><input type="radio" name="cp-categorie" id="cp-cat-pro" value="professionnel"> 👩‍🏫 Professionnel(le) de l'éducation (enseignant, encadreur…)</label>
+      </div>
+      <input id="cp-prenom" maxlength="60" autocomplete="given-name" placeholder="Ton prénom">
+      <input id="cp-nom" maxlength="60" autocomplete="family-name" placeholder="Ton nom">
+      <small class="cp-explication">Mot de passe : au moins 10 caractères, avec une minuscule, une majuscule, un chiffre et un symbole (par exemple - ! ? @ #).<br>Ta demande sera examinée par l'administrateur de SIG CI. En attendant, tu utilises SIG CI comme avant, mais tes données restent sur cet appareil.</small>
+    </div>
     <div class="row"><button id="cp-connexion" type="button">Se connecter</button><button id="cp-creer" type="button">Créer un compte</button></div>
     <button id="cp-oubli" type="button" class="cp-lien">Mot de passe oublié ?</button>
   </div>
   <div id="cp-dedans">
     <p class="cp-qui">Connecté : <b id="cp-qui"></b></p>
+    <!-- Ma demande : le statut du compte (version 3.12) -->
+    <div id="cp-demande">
+      <p id="cp-statut"></p>
+      <small id="cp-statut-detail" class="cp-explication"></small>
+    </div>
     <div class="row"><button id="cp-synchro" type="button">🔄 Synchroniser</button><button id="cp-deconnexion" type="button">Se déconnecter</button></div>
     <!-- Les équipes, pour collecter à plusieurs (version 3.4) -->
     <div id="cp-equipes">
@@ -125,7 +141,7 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
     </div>
   </div>
   <div id="cp-recup">
-    <input id="cp-nouveau" type="password" autocomplete="new-password" maxlength="72" placeholder="Nouveau mot de passe (8 caractères ou plus)">
+    <input id="cp-nouveau" type="password" autocomplete="new-password" maxlength="72" placeholder="Nouveau mot de passe (10 caractères ou plus)">
     <button id="cp-changer" type="button">Changer mon mot de passe</button>
   </div>
   <p id="cp-etat" role="status"></p>
@@ -474,32 +490,32 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
 <!-- La clé Esri de SIG CI (fond Satellite) : avant carte.js, qui s'en sert. -->
-<script src="js/cle-esri.js?v=3.11"></script>
-<script src="js/carte.js?v=3.11"></script>
-<script src="js/mesures.js?v=3.11"></script>
-<script src="js/db.js?v=3.11"></script>
-<script src="js/app.js?v=3.11"></script>
-<script src="js/regions.js?v=3.11"></script>
-<script src="js/analyses.js?v=3.11"></script>
-<script src="js/themes.js?v=3.11"></script>
-<script src="js/climat.js?v=3.11"></script>
-<script src="js/relief.js?v=3.11"></script>
-<script src="js/geologie.js?v=3.11"></script>
-<script src="js/imports.js?v=3.11"></script>
-<script src="js/cartes.js?v=3.11"></script>
-<script src="js/miseenpage.js?v=3.11"></script>
-<script src="js/table.js?v=3.11"></script>
-<script src="js/recherche.js?v=3.11"></script>
-<script src="js/projets.js?v=3.11"></script>
-<script src="js/formulaires.js?v=3.11"></script>
-<script src="js/dessin.js?v=3.11"></script>
-<script src="js/parcours.js?v=3.11"></script>
-<script src="js/horsligne.js?v=3.11"></script>
-<script src="js/export.js?v=3.11"></script>
-<script src="js/compte.js?v=3.11"></script>
-<script src="js/revision.js?v=3.11"></script>
-<script src="js/semiologie.js?v=3.11"></script>
-<script src="js/comparaison.js?v=3.11"></script>
+<script src="js/cle-esri.js?v=3.12"></script>
+<script src="js/carte.js?v=3.12"></script>
+<script src="js/mesures.js?v=3.12"></script>
+<script src="js/db.js?v=3.12"></script>
+<script src="js/app.js?v=3.12"></script>
+<script src="js/regions.js?v=3.12"></script>
+<script src="js/analyses.js?v=3.12"></script>
+<script src="js/themes.js?v=3.12"></script>
+<script src="js/climat.js?v=3.12"></script>
+<script src="js/relief.js?v=3.12"></script>
+<script src="js/geologie.js?v=3.12"></script>
+<script src="js/imports.js?v=3.12"></script>
+<script src="js/cartes.js?v=3.12"></script>
+<script src="js/miseenpage.js?v=3.12"></script>
+<script src="js/table.js?v=3.12"></script>
+<script src="js/recherche.js?v=3.12"></script>
+<script src="js/projets.js?v=3.12"></script>
+<script src="js/formulaires.js?v=3.12"></script>
+<script src="js/dessin.js?v=3.12"></script>
+<script src="js/parcours.js?v=3.12"></script>
+<script src="js/horsligne.js?v=3.12"></script>
+<script src="js/export.js?v=3.12"></script>
+<script src="js/compte.js?v=3.12"></script>
+<script src="js/revision.js?v=3.12"></script>
+<script src="js/semiologie.js?v=3.12"></script>
+<script src="js/comparaison.js?v=3.12"></script>
 <!-- Les fichiers js/ sont-ils de la même version que cette page ? Sinon (connexion lente juste après une mise à jour),
      la page se recharge : voir miseAJourIncomplete dans js/carte.js. -->
 <script>
