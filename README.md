@@ -206,7 +206,7 @@ Dans 🗂 (Mes projets), le bouton « ☁ Mon compte » ouvre le panneau du comp
 ### Les demandes de compte (version 3.12)
 
 - Chaque compte a un **statut** : en attente, approuvé, refusé, suspendu ou exclu. Un nouveau compte est **en attente** : l'administrateur de SIG CI doit l'approuver.
-- Tant que le compte n'est pas approuvé, SIG CI marche comme avant, mais **rien ne part en ligne et rien n'en arrive** : les données restent sur l'appareil, et partent toutes seules dès l'approbation. La base en ligne le vérifie elle-même (règles RLS) : un compte non approuvé n'y lit et n'y écrit rien.
+- Tant que le compte n'est pas approuvé, **rien ne part en ligne et rien n'en arrive**, et (depuis la version 3.14) la carte reste fermée : les données déjà sur l'appareil y restent, et partent toutes seules dès l'approbation. La base en ligne le vérifie elle-même (règles RLS) : un compte non approuvé n'y lit et n'y écrit rien.
 - Dans « ☁ Mon compte », **Ma demande** montre le statut, avec le motif d'un refus ou d'une suspension. Le bouton de « Mes projets » le dit aussi (par exemple « ☁ ⏳ En attente »). Le statut est revérifié à chaque synchronisation.
 - Les équipes sont réservées aux comptes approuvés.
 - Se déconnecter d'un compte non approuvé ne retire rien de l'appareil : rien n'est en ligne, ce serait perdu.
@@ -215,10 +215,19 @@ Dans 🗂 (Mes projets), le bouton « ☁ Mon compte » ouvre le panneau du comp
 ### L'administration et les cartes (version 3.13)
 
 - Pendant sa demande, chacun envoie sa **carte** depuis « ☁ Mon compte » : la carte d'étudiant (étudiants) ou la carte professionnelle (professionnels) est obligatoire, la carte d'identité facultative. Une photo nette ou un PDF, 5 Mo au plus. Elle va dans un espace privé de Supabase : seuls la personne et l'administrateur peuvent l'ouvrir, et aucun numéro n'est recopié.
-- Le compte **administrateur** est un compte à part, créé à la main dans le tableau de bord de Supabase puis nommé par un petit script SQL (jamais publié). L'espace « 🛡 Administration » demande la **double authentification** (un code à 6 chiffres d'une application comme Google Authenticator) ; la base la vérifie elle-même.
+- Le compte **administrateur** est nommé par un petit script SQL (jamais publié). L'espace « 🛡 Administration » demande la **double authentification** (un code à 6 chiffres d'une application comme Google Authenticator) ; la base la vérifie elle-même.
 - L'administrateur examine les cartes, approuve (étudiant ou professionnel : seulement avec la carte obligatoire acceptée), refuse, suspend, réactive ou exclut, avec un motif que la personne lit. Chaque décision va au **journal**, que personne ne peut modifier. Suspendre ou exclure ferme aussi les sessions de la personne.
 - Les **notifications** arrivent dans « ☁ Mon compte » (et sur le bouton : « 🔔 »).
-- Les cartes sont **supprimées 30 jours après la décision**, à chaque ouverture de l'espace d'administration.
+- Les cartes sont **supprimées 30 jours après la décision**, à chaque ouverture de l'espace d'administration. Un fichier resté sans fiche (envoi coupé) est supprimé au bout d'un jour. Chacun envoie 10 fichiers au plus.
+
+### La page d'entrée (version 3.14)
+
+- SIG CI s'ouvre seulement pour un **compte approuvé**. Sans lui, une page d'entrée remplace la carte : se connecter, ou demander un compte (« Créer un compte »).
+- Un compte en attente, refusé, suspendu ou exclu voit cette page avec son statut, le motif éventuel et ses notifications ; pendant la demande, il y envoie sa carte. La carte s'ouvre dès l'approbation.
+- **Sans réseau**, SIG CI se fie au dernier statut connu sur l'appareil : un compte approuvé continue à travailler hors ligne. Le statut est revérifié dès que la connexion revient : un compte suspendu entre-temps voit alors la carte se fermer.
+- La première connexion sur un appareil demande du réseau, et un projet Supabase actif (pendant une pause du projet, personne ne peut se connecter pour la première fois).
+- À l'inscription, les étudiants sont prévenus que les enseignants qui leur seront affectés pourront voir leurs projets.
+- Ce n'est qu'une porte d'entrée : la vraie protection reste la base en ligne, qui ne donne et n'accepte rien sans compte approuvé. Les fichiers de l'application (fonds de carte, couches publiques) restent publics, comme avant.
 
 ### Collecter en équipe (version 3.4)
 

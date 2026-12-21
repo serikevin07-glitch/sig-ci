@@ -9,10 +9,12 @@
 // À chaque échange, une « empreinte » (un résumé de son contenu) est gardée : si l'empreinte change, il est à renvoyer.
 // Si un élément a changé à la fois ici et sur un autre appareil, c'est la version de cet appareil qui gagne.
 // Version 3.12 : chaque compte a un statut (EN_ATTENTE, APPROUVE, REFUSE, SUSPENDU, EXCLU) et un rôle, gardés dans la table « profiles ».
-// Un nouveau compte est « EN_ATTENTE » : SIG CI marche comme avant, mais rien ne part en ligne et rien n'en arrive
+// Un nouveau compte est « EN_ATTENTE » : rien ne part en ligne et rien n'en arrive
 // tant que l'administrateur ne l'a pas approuvé (la base en ligne le refuse de toute façon). Ses données restent sur l'appareil.
 // Version 3.13 : pendant la demande, on envoie sa carte (étudiant ou professionnelle) ; les notifications arrivent dans
 // « ☁ Mon compte » ; l'administrateur y trouve le bouton « 🛡 Administration » (admin.js). C'est toujours la base qui décide.
+// Version 3.14 : SIG CI s'ouvre seulement pour un compte approuvé. Sinon, ce panneau devient la page d'entrée (connexion,
+// demande de compte, statut). Sans réseau, on se fie au dernier statut connu sur l'appareil ; il est revérifié au retour du réseau.
 // A besoin de carte.js, db.js, app.js, projets.js et horsligne.js, chargés avant lui.
 
 const Compte = (() => {
@@ -41,6 +43,31 @@ const Compte = (() => {
   let profil = lire('sync-profil', null);
   const monProfil = () => (profil && utilisateur && profil.uid === utilisateur.id ? profil : null);
   const approuve = () => { const p = monProfil(); return !p || p.statut === 'APPROUVE'; };
+  // Version 3.14 : la carte s'ouvre seulement pour un compte approuvé (et rien ne s'ouvre sans compte). Sans réseau, on se fie au
+  // dernier statut connu sur cet appareil, même si la session ne peut pas être renouvelée ; il est revérifié dès que la connexion revient.
+  // Ce n'est qu'une porte d'entrée : la vraie protection reste la base en ligne, qui ne donne et n'accepte rien sans compte approuvé.
+  let premierEtat = false; // la bibliothèque a dit au moins une fois s'il y a une session
+  const sessionGardee = () => { const s = lire(CLE_SESSION, null); return s && s.user && s.user.id ? s.user : null; };
+  function carteOuverte() {
+    const qui = utilisateur || sessionGardee();
+    if (!qui || recuperation) return false;
+    if (lire('sync-sans-profils', null) === qui.id) return true; // base en ligne d'avant la 3.12 : pas de statut, comme avant
+    return !!profil && profil.uid === qui.id && profil.statut === 'APPROUVE';
+  }
+  let verrouille = null;
+  function majVerrou() {
+    const ferme = !carteOuverte();
+    document.documentElement.classList.remove('verrou-tot');
+    if (ferme === verrouille) return;
+    verrouille = ferme;
+    document.body.classList.toggle('verrou', ferme);
+    // La carte et ses boutons deviennent inactifs (ni clic, ni clavier) : seuls ce panneau et les annonces restent.
+    for (const el of document.body.children) if (el.id !== 'panneau-compte' && el.id !== 'annonce') el.inert = ferme;
+    if (!ferme) return;
+    if (typeof map !== 'undefined' && map.closePopup) map.closePopup();
+    document.body.classList.remove(...AUTRES_PANNEAUX);
+    document.body.classList.add('compte');
+  }
   let annonceStatut = ''; // ce qui vient de changer dans le statut, annoncé avec ce que la même synchronisation reçoit
   // Version 3.13 : les dernières notifications et les cartes envoyées, gardées pour les montrer sans réseau
   let notifs = lire('sync-notifs', []), cartes = lire('sync-cartes', []);
@@ -156,6 +183,7 @@ const Compte = (() => {
   async function surSession(evenement, session) {
     const avant = utilisateur;
     utilisateur = session ? session.user : null;
+    premierEtat = true;
     if (evenement === 'PASSWORD_RECOVERY') { recuperation = true; ouvrir(); dire('Choisis ton nouveau mot de passe.'); }
     if (utilisateur && (!avant || avant.id !== utilisateur.id)) {
       const lie = lire('sync-compte', null);
@@ -183,9 +211,9 @@ const Compte = (() => {
   const ANNONCES = {
     APPROUVE: '✅ Ton compte SIG CI est approuvé : tes données partent en ligne.',
     EN_ATTENTE: '⏳ Ton compte SIG CI attend la validation de l\'administrateur.',
-    REFUSE: '⛔ Ta demande de compte SIG CI est refusée : ouvre « ☁ Mon compte » pour voir le motif.',
-    SUSPENDU: '⏸️ Ton compte SIG CI est suspendu : rien ne part en ligne pour l\'instant.',
-    EXCLU: '🚫 Ton compte SIG CI est exclu : ouvre « ☁ Mon compte » pour en savoir plus.'
+    REFUSE: '⛔ Ta demande de compte SIG CI est refusée.',
+    SUSPENDU: '⏸️ Ton compte SIG CI est suspendu : la carte est fermée pour l\'instant.',
+    EXCLU: '🚫 Ton compte SIG CI est exclu.'
   };
   async function lireProfil() {
     if (!client || !utilisateur) return;
@@ -194,7 +222,7 @@ const Compte = (() => {
     if (r.error) {
       if (!r.status) throw coupure();
       if (r.status === 401) throw sessionFinie();
-      if (r.status === 404) { profil = null; ecrire('sync-profil', null); return; } // base en ligne d'avant la 3.12 : pas encore de profils
+      if (r.status === 404) { profil = null; ecrire('sync-profil', null); ecrire('sync-sans-profils', moi); return; } // base en ligne d'avant la 3.12 : pas encore de profils
       throw new Error(r.error.message || 'Erreur du serveur');
     }
     if (!utilisateur || utilisateur.id !== moi) return; // déconnecté pendant la lecture
@@ -202,6 +230,7 @@ const Compte = (() => {
     profil = {uid: moi, statut: d.account_status || 'EN_ATTENTE', role: d.role || null, categorie: d.requested_category || null,
       prenom: d.first_name || '', nom: d.last_name || '', motif: d.status_reason || ''};
     ecrire('sync-profil', profil);
+    ecrire('sync-sans-profils', null);
     if (!avant || avant.statut !== profil.statut) dessinerPartage(); // « Mes projets » : le partage avec une équipe s'ouvre ou se ferme
     if (avant && avant.statut !== profil.statut) { // le statut vient de changer : on le dit, et on renvoie ce qui a été dit
       const texte = ANNONCES[profil.statut] || ANNONCES.EN_ATTENTE;
@@ -818,7 +847,7 @@ const Compte = (() => {
   async function effacerAppareil() {
     const effacer = async () => {
       await brut.toutEffacer();
-      ['sync-compte', 'sync-empreintes', 'sync-photos', 'sync-touches', 'sync-curseur', 'sync-suppressions', 'sync-equipes', 'sync-pseudo', 'sync-format', 'sync-profil', 'sync-notifs', 'sync-notif-vue', 'sync-cartes', 'projet-actif']
+      ['sync-compte', 'sync-empreintes', 'sync-photos', 'sync-touches', 'sync-curseur', 'sync-suppressions', 'sync-equipes', 'sync-pseudo', 'sync-format', 'sync-profil', 'sync-sans-profils', 'sync-notifs', 'sync-notif-vue', 'sync-cartes', 'projet-actif']
         .forEach(k => ecrire(k, null));
       emp = {}; photos = {}; touches = new Set(); equipes = []; profil = null; notifs = []; cartes = [];
     };
@@ -834,7 +863,7 @@ const Compte = (() => {
         + 'Ils restent donc sur cet appareil (ils ne sont pas effacés).')) return;
       await client.auth.signOut({scope: 'local'}).catch(() => {});
       try { localStorage.removeItem(CLE_SESSION); } catch (e) {}
-      ['sync-profil', 'sync-notifs', 'sync-notif-vue', 'sync-cartes'].forEach(k => ecrire(k, null));
+      ['sync-profil', 'sync-sans-profils', 'sync-notifs', 'sync-notif-vue', 'sync-cartes'].forEach(k => ecrire(k, null));
       location.reload();
       return;
     }
@@ -899,24 +928,26 @@ const Compte = (() => {
     }
     const motif = p.motif ? 'Motif : ' + p.motif + (/[.!?…]$/.test(p.motif) ? ' ' : '. ') : '';
     $('cp-statut').textContent = (STATUTS[p.statut] || STATUTS.EN_ATTENTE)[0];
-    $('cp-statut-detail').textContent = p.statut === 'REFUSE' ? motif + 'Rien ne part en ligne : tes données restent sur cet appareil.'
-      : p.statut === 'SUSPENDU' ? motif + 'Pendant la suspension, rien ne part en ligne et rien n\'en arrive : tes données restent sur cet appareil.'
-      : p.statut === 'EXCLU' ? motif + 'Ce compte ne peut plus rien envoyer en ligne. Ce qui est sur cet appareil y reste.'
+    $('cp-statut-detail').textContent = p.statut === 'REFUSE' ? motif + 'Avec ce compte, la carte reste fermée. Ce qui est sur cet appareil y reste.'
+      : p.statut === 'SUSPENDU' ? motif + 'Pendant la suspension, la carte est fermée, et rien ne part en ligne ni n\'en arrive. Tes données sont gardées, ici et en ligne.'
+      : p.statut === 'EXCLU' ? motif + 'Ce compte ne peut plus ouvrir SIG CI. Ce qui est sur cet appareil y reste.'
       : 'Demande de compte' + (ROLES[p.categorie] ? ' ' + ROLES[p.categorie] : '') + (nom ? ', au nom de ' + nom : '') + '. '
-        + 'L\'administrateur de SIG CI doit l\'approuver. En attendant, tu utilises SIG CI comme avant, mais rien ne part en ligne : '
-        + 'tes données restent sur cet appareil, et partiront dès que ton compte sera approuvé.';
+        + 'L\'administrateur de SIG CI doit l\'approuver : la carte s\'ouvrira dès que ton compte sera approuvé, et tu seras prévenu ici. '
+        + 'Ce qui est déjà sur cet appareil y reste, et partira en ligne après l\'approbation.';
   }
 
   function majPanneau() {
     const dedans = !!utilisateur, n = enAttente();
+    const attente = !dedans && !premierEtat && !!sessionGardee(); // la session gardée sur l'appareil se prépare
     const p = dedans && monProfil(), court = p && p.statut !== 'APPROUVE' ? (STATUTS[p.statut] || STATUTS.EN_ATTENTE)[1] : '';
-    $('cp-dehors').style.display = dedans || recuperation ? 'none' : '';
+    $('cp-dehors').style.display = dedans || recuperation || attente ? 'none' : '';
     $('cp-dedans').style.display = dedans && !recuperation ? '' : 'none';
     $('cp-recup').style.display = recuperation ? '' : 'none';
     $('cp-qui').textContent = dedans ? utilisateur.email || '' : '';
-    $('cp-etat').textContent = !dedans || recuperation ? ''
+    $('cp-etat').textContent = attente ? '🔄 Préparation de ton compte…' : !dedans || recuperation ? ''
       : enCours ? '🔄 ' + (progression || 'Synchronisation en cours…')
       : probleme ? '⚠ La synchronisation n\'a pas marché : ' + probleme
+      : !p && !carteOuverte() ? (horsLigne ? '📵 Pas de réseau : connecte-toi à Internet pour vérifier ton compte une première fois.' : '')
       : court ? (horsLigne ? '📵 Pas de réseau : ton statut sera revérifié au retour de la connexion.' : derniere ? 'Statut vérifié à ' + heure(derniere) + '.' : '')
       : (n ? '⏳ ' + pluriel(n, 'changement') + (horsLigne ? (n > 1 ? ' attendent' : ' attend') + ' le réseau pour partir.' : ' à envoyer.')
         : '✓ Tout est en ligne.') + (derniere ? ' Dernière synchronisation : ' + heure(derniere) + '.' : '');
@@ -927,6 +958,8 @@ const Compte = (() => {
     dessinerDemande();
     dessinerNotifs();
     dessinerCartes();
+    $('cp-entree-texte').hidden = dedans || attente || recuperation;
+    majVerrou();
   }
 
   async function ouvrir() {
@@ -978,7 +1011,7 @@ const Compte = (() => {
   }
 
   $('pr-compte').onclick = ouvrir;
-  $('cp-fermer').onclick = () => document.body.classList.remove('compte');
+  $('cp-fermer').onclick = () => { if (!document.body.classList.contains('verrou')) document.body.classList.remove('compte'); };
   $('cp-connexion').onclick = () => agir(async () => {
     const champs = lireChamps(false);
     if (!champs) return;
@@ -1005,7 +1038,7 @@ const Compte = (() => {
     if (error) return dire(traduire(error));
     if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) return dire(MESSAGES.user_already_exists);
     $('cp-mdp').value = '';
-    dire(data.session ? '✓ Compte créé : tu es connecté. Ta demande va être examinée par l\'administrateur ; en attendant, tes données restent sur cet appareil.'
+    dire(data.session ? '✓ Compte créé : tu es connecté. Ta demande va être examinée par l\'administrateur : la carte s\'ouvrira dès qu\'elle sera approuvée.'
       : '✓ Compte créé. Ouvre l\'e-mail envoyé à ' + champs.email + ' et touche le lien pour confirmer ton adresse : SIG CI s\'ouvrira, connecté. '
         + '(Regarde aussi dans les spams.) Ta demande sera ensuite examinée par l\'administrateur.');
   });
@@ -1140,7 +1173,7 @@ const Compte = (() => {
     if (e.key === 'sync-changements') { aRafraichir = true; reessayer(300); }
     else if (e.key === 'sync-touches') { touches = new Set(lire('sync-touches', [])); majPanneau(); }
     else if (e.key === 'sync-equipes') { equipes = lire('sync-equipes', []); dessinerEquipes(); dessinerPartage(); }
-    else if (e.key === 'sync-profil') { profil = lire('sync-profil', null); majPanneau(); dessinerPartage(); }
+    else if (e.key === 'sync-profil' || e.key === 'sync-sans-profils') { profil = lire('sync-profil', null); majPanneau(); dessinerPartage(); }
     else if (e.key === 'sync-notifs' || e.key === 'sync-cartes') { notifs = lire('sync-notifs', []); cartes = lire('sync-cartes', []); majPanneau(); }
     else if (e.key === 'sync-compte' && e.oldValue && e.newValue !== e.oldValue) location.reload(); // déconnexion (ou autre compte) dans un autre onglet
   });
@@ -1150,5 +1183,5 @@ const Compte = (() => {
   // Pour admin.js (version 3.13) : le même client Supabase et le même profil
   const interne = {client: () => client, charger, profil: () => monProfil(), utilisateur: () => utilisateur};
   return {synchroniser, ouvrir, peutModifier, pseudo, dessinerPartage, interne, etat: () => ({connecte: !!utilisateur, email: utilisateur && utilisateur.email, enAttente: enAttente(), enCours: !!enCours, probleme, horsLigne, derniere,
-    statut: (monProfil() || {}).statut || null, approuve: approuve(), notifs: notifs.length, cartes: cartes.length})};
+    statut: (monProfil() || {}).statut || null, approuve: approuve(), notifs: notifs.length, cartes: cartes.length, ouverte: carteOuverte()})};
 })();

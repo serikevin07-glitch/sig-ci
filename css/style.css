@@ -603,3 +603,13 @@ body.comparaison #modes,body.comparaison #btn-projet,body.comparaison #gps,body.
 #panneau-comparaison[data-source="eox"] .cmp-photo{display:none}
 #cmp-meme-photo{background:#e3f2fd;border-radius:6px;padding:6px 8px}
 @media (max-width:699px){body.comparaison .leaflet-control-attribution{font-size:10px;line-height:1.3}}
+/* Version 3.14 : la page d'entrée. SIG CI s'ouvre seulement pour un compte approuvé : sinon, le panneau du compte prend tout l'écran,
+   au-dessus de la carte (rendue inactive par js/compte.js). html.verrou-tot : la même chose dès le chargement, avant js/compte.js. */
+#cp-entree{display:none;text-align:center;margin:8px 0 18px}
+#cp-entree img{display:block;margin:0 auto 8px;border-radius:16px}
+#cp-entree h1{margin:0 0 8px;font-size:24px;color:#1a73e8}
+#cp-entree p{margin:0;color:#444;font-size:15px;line-height:1.45}
+body.verrou #panneau-compte,html.verrou-tot #panneau-compte{display:block;position:fixed;z-index:3000;top:0;bottom:0;left:0;right:0;width:auto;max-height:none;border-radius:0;box-shadow:none;padding:24px max(16px,calc((100% - 480px) / 2))}
+body.verrou #cp-entree,html.verrou-tot #cp-entree{display:block}
+body.verrou .cp-titre,body.verrou .cp-intro,body.verrou #cp-fermer,html.verrou-tot .cp-titre,html.verrou-tot .cp-intro,html.verrou-tot #cp-fermer{display:none}
+body.verrou #annonce{z-index:3100}
