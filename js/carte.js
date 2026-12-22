@@ -1,8 +1,8 @@
 // IGTMAPSIG : la carte, ses fonds de carte et le menu des couches.
 
 // Numéro de version, affiché en bas à droite de la carte.
-// À augmenter à chaque mise à jour, avec VERSION_PAGE (index.html) et APP (sw.js) : 3.17, 3.18...
-const VERSION_APP = '3.18';
+// À augmenter à chaque mise à jour, avec VERSION_PAGE (index.html) et APP (sw.js) : 3.18, 3.19...
+const VERSION_APP = '3.19';
 
 // La page (index.html) et les fichiers js/ doivent être de la même version. Juste après une mise à jour, avec une
 // connexion lente, un téléphone pouvait montrer l'ancienne page gardée sans connexion avec les nouveaux fichiers :

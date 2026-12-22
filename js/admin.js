@@ -3,7 +3,7 @@
 // le code de l'application est public, la sécurité ne repose jamais sur un bouton caché.
 // Les cartes (justificatifs) ne s'ouvrent que par un lien signé de 2 minutes ; elles sont supprimées
 // 30 jours après la décision, à chaque ouverture de cet espace (par le service de stockage de Supabase).
-// A besoin de compte.js, chargé avant lui.
+// A besoin de compte.js, chargé avant lui, et de site.js (version 3.19 : l'onglet « Site officiel »).
 const Admin = (() => {
   const $ = id => document.getElementById(id);
   const I = () => Compte.interne;
@@ -129,6 +129,20 @@ const Admin = (() => {
     affectations = a.error ? [] : a.data || [];
     dire('');
     dessiner();
+    chargerSite(); // version 3.19 : le site se charge à part, sans retarder les comptes
+  }
+  // ---------- Le site officiel (version 3.19) : ses données, et le chiffre rouge des messages non lus ----------
+  const outilsSite = () => ({el, bouton, dire, client: () => I().client(), majPastille});
+  function majPastille() {
+    const n = typeof SiteAdmin === 'undefined' ? 0 : SiteAdmin.nonLus();
+    $('ad-nb-messages').textContent = n ? String(n) : '';
+    $('ad-nb-messages').title = n ? n + (n > 1 ? ' messages non lus' : ' message non lu') : '';
+  }
+  async function chargerSite() {
+    if (typeof SiteAdmin === 'undefined') return;
+    try { await SiteAdmin.charger(I().client()); } catch (e) { return; }
+    majPastille();
+    if (onglet === 'site' && !ficheId && document.body.classList.contains('admin')) dessiner();
   }
   function dessiner() {
     const demandes = comptes.filter(c => c.statut === 'EN_ATTENTE');
@@ -141,6 +155,8 @@ const Admin = (() => {
     if (ficheId) return;
     if (onglet === 'journal') return dessinerJournal(zone);
     if (onglet === 'listes') return dessinerListes(zone);
+    if (onglet === 'site') return typeof SiteAdmin === 'undefined' ? zone.appendChild(el('p', 'L\'onglet du site ne s\'est pas chargé.', 'ad-vide'))
+      : SiteAdmin.dessiner(zone, outilsSite()); // version 3.19
     const liste = onglet === 'demandes' ? demandes : comptes.filter(c => c.role !== 'admin');
     if (!liste.length) return zone.appendChild(el('p', onglet === 'demandes' ? 'Aucune demande en attente.' : 'Aucun compte.', 'ad-vide'));
     const ul = el('ul', null, 'ad-comptes');
@@ -162,12 +178,19 @@ const Admin = (() => {
       carte_supprimee: 'Carte supprimée (30 jours)', approbation_initiale: 'Approbation initiale', promotion_admin: 'Administrateur nommé',
       liste_insert: 'Liste : ajout', liste_update: 'Liste : renommée', liste_delete: 'Liste : supprimée', fiche_insert: 'Fiche remplie par l\'administrateur',
       fiche_update: 'Fiche corrigée par l\'administrateur', fiche_delete: 'Fiche supprimée', affectation_ajoutee: 'Affectation ajoutée',
-      affectation_retiree: 'Affectation retirée'};
+      affectation_retiree: 'Affectation retirée', site_message: 'Site : nouveau message', site_rendu_public: 'Site rendu public',
+      site_rendu_prive: 'Site remis en privé'};
+    const SITE_T = {site_sections: 'texte', site_fonctionnalites: 'fonctionnalité', site_versions: 'version', site_acces: 'accès',
+      site_contact: 'coordonnées', site_messages: 'message'}; // version 3.19
+    const SITE_V = {site_insert: 'ajout', site_update: 'changement', site_delete: 'suppression'};
+    const siteQuoi = (j, m) => 'Site : ' + SITE_V[j.action] + ' (' + (SITE_T[j.resource_type] || j.resource_type)
+      + (m.email ? ' ' + m.email : m.nom ? ' « ' + m.nom + ' »' : j.resource_type === 'site_sections' ? ' « ' + j.resource_id + ' »' : '')
+      + (m.plateforme ? ' ' + m.plateforme + ' ' + (m.numero || '') : '') + (m.etat ? ', ' + m.etat : '') + ')';
     const ul = el('ul', null, 'ad-journal');
     for (const j of journal) {
       const m = j.metadata || {};
       const qui = noms[j.resource_type === 'compte' ? j.resource_id : m.compte] || '';
-      const quoi = (j.action === 'statut' ? 'Statut : ' + (m.avant || '?') + ' → ' + (m.apres || '?') : ACTIONS[j.action] || j.action)
+      const quoi = (j.action === 'statut' ? 'Statut : ' + (m.avant || '?') + ' → ' + (m.apres || '?') : SITE_V[j.action] ? siteQuoi(j, m) : ACTIONS[j.action] || j.action)
         + (m.libelle ? ' : ' + m.libelle : /^liste_/.test(j.action) && m.nom ? ' : ' + m.nom + (m.avant ? ' (avant : ' + m.avant + ')' : '') : '');
       ul.appendChild(el('li', heure(j.created_at) + ' — ' + quoi + (qui ? ' — ' + qui : '') + (j.reason ? ' — motif : ' + j.reason : '')));
     }
@@ -401,5 +424,5 @@ const Admin = (() => {
     if (c.contains('admin') && AUTRES.some(x => c.contains(x))) c.remove('admin');
   }).observe(document.body, {attributes: true, attributeFilter: ['class']});
 
-  return {ouvrir, etat: () => ({onglet, ficheId, comptes: comptes.length, journal: journal.length, listes: listes.institutions.length, affectations: affectations.length})};
+  return {ouvrir, etat: () => ({onglet, ficheId, comptes: comptes.length, journal: journal.length, listes: listes.institutions.length, affectations: affectations.length, site: typeof SiteAdmin === 'undefined' ? null : SiteAdmin.etat()})};
 })();

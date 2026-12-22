@@ -4,13 +4,13 @@ body{margin:0;font-family:sans-serif}
 
 /* Les deux boutons du bas */
 .btn{position:absolute;z-index:1000;bottom:var(--bas,40px);padding:12px 16px;font-size:15px;border:none;border-radius:10px;color:#fff}
-#gps{left:12px;background:#1a73e8}
+#gps{left:12px;background:#0E4D3A}
 #export{right:12px;background:#188038}
 
 /* Le choix Point / Ligne / Zone, en haut au milieu */
 #modes{position:absolute;z-index:1000;top:10px;left:50%;transform:translateX(-50%);display:flex;background:#fff;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.3);overflow:hidden}
 #modes button{border:none;background:none;padding:10px 12px;font-size:15px;color:#333}
-#modes button.actif{background:#1a73e8;color:#fff}
+#modes button.actif{background:#0E4D3A;color:#fff}
 @media (max-width:350px){#modes button{padding:9px 8px;font-size:14px}}
 
 /* Le panneau du dessin : visible seulement pendant le dessin d'une ligne ou d'une zone */
@@ -20,7 +20,7 @@ body.dessin .btn{display:none}
 #mesure-dessin{font-size:15px;margin-bottom:10px}
 #panneau-dessin .row button{padding:12px 4px;font-size:15px}
 #retirer,#annuler-dessin{background:#eee}
-#terminer{background:#1a73e8;color:#fff}
+#terminer{background:#0E4D3A;color:#fff}
 
 /* Le formulaire de collecte */
 #form{display:none;position:absolute;z-index:2000;left:12px;right:12px;bottom:12px;max-height:85vh;overflow-y:auto;background:#fff;padding:16px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.3)}
@@ -30,7 +30,7 @@ body.dessin .btn{display:none}
 .row{display:flex;gap:10px}
 .row button{flex:1;padding:12px;font-size:16px;border:none;border-radius:8px}
 #annuler{background:#eee}
-#enregistrer{background:#1a73e8;color:#fff}
+#enregistrer{background:#0E4D3A;color:#fff}
 
 /* L'épingle des points et la bulle d'information */
 .epingle svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
@@ -124,7 +124,7 @@ body.thematique #panneau-thematique{display:block}
 #th-conseil{font-size:13px;color:#5d4037;background:#fff8e1;border-radius:8px;padding:8px 10px;margin:2px 0 8px}
 #th-conseil:empty{display:none}
 #th-effacer,#th-fermer{background:#eee}
-#th-afficher{background:#1a73e8;color:#fff}
+#th-afficher{background:#0E4D3A;color:#fff}
 .legende-thematique{max-width:230px}
 .legende-thematique .effectif{color:#888}
 .cercles-legende{display:block;margin:4px 0;font-size:11px}
@@ -145,7 +145,7 @@ body.miseenpage #panneau-miseenpage{display:block}
 #mp-apercu{margin:10px 0 12px;border:1px solid #ccc;box-shadow:0 1px 4px rgba(0,0,0,.2);font-size:13px;color:#555}
 #mp-apercu svg{display:block;width:100%;height:auto}
 #mp-fermer{background:#eee}
-#mp-image,#mp-pdf{background:#1a73e8;color:#fff}
+#mp-image,#mp-pdf{background:#0E4D3A;color:#fff}
 #mp-partager{display:block;width:100%;margin-top:10px;padding:12px;font-size:16px;border:none;border-radius:8px;background:#188038;color:#fff}
 #panneau-miseenpage button:disabled{opacity:.6}
 #mp-note{display:block;font-size:12px;color:#777;margin-top:10px}
@@ -162,17 +162,17 @@ body.table #panneau-table{display:flex}
 #ta-conteneur{flex:1 1 auto;min-height:0;overflow:auto;border:1px solid #ddd;border-radius:8px}
 #ta-table{border-collapse:collapse;width:100%;font-size:14px}
 #ta-table th{position:sticky;top:0;z-index:1;background:#f1f3f4;text-align:left;padding:8px 10px;white-space:nowrap;cursor:pointer;user-select:none;border-bottom:1px solid #ddd}
-#ta-table th.trie{color:#1a73e8}
+#ta-table th.trie{color:#0E4D3A}
 #ta-table td{padding:8px 10px;border-top:1px solid #eee;white-space:nowrap}
 #ta-table tbody tr{cursor:pointer}
-#ta-table tbody tr:hover,#ta-table tbody tr:active{background:#e8f0fe}
+#ta-table tbody tr:hover,#ta-table tbody tr:active{background:#E3F1EA}
 #ta-table td.ta-nom{font-weight:600}
 /* La colonne du nom reste à gauche quand le tableau glisse sur le côté (téléphone).
    left:-1px : elle déborde d'un pixel sous le bord, pour que rien ne dépasse à sa gauche sur les écrans à haute densité. */
 #ta-table th[data-cle="nom"],#ta-table td.ta-nom{position:sticky;left:-1px;max-width:min(45vw,260px);overflow:hidden;text-overflow:ellipsis;box-shadow:inset -1px 0 0 #ddd}
 #ta-table td.ta-nom{background:#fff}
 #ta-table th[data-cle="nom"]{z-index:2}
-#ta-table tbody tr:hover td.ta-nom,#ta-table tbody tr:active td.ta-nom{background:#e8f0fe}
+#ta-table tbody tr:hover td.ta-nom,#ta-table tbody tr:active td.ta-nom{background:#E3F1EA}
 #ta-table td.ta-desc{max-width:220px;overflow:hidden;text-overflow:ellipsis}
 #ta-table td.ta-mesure{text-align:right}
 .ta-pastille{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px;border-radius:50%}
@@ -183,8 +183,8 @@ body.table #panneau-table{display:flex}
 #ta-resume{margin:8px 0 2px;font-size:13px;color:#444}
 #ta-aide{display:block;font-size:12px;color:#777;margin:2px 0 10px}
 /* Une recherche ou une liste qui cache des éléments : la case en bleu, et le bouton pour tout revoir */
-#ta-recherche.actif,#ta-type.actif,#ta-cat.actif{border-color:#1a73e8;background:#e8f0fe}
-#ta-tout{display:none;width:100%;box-sizing:border-box;margin:4px 0 8px;padding:10px;font-size:15px;border:1px solid #1a73e8;border-radius:8px;background:#e8f0fe;color:#1a73e8;cursor:pointer}
+#ta-recherche.actif,#ta-type.actif,#ta-cat.actif{border-color:#0E4D3A;background:#E3F1EA}
+#ta-tout{display:none;width:100%;box-sizing:border-box;margin:4px 0 8px;padding:10px;font-size:15px;border:1px solid #0E4D3A;border-radius:8px;background:#E3F1EA;color:#0E4D3A;cursor:pointer}
 #ta-imports{display:none;font-size:12px;color:#8e24aa;margin:0 0 10px}
 #ta-fermer{background:#eee}
 
@@ -196,7 +196,7 @@ body.recherche #panneau-recherche{display:flex}
 #re-info{margin:2px 0 6px;font-size:13px;color:#555}
 #re-resultats{list-style:none;margin:0;padding:0;overflow:auto;flex:1 1 auto;min-height:0;border-top:1px solid #eee}
 #re-resultats li{padding:9px 4px;border-bottom:1px solid #eee;cursor:pointer;line-height:1.35}
-#re-resultats li:hover,#re-resultats li:active{background:#e8f0fe}
+#re-resultats li:hover,#re-resultats li:active{background:#E3F1EA}
 #re-resultats .re-type{font-size:12px;color:#fff;background:#5f6368;border-radius:10px;padding:1px 7px;margin-left:4px;white-space:nowrap}
 #re-resultats small{display:block;color:#666;font-size:12px}
 #re-source{display:block;font-size:11px;color:#777;margin:8px 0}
@@ -204,7 +204,7 @@ body.recherche #panneau-recherche{display:flex}
 
 /* Le projet ouvert, sous les boutons Point / Ligne / Zone / Info ; le toucher ouvre « Mes projets » */
 #btn-projet{position:absolute;z-index:1000;top:62px;left:50%;transform:translateX(-50%);max-width:min(70vw,360px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:none;border-radius:16px;background:#fff;color:#333;padding:6px 12px;font-size:14px;box-shadow:0 1px 5px rgba(0,0,0,.35);cursor:pointer}
-#ta-projet{display:block;font-size:12px;color:#1a73e8;margin-top:2px}
+#ta-projet{display:block;font-size:12px;color:#0E4D3A;margin-top:2px}
 /* Le panneau « Mes projets » */
 #panneau-projets{display:none;position:absolute;z-index:2000;left:12px;right:56px;bottom:12px;box-sizing:border-box;max-height:85vh;flex-direction:column;background:#fff;padding:16px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.3)}
 body.projets #panneau-projets{display:flex}
@@ -213,12 +213,12 @@ body.projets #panneau-projets{display:flex}
 #pr-liste{list-style:none;margin:0;padding:0;overflow:auto;flex:1 1 auto;min-height:0;border-top:1px solid #eee}
 #pr-liste li{padding:10px 6px;border-bottom:1px solid #eee;cursor:pointer;line-height:1.35}
 #pr-liste li:hover,#pr-liste li:active{background:#f1f3f4}
-#pr-liste li.ouvert{background:#e8f0fe}
+#pr-liste li.ouvert{background:#E3F1EA}
 #pr-liste small{display:block;color:#666;font-size:12px}
-.pr-ouvert{font-size:12px;color:#1a73e8;margin-left:4px}
+.pr-ouvert{font-size:12px;color:#0E4D3A;margin-left:4px}
 .pr-nouveau{display:flex;gap:8px;margin:12px 0 8px}
 #pr-nom{flex:1;min-width:0;box-sizing:border-box;padding:10px;font-size:16px;border:1px solid #ccc;border-radius:8px}
-#pr-creer{padding:10px 12px;font-size:15px;border:none;border-radius:8px;background:#1a73e8;color:#fff;white-space:nowrap}
+#pr-creer{padding:10px 12px;font-size:15px;border:none;border-radius:8px;background:#0E4D3A;color:#fff;white-space:nowrap}
 .pr-actions{font-size:14px;margin:4px 0 2px}
 #pr-renommer,#pr-supprimer,#pr-fermer{background:#eee}
 #pr-supprimer:disabled{opacity:.5}
@@ -230,7 +230,7 @@ body.projets #panneau-projets{display:flex}
 #form > .row{position:sticky;bottom:-16px;z-index:1;background:#fff;margin:0 -16px -16px;padding:10px 16px 16px;box-shadow:0 -1px 0 #e5e5e5}
 
 /* Les questions du projet dans le formulaire de collecte (formulaires.js) */
-.fq-titre{font-weight:bold;font-size:14px;color:#1a73e8;border-top:1px solid #ddd;padding-top:10px;margin:2px 0 6px}
+.fq-titre{font-weight:bold;font-size:14px;color:#0E4D3A;border-top:1px solid #ddd;padding-top:10px;margin:2px 0 6px}
 .fq-etoile{color:#d93025;font-weight:bold}
 #form fieldset.fq-groupe{border:1px solid #ccc;border-radius:8px;margin:6px 0 12px;padding:2px 10px 6px;min-width:0}
 #form fieldset.fq-groupe legend{padding:0 4px;font-size:15px}
@@ -247,7 +247,7 @@ body.questions #panneau-questions{display:block}
 .fq-explication{display:block;font-size:12px;color:#666;margin:4px 0 8px}
 #fq-liste{list-style:none;margin:0;padding:0;border-top:1px solid #eee}
 #fq-liste li{display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid #eee}
-#fq-liste li.en-edition{background:#e8f0fe}
+#fq-liste li.en-edition{background:#E3F1EA}
 .fq-q{flex:1;min-width:0;line-height:1.35;overflow-wrap:anywhere}
 .fq-q small{display:block;color:#666;font-size:12px}
 .fq-boutons{display:flex;gap:4px;flex:none}
@@ -262,7 +262,7 @@ body.questions #panneau-questions{display:block}
 #fq-type-bloque:empty{display:none}
 #fq-edition label.case{display:flex;align-items:center;gap:8px;margin:12px 0;font-size:15px;color:#222}
 #fq-annuler{background:#eee}
-#fq-enregistrer{background:#1a73e8;color:#fff}
+#fq-enregistrer{background:#0E4D3A;color:#fff}
 #fq-copie{margin-top:14px}
 #fq-copie label{display:block;font-size:14px;color:#444;margin-bottom:4px}
 .fq-ligne{display:flex;gap:8px}
@@ -270,7 +270,7 @@ body.questions #panneau-questions{display:block}
 #fq-copier{padding:10px 14px;font-size:15px;border:none;border-radius:8px;background:#188038;color:#fff}
 .fq-fin{margin-top:14px}
 #fq-fermer{background:#eee}
-#pr-questions{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:11px;font-size:15px;border:1px solid #1a73e8;border-radius:8px;background:#e8f0fe;color:#1a73e8;cursor:pointer}
+#pr-questions{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:11px;font-size:15px;border:1px solid #0E4D3A;border-radius:8px;background:#E3F1EA;color:#0E4D3A;cursor:pointer}
 
 /* Les réponses dans la table attributaire : les textes longs sont coupés, les nombres alignés à droite */
 #ta-table td.ta-q{max-width:200px;overflow:hidden;text-overflow:ellipsis}
@@ -282,15 +282,15 @@ body.questions #panneau-questions{display:block}
 .gps-moyenne{color:#b06000;font-weight:bold}
 .gps-faible{color:#d93025;font-weight:bold}
 .gps-conseil{color:#5f6368;font-size:12px}
-#preciser{margin-left:4px;padding:4px 10px;font-size:13px;border:1px solid #1a73e8;border-radius:6px;background:#e8f0fe;color:#1a73e8;cursor:pointer}
+#preciser{margin-left:4px;padding:4px 10px;font-size:13px;border:1px solid #0E4D3A;border-radius:6px;background:#E3F1EA;color:#0E4D3A;cursor:pointer}
 #preciser:disabled{opacity:.7;cursor:default}
-#gps-message{font-size:12px;color:#1a73e8}
+#gps-message{font-size:12px;color:#0E4D3A}
 #gps-message:empty{display:none}
 .bulle-position,.info-coords{color:#5f6368;line-height:1.45}
 
 /* Une ligne ou une zone tracée au GPS, en marchant (parcours.js) : le bouton du panneau de dessin, puis le panneau du bas,
    à la place des boutons (les boutons Point / Ligne / Zone / Info reviennent à la fin du tracé) */
-#dessin-gps{display:block;width:100%;box-sizing:border-box;margin:0 0 10px;padding:10px;font-size:15px;border:1px solid #1a73e8;border-radius:8px;background:#e8f0fe;color:#1a73e8;cursor:pointer}
+#dessin-gps{display:block;width:100%;box-sizing:border-box;margin:0 0 10px;padding:10px;font-size:15px;border:1px solid #0E4D3A;border-radius:8px;background:#E3F1EA;color:#0E4D3A;cursor:pointer}
 #panneau-parcours{display:none;position:absolute;z-index:1500;left:12px;right:12px;bottom:var(--bas,40px);box-sizing:border-box;max-height:calc(100% - 130px);overflow-y:auto;background:#fff;padding:12px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.3);font-size:15px}
 @media (min-width:700px){#panneau-parcours{right:auto;width:440px}}
 body.parcours #panneau-parcours{display:block}
@@ -313,17 +313,17 @@ body.pa-reglages #pa-enregistrement{display:none}
 .pa-bloc{white-space:nowrap}
 .pa-details{font-size:14px;color:#444}
 .pa-depart{color:#188038}
-#pa-message{font-size:13px;color:#1a73e8;margin-top:6px;line-height:1.4}
+#pa-message{font-size:13px;color:#0E4D3A;margin-top:6px;line-height:1.4}
 #pa-message:empty{display:none}
 #pa-conseil{display:block;font-size:12px;color:#5f6368;margin-top:6px;line-height:1.4}
 .pa-alerte{display:block;margin-top:4px;color:#b06000;font-weight:bold}
-#pa-suivre{display:none;width:100%;box-sizing:border-box;margin-top:8px;padding:8px;font-size:14px;border:1px solid #1a73e8;border-radius:8px;background:#fff;color:#1a73e8;cursor:pointer}
+#pa-suivre{display:none;width:100%;box-sizing:border-box;margin-top:8px;padding:8px;font-size:14px;border:1px solid #0E4D3A;border-radius:8px;background:#fff;color:#0E4D3A;cursor:pointer}
 #panneau-parcours .row{margin-top:10px}
 #panneau-parcours .row button{padding:12px 4px;font-size:15px}
-#pa-sommet{background:#e8f0fe;color:#1a73e8}
+#pa-sommet{background:#E3F1EA;color:#0E4D3A}
 #pa-pause,#pa-retirer,#pa-annuler,#pa-fermer{background:#eee}
 #pa-pause.pa-reprendre{background:#188038;color:#fff}
-#pa-terminer,#pa-commencer{background:#1a73e8;color:#fff}
+#pa-terminer,#pa-commencer{background:#0E4D3A;color:#fff}
 #panneau-parcours button:disabled{opacity:.45}
 
 /* La carte sans connexion (horsligne.js) : le bouton en bas du menu des couches, le panneau, la croix violette et le message */
@@ -360,21 +360,21 @@ body.compte #panneau-compte{display:block}
 .cp-explication{display:block;font-size:13px;color:#555;margin:6px 0 12px;line-height:1.4}
 #panneau-compte input{display:block;width:100%;box-sizing:border-box;margin:0 0 10px;padding:10px;font-size:16px;border:1px solid #ccc;border-radius:8px}
 #panneau-compte .row{margin-top:8px}
-#cp-connexion,#cp-synchro,#cp-changer{background:#1a73e8;color:#fff}
+#cp-connexion,#cp-synchro,#cp-changer{background:#0E4D3A;color:#fff}
 #cp-creer,#cp-deconnexion,#cp-fermer{background:#eee;color:#222}
 #cp-changer{display:block;width:100%;padding:12px;font-size:16px;border:none;border-radius:8px}
 #panneau-compte button:disabled{opacity:.6}
-.cp-lien{display:block;margin:6px 0 0;padding:8px 0;border:none;background:none;color:#1a73e8;font-size:14px;text-decoration:underline;cursor:pointer}
+.cp-lien{display:block;margin:6px 0 0;padding:8px 0;border:none;background:none;color:#0E4D3A;font-size:14px;text-decoration:underline;cursor:pointer}
 .cp-qui{margin:4px 0 8px;font-size:14px;word-break:break-all}
 #cp-etat,#cp-message{font-size:14px;line-height:1.4;margin:10px 0 0}
-#cp-message{color:#1a73e8}
+#cp-message{color:#0E4D3A}
 #cp-etat:empty,#cp-message:empty{display:none}
 /* La demande de compte et son statut (version 3.12) */
 .cp-sous-titre{display:block;font-size:14px;margin:2px 0 8px}
 .cp-choix{margin:0 0 10px}
 .cp-choix label{display:flex;align-items:center;gap:10px;padding:9px 10px;margin:0 0 6px;border:1px solid #ccc;border-radius:8px;font-size:15px;line-height:1.3;cursor:pointer}
 #panneau-compte .cp-choix input{display:inline-block;flex:0 0 auto;width:20px;height:20px;margin:0;padding:0}
-.cp-choix label:has(input:checked){border-color:#1a73e8;background:#e8f0fe}
+.cp-choix label:has(input:checked){border-color:#0E4D3A;background:#E3F1EA}
 #cp-demande{margin:0 0 10px;padding:10px 12px;border-radius:8px;background:#f1f3f4}
 #cp-statut{margin:0;font-size:15px;font-weight:bold}
 #cp-statut-detail{margin:6px 0 0}
@@ -398,13 +398,13 @@ body.admin #panneau-admin{display:block}
 #ad-qr[hidden]{display:none}
 #ad-secret{word-break:break-all}
 .ad-onglets{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}
-#panneau-admin .ad-onglets button.actif{background:#1a73e8;color:#fff;border-color:#1a73e8}
+#panneau-admin .ad-onglets button.actif{background:#0E4D3A;color:#fff;border-color:#0E4D3A}
 #panneau-admin .cp-lien{border:none;background:none;padding:4px 0}
 #ad-actualiser{margin-left:auto !important}
 .ad-comptes,.ad-journal,.ad-cartes{list-style:none;margin:6px 0;padding:0}
 .ad-comptes li,.ad-cartes li{padding:8px 0;border-bottom:1px solid #eee;font-size:14px;line-height:1.4}
 .ad-journal li{padding:4px 0;border-bottom:1px solid #f1f3f4;font-size:13px}
-#panneau-admin .ad-compte{font-weight:bold;border:none;padding:0 4px 0 0;background:none;color:#1a73e8;text-align:left}
+#panneau-admin .ad-compte{font-weight:bold;border:none;padding:0 4px 0 0;background:none;color:#0E4D3A;text-align:left}
 .ad-actions{display:block;margin-top:4px}
 .ad-titre{font-size:17px;font-weight:bold;margin:8px 0 2px}
 .ad-vide{color:#555;font-size:14px}
@@ -415,7 +415,7 @@ body.admin #panneau-admin{display:block}
 #cp-equipes{margin-top:14px;padding-top:12px;border-top:1px solid #eee}
 .cp-ligne{display:flex;gap:8px;margin:0 0 8px}
 .cp-ligne input{flex:1 1 auto;min-width:0;margin:0 !important}
-.cp-ligne button{flex:0 0 auto;padding:10px 14px;border:none;border-radius:8px;background:#1a73e8;color:#fff;font-size:15px;cursor:pointer}
+.cp-ligne button{flex:0 0 auto;padding:10px 14px;border:none;border-radius:8px;background:#0E4D3A;color:#fff;font-size:15px;cursor:pointer}
 #cp-liste-equipes{list-style:none;margin:0 0 10px;padding:0}
 #cp-liste-equipes li{padding:8px 0;border-bottom:1px solid #eee;font-size:14px;line-height:1.45}
 #cp-liste-equipes .cp-vide{color:#666;font-size:13px}
@@ -433,7 +433,7 @@ body.admin #panneau-admin{display:block}
 .ex-choix b{display:block;margin-bottom:4px}
 .ex-choix small{display:block;color:#555;font-size:13px;line-height:1.35}
 .ex-choix:disabled{opacity:.55;cursor:default}
-#ex-message{font-size:13px;color:#1a73e8;margin:4px 0}
+#ex-message{font-size:13px;color:#0E4D3A;margin:4px 0}
 #ex-message:empty{display:none}
 #ex-fermer{background:#eee}
 
@@ -461,7 +461,7 @@ body.revision #panneau-revision{display:flex}
 #rv-resultat{font-size:19px}
 #rv-message{margin:0}
 #rv-erreurs{margin:0;padding-left:20px;max-height:22vh;overflow:auto}
-#rv-commencer,#rv-suivant,#rv-rejouer{background:#1a73e8;color:#fff}
+#rv-commencer,#rv-suivant,#rv-rejouer{background:#0E4D3A;color:#fff}
 #rv-commencer:disabled{opacity:.5}
 #rv-fermer,#rv-arreter,#rv-revoir,#rv-autre,#rv-quitter{background:#eee}
 .leaflet-tooltip.rv-nom{background:rgba(255,255,255,.92);border:none;box-shadow:0 1px 4px rgba(0,0,0,.35);font-weight:bold;font-size:13px;padding:2px 6px;color:#111}
@@ -476,15 +476,15 @@ body.revision .leaflet-control-attribution{display:none}
 
 /* La sémiologie graphique (js/semiologie.js, version 3.7) : les onglets du choix, la fiche des règles et le jeu */
 .rv-onglets{display:flex;gap:6px}
-.rv-onglets button{flex:1;padding:8px 4px;border:1px solid #1a73e8;border-radius:8px;background:#fff;color:#1a73e8;font-size:14px}
-.rv-onglets button.actif{background:#1a73e8;color:#fff}
+.rv-onglets button{flex:1;padding:8px 4px;border:1px solid #0E4D3A;border-radius:8px;background:#fff;color:#0E4D3A;font-size:14px}
+.rv-onglets button.actif{background:#0E4D3A;color:#fff}
 #rv-partie-carte,#rv-partie-semio{display:flex;flex-direction:column;gap:8px}
 #panneau-revision[data-partie="semio"] #rv-partie-carte,#panneau-revision:not([data-partie="semio"]) #rv-partie-semio{display:none}
-.rv-gros{padding:12px;font-size:15px;border:1px solid #1a73e8;border-radius:8px;background:#e8f0fe;color:#174ea6;text-align:left}
+.rv-gros{padding:12px;font-size:15px;border:1px solid #0E4D3A;border-radius:8px;background:#E3F1EA;color:#0A3A2B;text-align:left}
 #panneau-revision[data-etat="regles"] #rv-regles,#panneau-revision[data-etat="semio"] #rv-semio,#panneau-revision[data-etat="semio-fin"] #rv-semio-fin{display:flex}
 #panneau-revision[data-etat="regles"]{max-height:86vh}
 #rv-regles p{margin:0;font-size:14px}
-#rv-regles h4{margin:8px 0 0;font-size:15px;color:#174ea6}
+#rv-regles h4{margin:8px 0 0;font-size:15px;color:#0A3A2B}
 #rv-regles ul,#rv-regles ol{margin:0;padding-left:20px;font-size:14px}
 #rv-regles li{margin:2px 0}
 #rv-regles .rv-tete{align-items:center;color:#222}
@@ -512,7 +512,7 @@ body.revision .leaflet-control-attribution{display:none}
 #rv-s-retour.juste{color:#1b5e20}
 #rv-s-retour.faux{color:#b71c1c}
 #rv-s-erreur{padding:9px;border:1px solid #ef6c00;border-radius:8px;background:#fff3e0;color:#e65100;font-size:14px}
-#rv-s-suivant,#rv-s-rejouer{background:#1a73e8;color:#fff}
+#rv-s-suivant,#rv-s-rejouer{background:#0E4D3A;color:#fff}
 #rv-s-arreter,#rv-s-menu,#rv-fermer-semio{background:#eee}
 #rv-s-resultat{font-size:19px}
 #rv-s-message{margin:0}
@@ -536,24 +536,24 @@ body.revision .leaflet-control-attribution{display:none}
 #panneau-revision[data-etat="semio2"] #rv-semio2,#panneau-revision[data-etat="semio2-fin"] #rv-semio2-fin{display:flex}
 @media (max-width:699px){#panneau-revision[data-etat="semio2"]{max-height:55vh}}
 #rv-semio2>.row{position:sticky;bottom:-14px;padding:6px 0 4px;background:#fff}
-#rv-n2-etape{margin:0;font-weight:bold;color:#174ea6}
+#rv-n2-etape{margin:0;font-weight:bold;color:#0A3A2B}
 #rv-n2-contenu{display:flex;flex-direction:column;gap:6px}
 #rv-n2-retour{margin:0;min-height:1.2em;font-size:14px}
 #rv-n2-retour.faux{color:#b71c1c}
 .rv-n2-entrees{display:flex;flex-direction:column;gap:5px}
 .rv-n2-entree,.rv-n2-repr{display:flex;align-items:center;gap:8px;padding:7px 8px;border:1px solid #ccc;border-radius:8px;background:#fff;color:#222;font-size:14px;text-align:left}
-.rv-n2-entree.actif,.rv-n2-repr.actif{border:2px solid #1a73e8;background:#e8f0fe}
+.rv-n2-entree.actif,.rv-n2-repr.actif{border:2px solid #0E4D3A;background:#E3F1EA}
 .rv-vide{display:inline-flex;align-items:center;justify-content:center;color:#999;font-size:10px;font-style:normal;background:#fff}
 .rv-n2-palette{display:flex;flex-direction:column;gap:4px}
 .rv-n2-famille{display:flex;gap:4px}
 .rv-n2-nuance{width:34px;height:26px;padding:0;border:1px solid #999;border-radius:5px}
-.rv-n2-nuance.actif,.rv-n2-forme.actif,.rv-n2-taille.actif{outline:3px solid #1a73e8;outline-offset:1px}
+.rv-n2-nuance.actif,.rv-n2-forme.actif,.rv-n2-taille.actif{outline:3px solid #0E4D3A;outline-offset:1px}
 .rv-n2-ligne{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .rv-n2-ligne>span{width:58px;color:#555;font-size:13px}
 .rv-n2-couleurs{align-items:flex-start}
 .rv-n2-forme,.rv-n2-taille{display:inline-flex;align-items:center;padding:5px 8px;border:1px solid #bbb;border-radius:6px;background:#fff;font-size:13px}
 .rv-n2-demande{margin:0;font-size:16px}
-.rv-n2-donnees summary{color:#174ea6;cursor:pointer;font-size:14px}
+.rv-n2-donnees summary{color:#0A3A2B;cursor:pointer;font-size:14px}
 .rv-n2-donnees table{width:100%;border-collapse:collapse;font-size:13px}
 .rv-n2-donnees td{padding:3px;border-bottom:1px solid #eee}
 .rv-n2-champ{display:flex;flex-direction:column;gap:4px;font-size:14px}
@@ -566,7 +566,7 @@ body.revision .leaflet-control-attribution{display:none}
 .rv-n2-total{margin:0;font-size:16px}
 #rv-n2-annuler{padding:8px;border:1px solid #bbb;border-radius:8px;background:#fff;font-size:14px}
 #rv-n2-voir{padding:9px;border:1px solid #2e7d32;border-radius:8px;background:#e8f5e9;color:#1b5e20;font-size:14px}
-#rv-n2-suivant,#rv-n2-rejouer{background:#1a73e8;color:#fff}
+#rv-n2-suivant,#rv-n2-rejouer{background:#0E4D3A;color:#fff}
 #rv-n2-arreter,#rv-n2-menu{background:#eee}
 #rv-n2-resultat{font-size:19px}
 #rv-n2-message{margin:0}
@@ -607,7 +607,7 @@ body.comparaison #modes,body.comparaison #btn-projet,body.comparaison #gps,body.
    au-dessus de la carte (rendue inactive par js/compte.js). html.verrou-tot : la même chose dès le chargement, avant js/compte.js. */
 #cp-entree{display:none;text-align:center;margin:8px 0 18px}
 #cp-entree img{display:block;margin:0 auto 8px;border-radius:16px}
-#cp-entree h1{margin:0 0 8px;font-size:24px;color:#1a73e8}
+#cp-entree h1{margin:0 0 8px;font-size:24px;color:#0E4D3A}
 #cp-entree p{margin:0;color:#444;font-size:15px;line-height:1.45}
 body.verrou #panneau-compte,html.verrou-tot #panneau-compte{display:block;position:fixed;z-index:3000;top:0;bottom:0;left:0;right:0;width:auto;max-height:none;border-radius:0;box-shadow:none;padding:24px max(16px,calc((100% - 480px) / 2))}
 body.verrou #cp-entree,html.verrou-tot #cp-entree{display:block}
@@ -638,7 +638,7 @@ body.pro #panneau-pro{display:block}
 .pro-portees,.pro-etudiants,.pro-projets{list-style:none;margin:6px 0;padding:0}
 .pro-portees li{font-size:14px;padding:2px 0}
 .pro-etudiants li,.pro-projets li{padding:8px 0;border-bottom:1px solid #eee;font-size:14px;line-height:1.4}
-#panneau-pro .pro-nom{font-weight:bold;border:none;padding:0 4px 0 0;background:none;color:#1a73e8;text-align:left}
+#panneau-pro .pro-nom{font-weight:bold;border:none;padding:0 4px 0 0;background:none;color:#0E4D3A;text-align:left}
 #pro-message:empty{display:none}
 #pro-apercu{position:absolute;z-index:1500;left:50%;transform:translateX(-50%);top:112px;max-width:calc(100% - 140px);box-sizing:border-box;background:#f3e5f5;color:#4a148c;border:1px solid #ce93d8;border-radius:10px;padding:8px 10px;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
 #pro-apercu[hidden]{display:none}
@@ -649,3 +649,43 @@ body.pro #panneau-pro{display:block}
 /* Version 3.18 : la bulle qui annonce le nouveau nom IGTMAPSIG, en bas, aux couleurs du logo ; elle ne bloque rien. */
 #nouveau-nom{position:fixed;z-index:3200;bottom:28px;left:50%;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:min(90vw,420px);padding:12px 16px;border-radius:12px;background:#0E4D3A;color:#F6F4EE;font-size:14px;line-height:1.4;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.25);pointer-events:none;opacity:0;transition:opacity .3s}
 #nouveau-nom.visible{opacity:1}
+
+/* Version 3.19 : le vert du logo (#0E4D3A) remplace le bleu des titres, des boutons et des choix actifs. */
+/* Version 3.19 : l'onglet « Site officiel » de l'administration, son chiffre rouge et l'aperçu du site */
+.ad-pastille:not(:empty){display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:#d93025;color:#fff;font-size:12px;font-weight:bold;line-height:18px;text-align:center}
+.si-etat{font-size:14px;margin:6px 0}
+.si-voir{margin:4px 0 8px}
+.si-onglets{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0;padding-top:8px;border-top:1px solid #eee}
+#panneau-admin .si-onglets button.actif{background:#E3F1EA;border-color:#0E4D3A;color:#0E4D3A;font-weight:bold}
+.si-liste{list-style:none;margin:6px 0;padding:0}
+.si-liste>li{padding:8px 0;border-bottom:1px solid #eee;font-size:14px;line-height:1.4}
+.si-info{color:#555}
+.si-groupe{font-weight:bold;margin:12px 0 2px}
+.si-formulaire{background:#f6faf8;border:1px solid #d6e6dc;border-radius:10px;padding:10px;margin:6px 0}
+.si-champ{display:block;font-size:13px;color:#444;margin-top:6px}
+#panneau-admin textarea{display:block;width:100%;box-sizing:border-box;margin:6px 0 8px;padding:10px;font-size:15px;line-height:1.4;border:1px solid #ccc;border-radius:8px;font-family:inherit;resize:vertical}
+.si-photo{margin:6px 0}
+.si-actions{margin-top:8px}
+#panneau-admin .si-date{display:inline-block;width:auto;margin:4px 2px;padding:6px;font-size:14px}
+.si-non-lu{background:#fff7f6}
+.si-texte-message{white-space:pre-wrap;margin:4px 0;font-size:14px}
+#si-apercu{position:fixed;inset:0;z-index:4000;background:#fff;overflow-y:auto;padding:0 0 40px}
+#si-apercu[hidden]{display:none}
+.si-ap-tete{position:sticky;top:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 14px;background:#0E4D3A;color:#fff}
+.si-ap-tete b{flex:1 1 200px}
+.si-ap-tete button{padding:8px 12px;border:1px solid #fff;border-radius:8px;background:transparent;color:#fff;cursor:pointer;font-size:14px}
+.si-ap-note{display:block;color:#555;padding:8px 14px}
+.si-ap-page{max-width:760px;margin:0 auto;padding:0 16px;color:#1f2a24;line-height:1.55}
+.si-ap-section{padding:18px 0;border-bottom:1px solid #e6ece8}
+.si-ap-section h1{font-size:26px;color:#0E4D3A;margin:4px 0 10px}
+.si-ap-section h2{font-size:21px;color:#0E4D3A;margin:4px 0 8px}
+.si-ap-section h4{margin:12px 0 4px}
+.si-ap-sur{display:block;color:#F08A24;font-weight:bold;text-transform:uppercase;letter-spacing:.04em;font-size:12px}
+.si-ap-section figure{margin:10px 0}
+.si-ap-section img{max-width:100%;border-radius:10px;display:block}
+.si-ap-section figcaption{font-size:12px;color:#666;margin-top:4px}
+.si-ap-brouillon{display:inline-block;background:#fff3cd;color:#7a5a00;border:1px solid #f0d58a;border-radius:6px;font-size:11px;font-weight:bold;padding:1px 6px;margin-bottom:4px}
+.si-ap-version button{padding:6px 10px;border:1px solid #0E4D3A;border-radius:8px;background:#0E4D3A;color:#fff;cursor:pointer;margin:0 6px}
+.si-ap-version small{display:block;color:#666;word-break:break-all}
+.si-ap-vide{color:#666;font-style:italic}
+.si-ap-pied{padding:18px 0;color:#555;font-size:13px}

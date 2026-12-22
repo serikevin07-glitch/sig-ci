@@ -270,6 +270,16 @@ SIG CI devient IGTMAPSIG : le titre, le nom de l’application installée, la ve
 
 Les noms internes ne changent pas : l’adresse /sig-ci/, le dépôt sig-ci, la base gardée dans le téléphone et la copie hors ligne. Les données de chaque appareil restent donc là où elles étaient.
 
+### Le site officiel dans l’administration (version 3.19)
+
+L’administration a un nouvel onglet, « 🌐 Site ». Il tient le contenu du site officiel d’IGTMAPSIG, qui reste privé : les textes des sections (en brouillon ou validés), les fonctionnalités, les versions à télécharger, les accès au site, les coordonnées et les messages du formulaire. Comme tout l’espace d’administration, il demande la double authentification, et la base vérifie elle-même chaque lecture et chaque changement.
+
+- Un texte validé est visible pour les personnes autorisées ; un brouillon reste dans l’administration. « Voir comme un visiteur » montre ce qu’une personne autorisée verra.
+- Une photo ajoutée est réduite à 1 600 pixels au plus et réenregistrée : elle est plus légère, et sa position GPS cachée disparaît.
+- Une version à télécharger part avec son empreinte SHA-256 ; la base ne la valide que si son fichier est bien dans l’espace « site ».
+- Un chiffre rouge, sur l’onglet, compte les messages du site non lus.
+- Les titres et les boutons prennent le vert du logo.
+
 ## Réviser la carte (version 3.6)
 
 Le bouton 🎓 ouvre un quiz sur la carte de la Côte d'Ivoire, qui marche aussi sans connexion.
