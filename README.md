@@ -258,6 +258,10 @@ Dans 🗂 (Mes projets), le bouton « ☁ Mon compte » ouvre le panneau du comp
 - Comment : l'appareil retient l'heure d'écriture (donnée par le serveur) de chaque version en ligne qu'il connaît. Un envoi ne remplace la version en ligne que si elle est toujours celle-là : sinon, rien n'est écrasé. Rien ne change dans la base (pas de migration).
 - À la première synchronisation après la mise à jour, SIG CI relit une fois tout le compte en ligne, pour connaître ces heures.
 
+### Le panneau « Mes projets » sur un petit téléphone (version 3.17)
+
+- Sur un petit écran, le panneau « Mes projets » laisse libre la colonne de boutons à droite de la carte (📋, 🎨, 🖨…), comme sur un grand écran. On peut donc ouvrir la table attributaire sans fermer d'abord le panneau.
+
 ## Réviser la carte (version 3.6)
 
 Le bouton 🎓 ouvre un quiz sur la carte de la Côte d'Ivoire, qui marche aussi sans connexion.
