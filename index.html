@@ -8,12 +8,12 @@
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#1a73e8">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<!-- ?v=3.14 et VERSION_PAGE : à changer à chaque version (comme VERSION_APP dans js/carte.js et APP dans sw.js). -->
-<link rel="stylesheet" href="css/style.css?v=3.14">
+<!-- ?v=3.15 et VERSION_PAGE : à changer à chaque version (comme VERSION_APP dans js/carte.js et APP dans sw.js). -->
+<link rel="stylesheet" href="css/style.css?v=3.15">
 <!-- La version de cette page (les fichiers js/ doivent avoir la même : voir js/carte.js), et le service worker (sw.js) :
      à chaque ouverture, on vérifie s'il existe une nouvelle version. -->
 <script>
-var VERSION_PAGE = '3.14';
+var VERSION_PAGE = '3.15';
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}));
 // Version 3.14 : SIG CI s'ouvre seulement pour un compte approuvé. Si cet appareil n'en connaît pas, la page d'entrée
 // s'affiche tout de suite, sans montrer la carte avant (js/compte.js vérifie ensuite, et revérifie le statut en ligne).
@@ -152,9 +152,18 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
         <input id="cp-fichier-carte" type="file" accept="image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf" aria-label="Photo ou PDF de la carte">
         <button id="cp-envoyer-carte" type="button">📤 Envoyer la carte</button>
       </div>
+      <!-- Ma fiche (version 3.15) : remplie pendant la demande ; ensuite, seul l'administrateur la change -->
+      <div id="cp-fiche" hidden>
+        <b class="cp-sous-titre">🗂 Ma fiche</b>
+        <small id="cp-fiche-aide" class="cp-explication"></small>
+        <div id="cp-fiche-champs"></div>
+        <button id="cp-fiche-enregistrer" type="button">💾 Enregistrer ma fiche</button>
+      </div>
     </div>
     <!-- Pour l'administrateur seulement (version 3.13) : la base vérifie aussi son rôle et sa double authentification -->
     <button id="cp-admin" type="button" hidden>🛡 Administration</button>
+    <!-- Pour les professionnels approuvés (version 3.15) : leurs étudiants affectés, en lecture seule -->
+    <button id="cp-pro" type="button" hidden>👩‍🏫 Espace professionnel</button>
     <!-- Les notifications envoyées par la base (version 3.13) -->
     <div id="cp-notifs" hidden>
       <b>🔔 Notifications <span id="cp-notifs-nb"></span></b>
@@ -196,6 +205,7 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
     <div class="ad-onglets" role="tablist">
       <button type="button" data-onglet="demandes" class="actif">Demandes <span id="ad-nb-demandes"></span></button>
       <button type="button" data-onglet="comptes">Comptes</button>
+      <button type="button" data-onglet="listes">Listes</button>
       <button type="button" data-onglet="journal">Journal</button>
       <button type="button" id="ad-actualiser" title="Actualiser">🔄</button>
     </div>
@@ -205,6 +215,20 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
   <p id="ad-message" role="status"></p>
   <div class="row"><button id="ad-fermer" type="button">Fermer</button></div>
 </div>
+
+<!-- L'espace professionnel (version 3.15, js/pro.js) : les étudiants affectés à un professionnel approuvé, et leurs projets,
+     en lecture seule. C'est la base qui décide de ce qu'il voit : ses affectations, faites par l'administrateur. -->
+<div id="panneau-pro">
+  <b>👩‍🏫 Espace professionnel</b>
+  <small class="cp-explication">Les étudiants qui te sont affectés et leurs projets, en lecture seule : tu ne peux rien y modifier.</small>
+  <p id="pro-resume"></p>
+  <div id="pro-perimetre"></div>
+  <div id="pro-liste"></div>
+  <p id="pro-message" role="status"></p>
+  <div class="row"><button id="pro-actualiser" type="button">🔄 Actualiser</button><button id="pro-fermer" type="button">Fermer</button></div>
+</div>
+<div id="pro-apercu" hidden><span id="pro-apercu-texte"></span>
+  <span class="row"><button id="pro-apercu-espace" type="button">👩‍🏫 Espace</button><button id="pro-apercu-fermer" type="button">Fermer l'aperçu</button></span></div>
 
 <!-- La carte sans connexion (« 📶 Carte sans connexion », en bas du menu des couches) : le fond Plan déjà regardé,
      gardé 7 jours sur le téléphone par le service worker (horsligne.js et sw.js) -->
@@ -547,33 +571,34 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
 <!-- La clé Esri de SIG CI (fond Satellite) : avant carte.js, qui s'en sert. -->
-<script src="js/cle-esri.js?v=3.14"></script>
-<script src="js/carte.js?v=3.14"></script>
-<script src="js/mesures.js?v=3.14"></script>
-<script src="js/db.js?v=3.14"></script>
-<script src="js/app.js?v=3.14"></script>
-<script src="js/regions.js?v=3.14"></script>
-<script src="js/analyses.js?v=3.14"></script>
-<script src="js/themes.js?v=3.14"></script>
-<script src="js/climat.js?v=3.14"></script>
-<script src="js/relief.js?v=3.14"></script>
-<script src="js/geologie.js?v=3.14"></script>
-<script src="js/imports.js?v=3.14"></script>
-<script src="js/cartes.js?v=3.14"></script>
-<script src="js/miseenpage.js?v=3.14"></script>
-<script src="js/table.js?v=3.14"></script>
-<script src="js/recherche.js?v=3.14"></script>
-<script src="js/projets.js?v=3.14"></script>
-<script src="js/formulaires.js?v=3.14"></script>
-<script src="js/dessin.js?v=3.14"></script>
-<script src="js/parcours.js?v=3.14"></script>
-<script src="js/horsligne.js?v=3.14"></script>
-<script src="js/export.js?v=3.14"></script>
-<script src="js/compte.js?v=3.14"></script>
-<script src="js/admin.js?v=3.14"></script>
-<script src="js/revision.js?v=3.14"></script>
-<script src="js/semiologie.js?v=3.14"></script>
-<script src="js/comparaison.js?v=3.14"></script>
+<script src="js/cle-esri.js?v=3.15"></script>
+<script src="js/carte.js?v=3.15"></script>
+<script src="js/mesures.js?v=3.15"></script>
+<script src="js/db.js?v=3.15"></script>
+<script src="js/app.js?v=3.15"></script>
+<script src="js/regions.js?v=3.15"></script>
+<script src="js/analyses.js?v=3.15"></script>
+<script src="js/themes.js?v=3.15"></script>
+<script src="js/climat.js?v=3.15"></script>
+<script src="js/relief.js?v=3.15"></script>
+<script src="js/geologie.js?v=3.15"></script>
+<script src="js/imports.js?v=3.15"></script>
+<script src="js/cartes.js?v=3.15"></script>
+<script src="js/miseenpage.js?v=3.15"></script>
+<script src="js/table.js?v=3.15"></script>
+<script src="js/recherche.js?v=3.15"></script>
+<script src="js/projets.js?v=3.15"></script>
+<script src="js/formulaires.js?v=3.15"></script>
+<script src="js/dessin.js?v=3.15"></script>
+<script src="js/parcours.js?v=3.15"></script>
+<script src="js/horsligne.js?v=3.15"></script>
+<script src="js/export.js?v=3.15"></script>
+<script src="js/compte.js?v=3.15"></script>
+<script src="js/admin.js?v=3.15"></script>
+<script src="js/pro.js?v=3.15"></script>
+<script src="js/revision.js?v=3.15"></script>
+<script src="js/semiologie.js?v=3.15"></script>
+<script src="js/comparaison.js?v=3.15"></script>
 <!-- Les fichiers js/ sont-ils de la même version que cette page ? Sinon (connexion lente juste après une mise à jour),
      la page se recharge : voir miseAJourIncomplete dans js/carte.js. -->
 <script>

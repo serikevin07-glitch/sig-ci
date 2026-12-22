@@ -15,6 +15,7 @@
 // « ☁ Mon compte » ; l'administrateur y trouve le bouton « 🛡 Administration » (admin.js). C'est toujours la base qui décide.
 // Version 3.14 : SIG CI s'ouvre seulement pour un compte approuvé. Sinon, ce panneau devient la page d'entrée (connexion,
 // demande de compte, statut). Sans réseau, on se fie au dernier statut connu sur l'appareil ; il est revérifié au retour du réseau.
+// Version 3.15 : la fiche (« 🗂 Ma fiche »), et le bouton « 👩‍🏫 Espace professionnel » (pro.js) pour les professionnels approuvés.
 // A besoin de carte.js, db.js, app.js, projets.js et horsligne.js, chargés avant lui.
 
 const Compte = (() => {
@@ -26,7 +27,7 @@ const Compte = (() => {
   const LOT = 50;          // éléments envoyés par demande
   const PAGE = 1000;       // lignes reçues par demande (le maximum du serveur)
   const MARGE = 60000;     // on relit toujours la dernière minute, au cas où deux appareils écrivent en même temps
-  const AUTRES_PANNEAUX = ['table', 'thematique', 'miseenpage', 'recherche', 'projets', 'questions', 'export', 'horsligne', 'admin'];
+  const AUTRES_PANNEAUX = ['table', 'thematique', 'miseenpage', 'recherche', 'projets', 'questions', 'export', 'horsligne', 'admin', 'pro'];
 
   const brut = {...DB}; // les fonctions d'origine de db.js ; celles de DB (plus bas) préviennent aussi la synchronisation
   let client = null, chargement = null, utilisateur = null, recuperation = false;
@@ -305,6 +306,107 @@ const Compte = (() => {
       liste.appendChild(li);
     }
   }
+  // ---------- La fiche (version 3.15) ----------
+  // L'étudiant : son numéro, son institution, son département, sa promotion et son groupe ; le professionnel : son titre,
+  // son statut, son institution et son département. Remplie pendant la demande ; ensuite, seul l'administrateur la change
+  // (la promotion et le groupe décident des enseignants qui voient les projets d'un étudiant). La base vérifie tout.
+  const STATUTS_PRO = {enseignant: 'Enseignant(e)', encadreur: 'Encadreur(e)', chercheur: 'Chercheur(se)', autre: 'Autre'};
+  let listes = null, maFiche, lireChampsFiche = null; // maFiche : undefined tant qu'elle n'est pas lue, null s'il n'y en a pas
+  async function lireListes(c) {
+    const r = await Promise.all(['institutions', 'departments', 'promotions', 'study_groups'].map(t => c.from(t).select('*').order('nom')));
+    if (r[0].error) throw r[0].error;
+    return {institutions: r[0].data || [], departements: r[1].data || [], promotions: r[2].data || [], groupes: r[3].data || []};
+  }
+  const estPro = p => p.role === 'professionnel' || (!p.role && p.categorie === 'professionnel');
+  async function lireFiche() {
+    const p = monProfil();
+    if (!client || !utilisateur || !p || p.role === 'admin' || !['EN_ATTENTE', 'APPROUVE'].includes(p.statut)) return;
+    const table = estPro(p) ? 'professional_profiles' : 'student_profiles';
+    const [l, f] = await Promise.all([lireListes(client).catch(() => null), client.from(table).select('*').eq('user_id', utilisateur.id).maybeSingle()]);
+    if (!l || f.error) return; // base d'avant la 3.15 : pas encore de fiches
+    listes = l;
+    maFiche = f.data || null;
+    dessinerFiche();
+  }
+  // Le formulaire d'une fiche, aussi utilisé par l'administration : les listes s'enchaînent (institution → département →
+  // promotion → groupe). Il rend une fonction qui lit les champs.
+  function formulaireFiche(zone, pro, fiche, l, modifiable) {
+    zone.textContent = '';
+    const f = fiche || {};
+    let premier = true;
+    const champ = (etiquette, element) => {
+      const lab = document.createElement('label');
+      lab.className = 'fiche-champ';
+      lab.textContent = etiquette;
+      lab.appendChild(element);
+      element.disabled = !modifiable;
+      zone.appendChild(lab);
+      return element;
+    };
+    const texte = (valeur, max, indice) => { const i = document.createElement('input'); i.maxLength = max; i.value = valeur || ''; i.placeholder = indice; return i; };
+    const remplir = (s, items, valeur, vide) => {
+      s.textContent = '';
+      const o = document.createElement('option'); o.value = ''; o.textContent = vide; s.appendChild(o);
+      for (const it of items) { const x = document.createElement('option'); x.value = it.id; x.textContent = it.nom; s.appendChild(x); }
+      s.value = items.some(it => it.id === valeur) ? valeur : '';
+    };
+    const c = {};
+    if (pro) {
+      c.titre = champ('Titre', texte(f.professional_title, 80, 'Par exemple : Maître-assistant(e)'));
+      c.statut = champ('Statut', document.createElement('select'));
+      remplir(c.statut, Object.entries(STATUTS_PRO).map(([id, nom]) => ({id, nom})), f.professional_status, '— Choisis —');
+    } else {
+      c.numero = champ('Numéro d\'étudiant', texte(f.student_number, 40, 'Le numéro écrit sur ta carte d\'étudiant'));
+    }
+    c.institution = champ('Institution', document.createElement('select'));
+    c.departement = champ('Département', document.createElement('select'));
+    if (!pro) { c.promotion = champ('Promotion', document.createElement('select')); c.groupe = champ('Groupe (facultatif)', document.createElement('select')); }
+    const val = (s, garde) => premier ? garde : s.value;
+    const enchainer = () => {
+      remplir(c.departement, l.departements.filter(d => d.institution_id === c.institution.value), val(c.departement, f.department_id), '— Choisis —');
+      if (!pro) {
+        remplir(c.promotion, l.promotions.filter(p => p.department_id === c.departement.value), val(c.promotion, f.promotion_id), '— Choisis —');
+        remplir(c.groupe, l.groupes.filter(g => g.promotion_id === c.promotion.value), val(c.groupe, f.group_id), '— Aucun —');
+      }
+      premier = false;
+    };
+    remplir(c.institution, l.institutions, f.institution_id, '— Choisis —');
+    enchainer();
+    c.institution.onchange = c.departement.onchange = enchainer;
+    if (!pro) c.promotion.onchange = enchainer;
+    return () => pro
+      ? {professional_title: c.titre.value.trim() || null, professional_status: c.statut.value || null,
+         institution_id: c.institution.value || null, department_id: c.departement.value || null}
+      : {student_number: c.numero.value.trim() || null, institution_id: c.institution.value || null, department_id: c.departement.value || null,
+         promotion_id: c.promotion.value || null, group_id: c.groupe.value || null};
+  }
+  function dessinerFiche() {
+    const p = monProfil();
+    if (!p || !listes || maFiche === undefined) return;
+    const modifiable = p.statut === 'EN_ATTENTE';
+    $('cp-fiche-aide').textContent = modifiable
+      ? (estPro(p) ? 'Ton titre, ton statut et ton institution aident l\'administrateur à vérifier ta carte professionnelle.'
+         : 'Ton numéro et ta promotion aident l\'administrateur à vérifier ta carte d\'étudiant. Ta promotion et ton groupe décident aussi des enseignants qui verront tes projets.')
+        + (listes.institutions.length ? '' : ' La liste des institutions n\'est pas encore prête : remplis ce que tu peux.')
+      : 'Ta fiche est vérifiée. Pour la changer, demande-le à l\'administrateur de SIG CI.';
+    lireChampsFiche = formulaireFiche($('cp-fiche-champs'), estPro(p), maFiche, listes, modifiable);
+    $('cp-fiche-enregistrer').hidden = !modifiable;
+    montrerFiche();
+  }
+  function montrerFiche() {
+    const p = utilisateur && monProfil();
+    $('cp-fiche').hidden = !p || p.role === 'admin' || !listes || maFiche === undefined || !['EN_ATTENTE', 'APPROUVE'].includes(p.statut);
+  }
+  $('cp-fiche-enregistrer').onclick = async () => {
+    const p = monProfil();
+    if (!client || !utilisateur || !p || !lireChampsFiche) return;
+    const ligne = Object.assign({user_id: utilisateur.id}, lireChampsFiche());
+    dire('Enregistrement de ta fiche…');
+    const {error} = await client.from(estPro(p) ? 'professional_profiles' : 'student_profiles').upsert(ligne);
+    if (error) return dire('⚠ ' + (/row-level security/.test(error.message || '') ? 'Ta fiche ne peut plus être changée : demande-le à l\'administrateur.' : error.message || 'La fiche ne s\'enregistre pas.'));
+    maFiche = ligne;
+    dire('✓ Fiche enregistrée.');
+  };
   // Une photo de carte est réduite (2000 pixels au plus) avant l'envoi : plus léger, et toujours lisible
   function reduireImage(fichier) {
     return new Promise((ok, ko) => {
@@ -657,6 +759,7 @@ const Compte = (() => {
           annonceStatut = (await lireProfil()) || '';
           await lireNotifs().catch(() => {}); // version 3.13
           if ((monProfil() || {}).statut === 'EN_ATTENTE') await lireCartes().catch(() => {});
+          if (maFiche === undefined || annonceStatut) await lireFiche().catch(() => {}); // version 3.15
           if (!approuve()) return;
           relire(); // ce qu'un autre onglet a reçu ou envoyé entre-temps
           if (touches.size) aEnvoyer = true; // des changements notés dans un autre onglet, peut-être fermé depuis
@@ -955,6 +1058,8 @@ const Compte = (() => {
     $('pr-compte').textContent = (!dedans ? '☁ Mon compte' : court ? '☁ ' + court : n ? '☁ ' + n + ' à envoyer' : '☁ En ligne ✓')
       + (nonLues ? ' · 🔔' + nonLues : '');
     $('cp-admin').hidden = !(p && p.role === 'admin' && p.statut === 'APPROUVE'); // la base vérifie de son côté (rôle + double authentification)
+    $('cp-pro').hidden = !(p && p.role === 'professionnel' && p.statut === 'APPROUVE'); // version 3.15 : la base décide de ce qu'il voit
+    montrerFiche();
     dessinerDemande();
     dessinerNotifs();
     dessinerCartes();
@@ -971,7 +1076,8 @@ const Compte = (() => {
     dessinerEquipes();
     if (client) {
       lireProfil().catch(() => {})
-        .then(() => Promise.all([lireNotifs().catch(() => {}), (monProfil() || {}).statut === 'EN_ATTENTE' ? lireCartes().catch(() => {}) : null]))
+        .then(() => Promise.all([lireNotifs().catch(() => {}), (monProfil() || {}).statut === 'EN_ATTENTE' ? lireCartes().catch(() => {}) : null,
+          maFiche === undefined ? lireFiche().catch(() => {}) : null]))
         .then(() => { majPanneau(); return chargerEquipes(); }).catch(() => {});
       return;
     }
@@ -1086,6 +1192,7 @@ const Compte = (() => {
     await lireNotifs();
   });
   $('cp-admin').onclick = () => { if (typeof Admin !== 'undefined') Admin.ouvrir(); }; // admin.js (const Admin n'est pas dans window)
+  $('cp-pro').onclick = () => { if (typeof Pro !== 'undefined') Pro.ouvrir(); }; // pro.js (version 3.15)
   $('cp-deconnexion').onclick = () => agir(deconnecter);
 
   // Un autre panneau s'ouvre : celui-ci se ferme (ils sont au même endroit).
@@ -1181,7 +1288,7 @@ const Compte = (() => {
   majPanneau();
 
   // Pour admin.js (version 3.13) : le même client Supabase et le même profil
-  const interne = {client: () => client, charger, profil: () => monProfil(), utilisateur: () => utilisateur};
+  const interne = {client: () => client, charger, profil: () => monProfil(), utilisateur: () => utilisateur, lireListes, formulaireFiche, STATUTS_PRO};
   return {synchroniser, ouvrir, peutModifier, pseudo, dessinerPartage, interne, etat: () => ({connecte: !!utilisateur, email: utilisateur && utilisateur.email, enAttente: enAttente(), enCours: !!enCours, probleme, horsLigne, derniere,
     statut: (monProfil() || {}).statut || null, approuve: approuve(), notifs: notifs.length, cartes: cartes.length, ouverte: carteOuverte()})};
 })();

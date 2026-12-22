@@ -613,3 +613,35 @@ body.verrou #panneau-compte,html.verrou-tot #panneau-compte{display:block;positi
 body.verrou #cp-entree,html.verrou-tot #cp-entree{display:block}
 body.verrou .cp-titre,body.verrou .cp-intro,body.verrou #cp-fermer,html.verrou-tot .cp-titre,html.verrou-tot .cp-intro,html.verrou-tot #cp-fermer{display:none}
 body.verrou #annonce{z-index:3100}
+/* Version 3.15 : la fiche (dans « ☁ Mon compte » et dans l'administration), les listes, et l'espace professionnel */
+#cp-fiche{margin:12px 0 0;padding:10px 0 0;border-top:1px solid #dadce0}
+#cp-fiche[hidden],#cp-pro[hidden],#cp-fiche-enregistrer[hidden]{display:none}
+#cp-pro{display:block;width:100%;margin:0 0 8px}
+.fiche-champ{display:block;font-size:13px;color:#444;margin:6px 0 0}
+.fiche-champ input,.fiche-champ select{display:block;width:100%;box-sizing:border-box;margin:4px 0 6px;padding:9px;font-size:16px;border:1px solid #ccc;border-radius:8px;background:#fff;color:#202124}
+.fiche-champ select:disabled,.fiche-champ input:disabled{background:#f1f3f4;color:#3c4043}
+.ad-fiche-champs{margin:4px 0 8px}
+.ad-listes,.ad-listes ul{list-style:none;margin:4px 0;padding:0 0 0 14px}
+.ad-listes{padding:0}
+.ad-listes li{padding:4px 0;font-size:14px}
+.ad-nom-liste{font-weight:bold}
+#panneau-admin .ad-petit{padding:4px 8px}
+.ad-enregistrer{margin:4px 0 8px}
+.ad-sous-titre{font-weight:bold;margin:12px 0 4px;padding-top:10px;border-top:1px solid #eee}
+#panneau-admin select{padding:8px;font-size:15px;border:1px solid #ccc;border-radius:8px;background:#fff;margin:4px 2px;max-width:100%}
+#panneau-pro{display:none;position:absolute;z-index:2000;left:12px;right:12px;bottom:12px;box-sizing:border-box;max-height:85vh;overflow-y:auto;background:#fff;padding:16px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+body.pro #panneau-pro{display:block}
+@media (min-width:700px){#panneau-pro{left:auto;right:64px;width:560px}}
+#panneau-pro button{padding:8px 12px;font-size:14px;border:1px solid #ccc;border-radius:8px;background:#fff;cursor:pointer;margin:2px}
+#panneau-pro .cp-lien{border:none;background:none;padding:4px 0}
+#pro-resume{font-weight:bold;margin:8px 0}
+.pro-portees,.pro-etudiants,.pro-projets{list-style:none;margin:6px 0;padding:0}
+.pro-portees li{font-size:14px;padding:2px 0}
+.pro-etudiants li,.pro-projets li{padding:8px 0;border-bottom:1px solid #eee;font-size:14px;line-height:1.4}
+#panneau-pro .pro-nom{font-weight:bold;border:none;padding:0 4px 0 0;background:none;color:#1a73e8;text-align:left}
+#pro-message:empty{display:none}
+#pro-apercu{position:absolute;z-index:1500;left:50%;transform:translateX(-50%);top:112px;max-width:calc(100% - 140px);box-sizing:border-box;background:#f3e5f5;color:#4a148c;border:1px solid #ce93d8;border-radius:10px;padding:8px 10px;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+#pro-apercu[hidden]{display:none}
+#pro-apercu button{padding:6px 10px;font-size:13px;border:1px solid #ce93d8;border-radius:8px;background:#fff;color:#4a148c;margin:4px 4px 0 0;cursor:pointer}
+.pro-bulle div{font-size:13px;margin:2px 0}
+.pro-bulle button{margin-top:6px;padding:6px 10px;border:1px solid #ccc;border-radius:8px;background:#fff;cursor:pointer}

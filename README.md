@@ -229,6 +229,14 @@ Dans 🗂 (Mes projets), le bouton « ☁ Mon compte » ouvre le panneau du comp
 - À l'inscription, les étudiants sont prévenus que les enseignants qui leur seront affectés pourront voir leurs projets.
 - Ce n'est qu'une porte d'entrée : la vraie protection reste la base en ligne, qui ne donne et n'accepte rien sans compte approuvé. Les fichiers de l'application (fonds de carte, couches publiques) restent publics, comme avant.
 
+### Les fiches, les listes et l'espace professionnel (version 3.15)
+
+- **🗂 Ma fiche**, dans « ☁ Mon compte » : l'étudiant y écrit son numéro, son institution, son département, sa promotion et son groupe ; le professionnel, son titre, son statut, son institution et son département. Elle se remplit pendant la demande ; ensuite, seul l'administrateur la change.
+- **Les listes** (onglet « Listes » de l'administration) : les institutions, leurs départements, leurs promotions et leurs groupes, tenus par l'administrateur.
+- **Les affectations** (dans la fiche d'un professionnel, dans l'administration) : un groupe, une promotion, un département, une institution ou un étudiant. Le professionnel est prévenu dans l'application.
+- **👩‍🏫 Espace professionnel** (dans « ☁ Mon compte », pour les professionnels approuvés) : ses étudiants affectés, avec quelques chiffres (projets, points, lignes, zones, dernière activité), et leurs projets **en lecture seule** : « 👁 Voir sur la carte » (une couche violette à part, qui ne touche pas aux projets de l'appareil) et « ⬇ Exporter (GeoJSON) ».
+- C'est la base qui décide : un professionnel ne lit que les projets, les éléments et les photos des étudiants de son périmètre, et ne peut rien y modifier ; il ne voit ni les fiches complètes ni les adresses des étudiants. Les migrations : `migration-003.sql` et son retour `retour-003.sql` (jamais publiés).
+
 ### Collecter en équipe (version 3.4)
 
 - Dans « ☁ Mon compte », **créer une équipe** (son nom et son prénom) : elle reçoit un **code de 6 caractères**, à donner aux camarades. Ils écrivent ce code et leur prénom, puis touchent « Rejoindre ».

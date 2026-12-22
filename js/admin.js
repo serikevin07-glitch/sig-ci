@@ -7,8 +7,9 @@
 const Admin = (() => {
   const $ = id => document.getElementById(id);
   const I = () => Compte.interne;
-  const AUTRES = ['compte', 'table', 'thematique', 'miseenpage', 'recherche', 'projets', 'questions', 'export', 'horsligne'];
+  const AUTRES = ['compte', 'table', 'thematique', 'miseenpage', 'recherche', 'projets', 'questions', 'export', 'horsligne', 'pro'];
   let comptes = [], journal = [], onglet = 'demandes', facteur = null, ficheId = null;
+  let listes = {institutions: [], departements: [], promotions: [], groupes: []}, affectations = []; // version 3.15
 
   const dire = t => { $('ad-message').textContent = t || ''; };
   const jour = s => (s ? new Date(s).toLocaleDateString('fr-FR') : '');
@@ -115,13 +116,17 @@ const Admin = (() => {
   }
   async function charger() {
     const client = I().client();
-    const [c, j] = await Promise.all([
+    const [c, j, l, a] = await Promise.all([
       client.rpc('admin_comptes'),
-      client.from('audit_logs').select('id,created_at,action,resource_type,resource_id,reason,metadata').order('id', {ascending: false}).limit(50)
+      client.from('audit_logs').select('id,created_at,action,resource_type,resource_id,reason,metadata').order('id', {ascending: false}).limit(50),
+      I().lireListes(client).catch(() => null), // version 3.15
+      client.from('professional_assignments').select('*')
     ]);
     if (c.error) return dire('⚠ ' + c.error.message);
     comptes = c.data || [];
     journal = j.data || [];
+    if (l) listes = l;
+    affectations = a.error ? [] : a.data || [];
     dire('');
     dessiner();
   }
@@ -135,6 +140,7 @@ const Admin = (() => {
     $('ad-fiche').hidden = !ficheId;
     if (ficheId) return;
     if (onglet === 'journal') return dessinerJournal(zone);
+    if (onglet === 'listes') return dessinerListes(zone);
     const liste = onglet === 'demandes' ? demandes : comptes.filter(c => c.role !== 'admin');
     if (!liste.length) return zone.appendChild(el('p', onglet === 'demandes' ? 'Aucune demande en attente.' : 'Aucun compte.', 'ad-vide'));
     const ul = el('ul', null, 'ad-comptes');
@@ -153,12 +159,16 @@ const Admin = (() => {
     const noms = {};
     for (const c of comptes) noms[c.id] = nomDe(c);
     const ACTIONS = {inscription: 'Inscription', carte_envoyee: 'Carte envoyée', carte_accepte: 'Carte acceptée', carte_refuse: 'Carte refusée',
-      carte_supprimee: 'Carte supprimée (30 jours)', approbation_initiale: 'Approbation initiale', promotion_admin: 'Administrateur nommé'};
+      carte_supprimee: 'Carte supprimée (30 jours)', approbation_initiale: 'Approbation initiale', promotion_admin: 'Administrateur nommé',
+      liste_insert: 'Liste : ajout', liste_update: 'Liste : renommée', liste_delete: 'Liste : supprimée', fiche_insert: 'Fiche remplie par l\'administrateur',
+      fiche_update: 'Fiche corrigée par l\'administrateur', fiche_delete: 'Fiche supprimée', affectation_ajoutee: 'Affectation ajoutée',
+      affectation_retiree: 'Affectation retirée'};
     const ul = el('ul', null, 'ad-journal');
     for (const j of journal) {
       const m = j.metadata || {};
       const qui = noms[j.resource_type === 'compte' ? j.resource_id : m.compte] || '';
-      const quoi = j.action === 'statut' ? 'Statut : ' + (m.avant || '?') + ' → ' + (m.apres || '?') : ACTIONS[j.action] || j.action;
+      const quoi = (j.action === 'statut' ? 'Statut : ' + (m.avant || '?') + ' → ' + (m.apres || '?') : ACTIONS[j.action] || j.action)
+        + (m.libelle ? ' : ' + m.libelle : /^liste_/.test(j.action) && m.nom ? ' : ' + m.nom + (m.avant ? ' (avant : ' + m.avant + ')' : '') : '');
       ul.appendChild(el('li', heure(j.created_at) + ' — ' + quoi + (qui ? ' — ' + qui : '') + (j.reason ? ' — motif : ' + j.reason : '')));
     }
     if (!journal.length) ul.appendChild(el('li', 'Le journal est vide.'));
@@ -200,6 +210,9 @@ const Admin = (() => {
     }
     if (!docs.length) ul.appendChild(el('li', 'Aucune carte envoyée.'));
     zone.appendChild(ul);
+    if (c.role !== 'admin') await dessinerFicheCompte(zone, c); // version 3.15
+    if (ficheId !== id) return;
+    if (c.role === 'professionnel' && c.statut === 'APPROUVE') dessinerPerimetre(zone, c);
     // Le motif, obligatoire pour refuser, suspendre ou exclure : la personne le lira
     const m = el('input');
     m.id = 'ad-motif';
@@ -225,6 +238,133 @@ const Admin = (() => {
       actions.appendChild(el('small', 'Aucune décision possible pour ce compte.', 'cp-explication'));
     }
     zone.appendChild(actions);
+  }
+  // ---------- Les listes (version 3.15) : institutions → départements → promotions → groupes ----------
+  function dessinerListes(zone) {
+    zone.appendChild(el('small', 'Les étudiants choisissent leur institution, leur département, leur promotion et leur groupe dans ces listes ; '
+      + 'les affectations des professionnels s\'en servent aussi.', 'cp-explication'));
+    zone.appendChild(bouton('＋ Institution', () => ajouterListe('institutions', {}, 'Nom de la nouvelle institution :')));
+    const ul = el('ul', null, 'ad-listes');
+    for (const i of listes.institutions) {
+      const li = ligneListe('🏛', i, 'institutions', ['＋ Département', () => ajouterListe('departments', {institution_id: i.id}, 'Nouveau département de « ' + i.nom + ' » :')]);
+      const ud = el('ul');
+      for (const d of listes.departements.filter(x => x.institution_id === i.id)) {
+        const ld = ligneListe('📚', d, 'departments', ['＋ Promotion', () => ajouterListe('promotions', {department_id: d.id}, 'Nouvelle promotion de « ' + d.nom + ' » :')]);
+        const up = el('ul');
+        for (const p of listes.promotions.filter(x => x.department_id === d.id)) {
+          const lp = ligneListe('🎓', p, 'promotions', ['＋ Groupe', () => ajouterListe('study_groups', {promotion_id: p.id}, 'Nouveau groupe de « ' + p.nom + ' » :')]);
+          const ug = el('ul');
+          for (const g of listes.groupes.filter(x => x.promotion_id === p.id)) ug.appendChild(ligneListe('👥', g, 'study_groups', null));
+          lp.appendChild(ug);
+          up.appendChild(lp);
+        }
+        ld.appendChild(up);
+        ud.appendChild(ld);
+      }
+      li.appendChild(ud);
+      ul.appendChild(li);
+    }
+    if (!listes.institutions.length) ul.appendChild(el('li', 'Aucune institution pour l\'instant.'));
+    zone.appendChild(ul);
+  }
+  function ligneListe(icone, item, table, ajout) {
+    const li = el('li');
+    li.appendChild(el('span', icone + ' ' + item.nom + ' ', 'ad-nom-liste'));
+    if (ajout) li.appendChild(bouton(ajout[0], ajout[1], 'ad-petit'));
+    li.appendChild(bouton('✏', () => renommerListe(table, item), 'ad-petit'));
+    li.appendChild(bouton('🗑', () => supprimerListe(table, item), 'ad-petit'));
+    return li;
+  }
+  async function ajouterListe(table, parent, question) {
+    const nom = (prompt(question) || '').trim();
+    if (!nom) return;
+    const {error} = await I().client().from(table).insert(Object.assign({}, parent, {nom}));
+    await apresListe(error, '✓ « ' + nom + ' » ajouté.');
+  }
+  async function renommerListe(table, item) {
+    const nom = (prompt('Nouveau nom de « ' + item.nom + ' » :', item.nom) || '').trim();
+    if (!nom || nom === item.nom) return;
+    const {error} = await I().client().from(table).update({nom}).eq('id', item.id);
+    await apresListe(error, '✓ Renommé en « ' + nom + ' ».');
+  }
+  async function supprimerListe(table, item) {
+    if (!confirm('Supprimer « ' + item.nom + ' » ?')) return;
+    const {error} = await I().client().from(table).delete().eq('id', item.id);
+    await apresListe(error, '✓ « ' + item.nom + ' » supprimé.');
+  }
+  async function apresListe(error, message) {
+    if (error) return dire('⚠ ' + (error.code === '23505' ? 'Ce nom existe déjà à cet endroit.'
+      : error.code === '23503' ? (/affectation/.test(error.message || '') ? error.message : 'Encore utilisé (par une fiche ou une sous-liste) : on ne peut pas le supprimer.')
+      : error.code === '23514' ? 'Ce nom est trop court ou trop long.' : error.message));
+    await charger();
+    dire(message);
+  }
+
+  // ---------- Les affectations (version 3.15) : ce qu'un professionnel voit ----------
+  const PORTEES = {groupe: 'Groupe', promotion: 'Promotion', departement: 'Département', institution: 'Institution', etudiant: 'Étudiant'};
+  const nomListe = (t, id) => (t.find(x => x.id === id) || {}).nom || '?';
+  function ciblesDe(type) {
+    const l = listes;
+    if (type === 'institution') return l.institutions.map(i => [i.id, i.nom]);
+    if (type === 'departement') return l.departements.map(d => [d.id, d.nom + ' (' + nomListe(l.institutions, d.institution_id) + ')']);
+    if (type === 'promotion') return l.promotions.map(p => [p.id, p.nom + ' (' + nomListe(l.departements, p.department_id) + ')']);
+    if (type === 'groupe') return l.groupes.map(g => [g.id, g.nom + ' (' + nomListe(l.promotions, g.promotion_id) + ')']);
+    return comptes.filter(c => c.role === 'etudiant').map(c => [c.id, nomDe(c) + ' — ' + (c.email || '')]);
+  }
+  function libellePortee(type, id) {
+    if (type === 'etudiant') { const c = comptes.find(x => x.id === id); return 'Étudiant ' + (c ? nomDe(c) : '?'); }
+    if (type === 'projet') return 'Projet (affecté à part)';
+    const cible = ciblesDe(type).find(x => x[0] === id);
+    return (PORTEES[type] || type) + ' ' + (cible ? cible[1] : '?');
+  }
+  function dessinerPerimetre(zone, c) {
+    zone.appendChild(el('p', '👩‍🏫 Périmètre : ce que ce professionnel voit, en lecture seule', 'ad-sous-titre'));
+    const ul = el('ul', null, 'ad-cartes');
+    for (const a of affectations.filter(x => x.professional_id === c.id)) {
+      const li = el('li', libellePortee(a.scope_type, a.target_id));
+      const actions = el('span', null, 'ad-actions');
+      actions.appendChild(bouton('Retirer', () => decider('retirer_affectation', {affectation: a.id}, 'Retirer cette affectation ? ' + nomDe(c) + ' ne verra plus ces étudiants.')));
+      li.appendChild(actions);
+      ul.appendChild(li);
+    }
+    if (!ul.children.length) ul.appendChild(el('li', 'Aucune affectation : ce professionnel ne voit aucun étudiant.'));
+    zone.appendChild(ul);
+    const type = el('select'), cible = el('select');
+    type.id = 'ad-portee'; cible.id = 'ad-cible';
+    type.setAttribute('aria-label', 'Type d\'affectation'); cible.setAttribute('aria-label', 'Cible');
+    for (const [v, t] of Object.entries(PORTEES)) { const o = el('option', t); o.value = v; type.appendChild(o); }
+    const remplir = () => {
+      cible.textContent = '';
+      const cibles = ciblesDe(type.value);
+      for (const [v, t] of cibles) { const o = el('option', t); o.value = v; cible.appendChild(o); }
+      if (!cibles.length) { const o = el('option', '— rien dans cette liste —'); o.value = ''; cible.appendChild(o); }
+    };
+    type.onchange = remplir;
+    remplir();
+    const ligne = el('div', null, 'ad-affecter');
+    ligne.appendChild(type);
+    ligne.appendChild(cible);
+    ligne.appendChild(bouton('Affecter', () => cible.value
+      ? decider('definir_affectation', {professionnel: c.id, type_portee: type.value, cible: cible.value}, 'Affecter à ' + nomDe(c) + ' : ' + libellePortee(type.value, cible.value) + ' ?')
+      : dire('Choisis d\'abord la cible.')));
+    zone.appendChild(ligne);
+  }
+  // La fiche d'un étudiant ou d'un professionnel : l'administrateur la remplit ou la corrige
+  async function dessinerFicheCompte(zone, c) {
+    const pro = c.role === 'professionnel' || (!c.role && c.categorie === 'professionnel');
+    const table = pro ? 'professional_profiles' : 'student_profiles';
+    const r = await I().client().from(table).select('*').eq('user_id', c.id).maybeSingle();
+    if (r.error || ficheId !== c.id) return;
+    zone.appendChild(el('b', '🗂 Fiche'));
+    const champs = el('div', null, 'ad-fiche-champs');
+    zone.appendChild(champs);
+    const lireChamps = I().formulaireFiche(champs, pro, r.data, listes, true);
+    const ligne = el('div', null, 'ad-enregistrer');
+    ligne.appendChild(bouton('💾 Enregistrer la fiche', async () => {
+      const {error} = await I().client().from(table).upsert(Object.assign({user_id: c.id}, lireChamps()));
+      dire(error ? '⚠ ' + error.message : '✓ Fiche enregistrée.');
+    }));
+    zone.appendChild(ligne);
   }
   const motif = () => ($('ad-motif') ? $('ad-motif').value.trim() : '');
   // Une décision : confirmée, envoyée à la base (qui vérifie tout), puis la liste et la fiche se rechargent
@@ -252,7 +392,7 @@ const Admin = (() => {
   $('ad-code').onkeydown = e => { if (e.key === 'Enter') valider(); };
   $('ad-fermer').onclick = () => { document.body.classList.remove('admin'); ficheId = null; };
   $('ad-actualiser').onclick = () => { dire('Chargement…'); charger(); };
-  document.querySelectorAll('#panneau-admin .ad-onglets button').forEach(b => {
+  document.querySelectorAll('#panneau-admin .ad-onglets button[data-onglet]').forEach(b => {
     b.onclick = () => { onglet = b.dataset.onglet; ficheId = null; dessiner(); };
   });
   // Un autre panneau s'ouvre : celui-ci se ferme (ils sont au même endroit)
@@ -261,5 +401,5 @@ const Admin = (() => {
     if (c.contains('admin') && AUTRES.some(x => c.contains(x))) c.remove('admin');
   }).observe(document.body, {attributes: true, attributeFilter: ['class']});
 
-  return {ouvrir, etat: () => ({onglet, ficheId, comptes: comptes.length, journal: journal.length})};
+  return {ouvrir, etat: () => ({onglet, ficheId, comptes: comptes.length, journal: journal.length, listes: listes.institutions.length, affectations: affectations.length})};
 })();
