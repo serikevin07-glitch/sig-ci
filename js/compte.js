@@ -7,7 +7,10 @@
 // La bibliothèque js/supabase.js (supabase-js 2.119.2, licence MIT) n'est chargée que si on a un compte ou qu'on ouvre ce panneau.
 // Comment ça marche : chaque projet et chaque élément reçoit un identifiant universel (uid), le même sur tous les appareils.
 // À chaque échange, une « empreinte » (un résumé de son contenu) est gardée : si l'empreinte change, il est à renvoyer.
-// Si un élément a changé à la fois ici et sur un autre appareil, c'est la version de cet appareil qui gagne.
+// Version 3.16 : si un projet ou un élément a changé à la fois ici et sur un autre appareil, les deux versions sont gardées : la version
+// en ligne reste, et celle d'ici devient une copie « … (copie en conflit du …) » ; SIG CI prévient. Pour cela, chaque projet et
+// élément garde l'heure d'écriture (donnée par le serveur) de la version en ligne qu'il connaît, sa « base » : un envoi ne remplace
+// la version en ligne que si elle est encore celle-là. Une suppression ne gagne jamais contre un changement plus récent fait ailleurs.
 // Version 3.12 : chaque compte a un statut (EN_ATTENTE, APPROUVE, REFUSE, SUSPENDU, EXCLU) et un rôle, gardés dans la table « profiles ».
 // Un nouveau compte est « EN_ATTENTE » : rien ne part en ligne et rien n'en arrive
 // tant que l'administrateur ne l'a pas approuvé (la base en ligne le refuse de toute façon). Ses données restent sur l'appareil.
@@ -38,6 +41,8 @@ const Compte = (() => {
   const lire = (cle, defaut) => { try { const v = localStorage.getItem(cle); return v == null ? defaut : JSON.parse(v); } catch (e) { return defaut; } };
   const ecrire = (cle, v) => { try { if (v == null) localStorage.removeItem(cle); else localStorage.setItem(cle, JSON.stringify(v)); } catch (e) {} };
   let emp = lire('sync-empreintes', {}), photos = lire('sync-photos', {}), touches = new Set(lire('sync-touches', []));
+  // Version 3.16 : pour chaque uid, l'heure d'écriture (donnée par le serveur) de la version en ligne connue ici (sa « base »).
+  let bases = lire('sync-bases', {}), aRefaire = false;
   let equipes = lire('sync-equipes', []); // les équipes du compte et leurs membres, gardées pour s'en servir sans réseau
   // Version 3.12 : le profil du compte (statut, rôle, catégorie demandée, prénom, nom, motif), relu à chaque synchronisation
   // et gardé sur l'appareil. Inconnu (null) : base en ligne d'avant la 3.12, la synchronisation marche alors comme avant.
@@ -74,10 +79,12 @@ const Compte = (() => {
   let notifs = lire('sync-notifs', []), cartes = lire('sync-cartes', []);
   // Version 3.5 : SIG CI peut être ouvert dans plusieurs onglets ou fenêtres du même appareil. Ils partagent la même base locale
   // et ces petites listes : chaque synchronisation les relit avant de commencer, et une seule synchronisation a lieu à la fois.
-  const FORMAT = 2;        // 2 : version 3.5 (une relecture complète, une seule fois, pour réparer)
+  const FORMAT = 3;        // 2 : version 3.5 (une relecture complète, une seule fois, pour réparer) ;
+                           // 3 : version 3.16 (une relecture complète, une seule fois, pour connaître la « base » de chaque ligne)
+  const PARALLELE = 4;     // version 3.16 : les lignes déjà en ligne partent une par une, 4 à la fois
   const ATTENTE = 30000;   // attente maximale de la synchronisation d'un autre onglet
-  const garder = () => { ecrire('sync-empreintes', emp); ecrire('sync-photos', photos); };
-  const relire = () => { emp = lire('sync-empreintes', {}); photos = lire('sync-photos', {}); touches = new Set(lire('sync-touches', [])); };
+  const garder = () => { ecrire('sync-empreintes', emp); ecrire('sync-photos', photos); ecrire('sync-bases', bases); };
+  const relire = () => { emp = lire('sync-empreintes', {}); photos = lire('sync-photos', {}); bases = lire('sync-bases', {}); touches = new Set(lire('sync-touches', [])); };
   function majTouches(plus, moins) { // les changements « à envoyer », comptés pour tout l'appareil
     const t = new Set(lire('sync-touches', []));
     plus.forEach(c => t.add(c));
@@ -128,6 +135,35 @@ const Compte = (() => {
   const ecrivable = (el, ps, moi) => !el.auteur || el.auteur === moi || !(ps.find(p => p.id === projetDe(el)) || {}).proprietaire;
   const COLS_P = 'id,nom,donnees,supprime,modifie_le,user_id,equipe_id';
   const COLS_E = 'id,projet_id,type,donnees,photo,supprime,modifie_le,user_id';
+
+  // ---------- Version 3.16 : les conflits entre appareils ----------
+  // Deux heures d'écriture du serveur (6 chiffres après la seconde) sont-elles la même ?
+  const heureMicro = s => { const m = /\.(\d+)/.exec(s || ''); return Date.parse(s) + ':' + ((m ? m[1] : '') + '000000').slice(3, 6); };
+  const memeHeure = (a, b) => !!a && !!b && heureMicro(a) === heureMicro(b);
+  // Les lignes renvoyées par le serveur après un envoi : leur heure d'écriture devient leur « base ».
+  const noterBases = r => (Array.isArray(r.data) ? r.data : []).forEach(x => { if (x && x.id && x.modifie_le) bases[x.id] = x.modifie_le; });
+  // La version en ligne d'un élément est-elle celle déjà connue ici (même contenu, même photo) ?
+  const commeConnu = r => emp[r.id] !== undefined && emp[r.id].startsWith(cleDonnees(r.donnees || {}, r.projet_id) + '|') && (photos[r.id] || null) === (r.photo || null);
+  const NOMS_TYPE = {point: 'Point', ligne: 'Ligne', zone: 'Zone'};
+  const nomElement = el => String(el.nom || '').trim() || NOMS_TYPE[typeDe(el)] || 'Élément';
+  const nomEnLigne = r => String((r.donnees || {}).nom || '').trim() || NOMS_TYPE[r.type] || 'Élément';
+  const nomCopie = nom => { const d = new Date(), z = n => String(n).padStart(2, '0');
+    return nom + ' (copie en conflit du ' + z(d.getDate()) + '/' + z(d.getMonth() + 1) + ' à ' + z(d.getHours()) + ':' + z(d.getMinutes()) + ')'; };
+  const guillemets = noms => '« ' + noms.slice(0, 3).join(' », « ') + ' »' + (noms.length > 3 ? ' et ' + (noms.length - 3) + (noms.length > 4 ? ' autres' : ' autre') : '');
+  // Ce qu'on dit quand deux appareils ont changé la même chose.
+  function avertissements(conflits, gardes, revenus) {
+    const t = [];
+    if (conflits.length === 1) t.push('⚠ Changé ici et sur un autre appareil : les deux versions sont gardées. Celle de cet appareil s\'appelle ' + guillemets(conflits) + '.');
+    else if (conflits.length) t.push('⚠ ' + conflits.length + ' changements faits ici et sur un autre appareil : les deux versions sont gardées. '
+      + 'Celles de cet appareil s\'appellent ' + guillemets(conflits) + '.');
+    if (gardes.length) t.push('⚠ ' + guillemets(gardes) + (gardes.length > 1 ? ' : supprimés sur un autre appareil, mais changés ici, ils sont gardés.'
+      : ' : supprimé sur un autre appareil, mais changé ici, il est gardé.'));
+    if (revenus.length) t.push('⚠ ' + guillemets(revenus) + (revenus.length > 1 ? ' : supprimés ici, mais changés sur un autre appareil, ils reviennent.'
+      : ' : supprimé ici, mais changé sur un autre appareil, il revient.'));
+    return t.join(' ');
+  }
+  // Une annonce de conflit reste 15 secondes (au lieu de 7).
+  const prolongerAnnonce = () => { clearTimeout(annoncer.minuterie); annoncer.minuterie = setTimeout(() => $('annonce').classList.remove('visible'), 15000); };
 
   // La forme de l'élément en GeoJSON (longitude d'abord), comme dans l'export : lisible directement depuis la base en ligne.
   function geometrie(el) {
@@ -446,16 +482,34 @@ const Compte = (() => {
   // Si le serveur en refuse une, les autres partent quand même, une par une.
   async function inserer(table, lignes) {
     if (!lignes.length) return [];
-    const r = await client.from(table).upsert(lignes, {onConflict: 'id'});
-    if (!r.error) return lignes.map((x, i) => i);
+    // Version 3.16 : le serveur renvoie l'heure d'écriture de chaque ligne : c'est sa nouvelle « base ».
+    const r = await client.from(table).upsert(lignes, {onConflict: 'id'}).select('id,modifie_le');
+    if (!r.error) { noterBases(r); return lignes.map((x, i) => i); }
     verifierEnvoi(r);
     if (lignes.length === 1) { console.warn('SIG CI : envoi refusé', table, r.error.message); return []; }
     const ok = [];
     for (let i = 0; i < lignes.length; i++) {
-      const u = await client.from(table).upsert([lignes[i]], {onConflict: 'id'});
-      if (!u.error) ok.push(i); else { verifierEnvoi(u); console.warn('SIG CI : envoi refusé', table, u.error.message); }
+      const u = await client.from(table).upsert([lignes[i]], {onConflict: 'id'}).select('id,modifie_le');
+      if (!u.error) { noterBases(u); ok.push(i); } else { verifierEnvoi(u); console.warn('SIG CI : envoi refusé', table, u.error.message); }
     }
     return ok;
+  }
+  // Version 3.16 : envoie des lignes. Une ligne déjà en ligne (avec une « base ») ne remplace la version en ligne que si celle-ci est
+  // toujours la version connue ici. Sinon, une autre version est arrivée entre-temps (un autre appareil) : la ligne est « rejetée »,
+  // rien n'est écrasé, et la version en ligne sera reçue (avec une copie « en conflit » si les deux ont changé).
+  // Les nouvelles lignes partent ensemble, comme avant ; celles déjà en ligne, une par une (4 à la fois).
+  async function envoyerLignes(table, lignes) {
+    const ok = [], rejetes = [], nouvelles = [], connues = [];
+    lignes.forEach((l, i) => (bases[l.id] ? connues : nouvelles).push(i));
+    (await inserer(table, nouvelles.map(i => lignes[i]))).forEach(k => ok.push(nouvelles[k]));
+    for (let i = 0; i < connues.length; i += PARALLELE) {
+      await Promise.all(connues.slice(i, i + PARALLELE).map(async k => {
+        const l = lignes[k], r = await client.from(table).update(l).eq('id', l.id).eq('modifie_le', bases[l.id]).select('id,modifie_le');
+        if (r.error) { verifierEnvoi(r); console.warn('SIG CI : envoi refusé', table, r.error.message); return; }
+        if (Array.isArray(r.data) && r.data.length) { bases[l.id] = r.data[0].modifie_le; ok.push(k); } else rejetes.push(k);
+      }));
+    }
+    return {ok: ok.sort((a, b) => a - b), rejetes};
   }
   function verifierEnvoi(r) {
     if (!r.status) throw coupure();
@@ -468,6 +522,34 @@ const Compte = (() => {
     if (error.status === 400 || error.status === 404) { console.warn('SIG CI : photo absente en ligne', chemin); return ''; }
     if (error.status === 401) throw sessionFinie();
     throw new Error(error.message || 'Photo impossible à recevoir');
+  }
+
+  // Version 3.16 : ce qui a été supprimé ici (pas encore envoyé) mais a changé en ligne depuis (sur un autre appareil) n'est pas supprimé :
+  // la suppression est annulée et la version en ligne revient ici. Un projet supprimé ici revient en entier, avec tous ses éléments,
+  // si lui ou l'un de ses éléments a changé en ligne. Renvoie les noms de ce qui revient (pour prévenir).
+  async function annulerSuppressions(rp, re, s) {
+    if (!s.p.length && !s.e.length) return [];
+    const sp = new Set(s.p), se = new Set(s.e);
+    const changeE = r => !r.supprime && !commeConnu(r);
+    const projetsA = new Set([...rp.filter(r => sp.has(r.id) && !r.supprime && emp[r.id] !== empProjetEnLigne(r)).map(r => r.id),
+      ...re.filter(r => r.projet_id && sp.has(r.projet_id) && changeE(r)).map(r => r.projet_id)]);
+    const elementsA = new Set(re.filter(r => se.has(r.id) && changeE(r) && !(r.projet_id && sp.has(r.projet_id))).map(r => r.id));
+    if (!projetsA.size && !elementsA.size) return [];
+    const dejaP = new Set(rp.map(r => r.id)), dejaE = new Set(re.map(r => r.id));
+    for (const id of projetsA) { // le projet et tous ses éléments, tels qu'ils sont en ligne
+      if (!dejaP.has(id)) verifier(await client.from('projets').select(COLS_P).in('id', [id])).data.forEach(r => { dejaP.add(r.id); rp.push(r); });
+      (await lireTout('elements', COLS_E, null, q => q.eq('projet_id', id))).forEach(r => { if (!dejaE.has(r.id)) { dejaE.add(r.id); re.push(r); } });
+    }
+    const rendus = re.filter(r => elementsA.has(r.id) || (r.projet_id && projetsA.has(r.projet_id)));
+    // Sans empreinte, ils sont reçus comme nouveaux : ils retrouvent leur place ici.
+    projetsA.forEach(id => { delete emp[id]; });
+    rendus.forEach(r => { delete emp[r.id]; delete photos[r.id]; });
+    const retires = new Set(rendus.map(r => r.id));
+    const enlever = x => { x.p = x.p.filter(u => !projetsA.has(u)); x.e = x.e.filter(u => !retires.has(u)); return x; };
+    enlever(s);
+    ecrire('sync-suppressions', enlever(suppressions())); // relue : une suppression faite entre-temps reste dans la file
+    garder();
+    return [...rp.filter(r => projetsA.has(r.id)).map(r => r.nom || 'Mon projet'), ...re.filter(r => elementsA.has(r.id)).map(nomEnLigne)];
   }
 
   // Recevoir : ce qui a changé en ligne depuis la dernière fois (un autre appareil, par exemple).
@@ -493,6 +575,11 @@ const Compte = (() => {
         (await lireTout('elements', COLS_E, null, q => q.eq('projet_id', id))).forEach(r => { if (!dejaE.has(r.id)) { dejaE.add(r.id); re.push(r); } });
       }
     }
+    // Version 3.16 : supprimé ici, mais changé en ligne depuis : la suppression est annulée (la version en ligne revient).
+    const revenus = await annulerSuppressions(rp, re, s);
+    // Version 3.16 : la version en ligne déjà connue ici (même contenu) : on retient son heure d'écriture pour les prochains envois.
+    rp.forEach(r => { if (!r.supprime && emp[r.id] !== undefined && emp[r.id] === empProjetEnLigne(r)) bases[r.id] = r.modifie_le; });
+    re.forEach(r => { if (!r.supprime && commeConnu(r)) bases[r.id] = r.modifie_le; });
     // Ce qui est déjà pareil ici (par exemple ce que cet appareil vient d'envoyer) est laissé de côté, sans rien relire.
     const aVoir = r => (r.supprime ? emp[r.id] !== undefined : true);
     // Réparation (version 3.5) : un élément d'un autre membre arrivé ici sans son auteur, ou un projet partagé arrivé sans son chef
@@ -502,12 +589,13 @@ const Compte = (() => {
     const projetsRecus = rp.filter(r => !s.p.includes(r.id) && aVoir(r) && (r.supprime || emp[r.id] !== empProjetEnLigne(r) || faux(pIci, r, 'proprietaire')));
     const elementsRecus = re.filter(r => !s.e.includes(r.id) && aVoir(r) && (r.supprime || emp[r.id] === undefined
       || !emp[r.id].startsWith(cleDonnees(r.donnees || {}, r.projet_id) + '|') || (photos[r.id] || null) !== (r.photo || null) || faux(elIci, r, 'auteur')));
-    if (projetsRecus.length || elementsRecus.length || perdus.length) await appliquer(moi, rp, projetsRecus, elementsRecus, perdus);
+    if (projetsRecus.length || elementsRecus.length || perdus.length || revenus.length) await appliquer(moi, rp, projetsRecus, elementsRecus, perdus, revenus);
+    garder(); // version 3.16 : les « bases » notées ici
     if (plusTard) ecrire('sync-curseur', plusTard);
     if (format < FORMAT) ecrire('sync-format', FORMAT);
   }
 
-  async function appliquer(moi, rp, projetsRecus, elementsRecus, perdus) {
+  async function appliquer(moi, rp, projetsRecus, elementsRecus, perdus, revenus = []) {
     let ps = await brut.projets();
     const parUid = new Map(), parId = new Map();
     (await brut.tous()).forEach(el => { parId.set(el.id, el); if (el.uid) parUid.set(el.uid, el); });
@@ -520,13 +608,13 @@ const Compte = (() => {
     const pareil = (el, r) => cleDonnees(donneesDe(el), uidDe(projetDe(el))) === cleDonnees(r.donnees || {}, r.projet_id) && (el.photo ? memePhoto(el, r) : !r.photo);
     const effaces = new Set(rp.filter(r => r.supprime).map(r => r.id)); // projets supprimés en ligne
     let changes = 0, recus = 0;
-    const partis = [];
+    const partis = [], conflits = [], gardes = []; // version 3.16 : les copies « en conflit », et ce qui est gardé malgré une suppression ailleurs
 
     async function retirerProjet(local) { // de cet appareil seulement
       const siens = [...parId.values()].filter(el => projetDe(el) === local.id);
       await brut.supprimerProjet(local.id, siens.map(el => el.id));
-      siens.forEach(el => { parId.delete(el.id); if (el.uid) { parUid.delete(el.uid); delete emp[el.uid]; delete photos[el.uid]; } });
-      delete emp[local.uid];
+      siens.forEach(el => { parId.delete(el.id); if (el.uid) { parUid.delete(el.uid); delete emp[el.uid]; delete photos[el.uid]; delete bases[el.uid]; } });
+      delete emp[local.uid]; delete bases[local.uid];
       ps = ps.filter(p => p !== local);
       const ids = new Set(siens.map(el => el.id));
       projets = projets.filter(p => p.id !== local.id);
@@ -538,19 +626,49 @@ const Compte = (() => {
       if (local) { await retirerProjet(local); partis.push(local.nom); }
     }
 
+    // Version 3.16 : la version d'ici d'un élément changé aussi en ligne devient un nouvel élément, au même endroit,
+    // nommé « … (copie en conflit du …) ». Elle part en ligne comme un nouvel élément : rien n'est perdu.
+    async function copieEnConflit(el) {
+      const {id, uid, auteur, ...reste} = el;
+      const copie = {...reste, nom: nomCopie(nomElement(el)), uid: nouvelUid()};
+      copie.id = await brut.ajouter(copie);
+      parId.set(copie.id, copie); parUid.set(copie.uid, copie);
+      memoire('elements', copie);
+      majTouches(['e:' + copie.id], []); aEnvoyer = true;
+      conflits.push(copie.nom);
+      changes++;
+    }
+
     async function appliquerProjet(r) {
       const local = ps.find(p => p.uid === r.id) || (r.id === moi ? ps.find(p => p.id === 1 && !p.uid) : null);
       const lie = !!(local && local.uid && emp[local.uid] !== undefined); // déjà échangé au moins une fois
       const aMoi = !r.user_id || r.user_id === moi;
-      // Changé ici depuis : c'est la version d'ici qui partira (sauf si c'est déjà la même qu'en ligne).
-      if (aMoi && lie && emp[local.uid] !== empProjet(local) && empProjet(local) !== empProjetEnLigne(r)) return;
+      // Changé ici depuis (et pas déjà la même chose qu'en ligne).
+      const changeIci = aMoi && lie && emp[local.uid] !== empProjet(local) && empProjet(local) !== empProjetEnLigne(r);
       if (r.supprime) {
         if (!lie) return; // jamais échangé : on ne supprime rien
         const siens = [...parId.values()].filter(el => projetDe(el) === local.id);
-        // Des éléments de son projet ont changé ici : le projet revient en ligne avec eux, plutôt que de les perdre.
-        if (aMoi && siens.some(sale)) { delete emp[local.uid]; majTouches(['p:' + local.id], []); aEnvoyer = true; return; }
+        // Lui ou des éléments de son projet ont changé ici : le projet revient en ligne avec eux, plutôt que de les perdre
+        // (version 3.16 : on prévient).
+        if (aMoi && (changeIci || siens.some(sale))) {
+          delete emp[local.uid]; bases[local.uid] = r.modifie_le; majTouches(['p:' + local.id], []); aEnvoyer = true;
+          gardes.push(local.nom || 'Mon projet');
+          return;
+        }
         await retirerProjet(local);
         return;
+      }
+      // Version 3.16 : changé ici et en ligne. La version en ligne est reçue ; celle d'ici est gardée dans un nouveau projet,
+      // « … (copie en conflit du …) », avec son nom et ses questions (ses éléments restent dans le projet d'origine).
+      if (changeIci) {
+        const {id, uid, equipe, proprietaire, ...reste} = local;
+        const copie = {...reste, nom: nomCopie(local.nom || 'Mon projet'), uid: nouvelUid()};
+        copie.id = await brut.ajouterProjet(copie);
+        ps.push(copie);
+        memoire('projets', copie);
+        majTouches(['p:' + copie.id], []); aEnvoyer = true;
+        conflits.push(copie.nom);
+        changes++;
       }
       // Le premier projet (« Mon projet ») de chaque appareil devient le même projet en ligne : son uid est celui du compte.
       const rec = {...(r.donnees || {}), nom: r.nom || '', uid: r.id};
@@ -558,7 +676,7 @@ const Compte = (() => {
       if (!aMoi) rec.proprietaire = r.user_id;
       if (local) { rec.id = local.id; await brut.modifierProjet(rec); ps = ps.map(p => (p === local ? rec : p)); }
       else { rec.id = await brut.ajouterProjet(rec); ps.push(rec); }
-      emp[r.id] = empProjet(rec);
+      emp[r.id] = empProjet(rec); bases[r.id] = r.modifie_le;
       memoire('projets', rec);
       changes++;
     }
@@ -583,18 +701,20 @@ const Compte = (() => {
     for (const r of elementsRecus) {
       if (++n % 10 === 0) { progression = 'Réception : ' + n + ' sur ' + elementsRecus.length; majPanneau(); garder(); }
       const local = parUid.get(r.id);
-      // Changé ici depuis, et cet appareil peut l'envoyer (son auteur est celui connu en ligne) : c'est la version d'ici qui partira.
-      // Sauf si c'est déjà la même qu'en ligne : on corrige alors seulement ce qui manque ici (son auteur, par exemple).
+      // Changé ici depuis, cet appareil peut l'envoyer (son auteur est celui connu en ligne), et ce n'est pas déjà la même chose
+      // qu'en ligne (sinon, on corrige seulement ce qui manque ici, son auteur par exemple).
       const auteur = autreQue(r, moi) || undefined;
       const aGarderIci = el => sale({...el, auteur}) && !pareil(el, r);
-      if (local && aGarderIci(local)) continue;
       const projet = ps.find(p => p.uid === r.projet_id);
-      if (r.supprime || effaces.has(r.projet_id) || (r.projet_id && !projet)) {
+      const efface = r.supprime || effaces.has(r.projet_id) || (r.projet_id && !projet);
+      // Supprimé en ligne (sur un autre appareil) mais changé ici : il est gardé, et revient en ligne (version 3.16 : on prévient).
+      if (local && efface && aGarderIci(local)) { bases[r.id] = r.modifie_le; gardes.push(nomElement(local)); continue; }
+      if (efface) {
         // Son élément supprimé par le chef du projet : sa photo, rangée dans son dossier, est effacée d'ici.
         if (local && photos[r.id] && photos[r.id].startsWith(moi + '/')) await client.storage.from('photos').remove([photos[r.id]]).catch(() => {});
         if (local) {
           await brut.supprimer(local.id);
-          parUid.delete(r.id); parId.delete(local.id); delete emp[r.id]; delete photos[r.id];
+          parUid.delete(r.id); parId.delete(local.id); delete emp[r.id]; delete photos[r.id]; delete bases[r.id];
           tousLesElements = tousLesElements.filter(el => el.id !== local.id);
           changes++;
         }
@@ -606,13 +726,15 @@ const Compte = (() => {
       rec.photo = !r.photo ? '' : local && memePhoto(local, r) ? local.photo : await telecharger(r.photo);
       if (local) {
         const frais = await brut.element(local.id); // juste avant d'écrire : a-t-il changé ici entre-temps ?
-        if (!frais || aGarderIci(frais)) continue;
+        if (!frais) continue;
+        // Version 3.16 : changé ici et en ligne. La version en ligne est reçue ; celle d'ici devient une copie « en conflit ».
+        if (aGarderIci(frais)) await copieEnConflit(frais);
         await brut.modifier(rec);
       } else rec.id = await brut.ajouter(rec);
       // Sa photo changée par un autre membre : l'ancien fichier, rangé dans son dossier, est effacé d'ici.
       if (photos[r.id] && photos[r.id] !== r.photo && photos[r.id].startsWith(moi + '/')) await client.storage.from('photos').remove([photos[r.id]]).catch(() => {});
       parUid.set(r.id, rec); parId.set(rec.id, rec);
-      emp[r.id] = empElement(rec, uidDe);
+      emp[r.id] = empElement(rec, uidDe); bases[r.id] = r.modifie_le;
       if (r.photo) photos[r.id] = r.photo; else delete photos[r.id];
       memoire('elements', rec);
       changes++;
@@ -620,36 +742,79 @@ const Compte = (() => {
     }
     progression = '';
     garder();
-    if (!changes) return;
-    marquerChangement(); // les autres onglets de SIG CI relisent la base locale
-    majVue();
+    const avertis = avertissements(conflits, gardes, revenus); // version 3.16
+    if (!changes && !avertis) return;
+    if (changes) {
+      marquerChangement(); // les autres onglets de SIG CI relisent la base locale
+      majVue();
+    }
     const avec = annonceStatut ? annonceStatut + ' ' : '';
-    if (partis.length) annoncer(avec + '👥 ' + (partis.length > 1 ? 'Les projets « ' + partis.join(' », « ') + ' » ne sont plus partagés' : 'Le projet « ' + partis[0] + ' » n\'est plus partagé')
+    if (avertis) { annoncer(avec + avertis); prolongerAnnonce(); }
+    else if (partis.length) annoncer(avec + '👥 ' + (partis.length > 1 ? 'Les projets « ' + partis.join(' », « ') + ' » ne sont plus partagés' : 'Le projet « ' + partis[0] + ' » n\'est plus partagé')
       + ' avec toi : ' + (partis.length > 1 ? 'ils ont été retirés' : 'il a été retiré') + ' de cet appareil.');
     else if (recus) annoncer(avec + '☁ ' + pluriel(recus, 'élément') + ' reçu' + (recus > 1 ? 's' : '') + ' de ton compte en ligne.');
   }
 
   // Les suppressions faites ici : en ligne, l'élément devient une « tombe » vide (pour prévenir les autres appareils),
   // ses informations sont effacées et sa photo supprimée. Les personnes enquêtées n'y restent pas.
+  // Version 3.16 : une ligne n'est supprimée en ligne que si sa version en ligne n'a pas changé depuis. Sinon (changée sur un autre
+  // appareil), la suppression est annulée et la version en ligne revient ici ; un élément qui revient garde aussi son projet.
   async function envoyerSuppressions(maintenant) {
     const s = suppressions();
-    for (const [table, cle, vide] of [['elements', 'e', {donnees: {}, geometrie: {}, photo: null}], ['projets', 'p', {nom: '', donnees: {}}]]) {
-      while (s[cle].length) {
-        const lot = s[cle].slice(0, LOT);
-        const r = await client.from(table).update({...vide, supprime: true, modifie_le: maintenant}).in('id', lot);
-        if (r.error) { verifierEnvoi(r); console.warn('SIG CI : suppression refusée', table, r.error.message); }
-        if (cle === 'e') {
-          const chemins = lot.map(u => photos[u]).filter(Boolean);
-          if (chemins.length) await client.storage.from('photos').remove(chemins);
-        }
-        lot.forEach(u => { delete emp[u]; delete photos[u]; });
-        s[cle] = s[cle].slice(lot.length);
-        const actuel = suppressions(); // relue : une suppression faite pendant l'envoi reste dans la file
-        actuel[cle] = actuel[cle].filter(u => !lot.includes(u));
-        ecrire('sync-suppressions', actuel);
-        garder();
-      }
+    const refusE = await tomber('elements', 'e', {donnees: {}, geometrie: {}, photo: null}, s, maintenant);
+    const re = refusE.length ? verifier(await client.from('elements').select(COLS_E).in('id', refusE)).data : [];
+    const gardesP = new Set(re.filter(r => !r.supprime && r.projet_id && s.p.includes(r.projet_id) && !memeHeure(r.modifie_le, bases[r.id])).map(r => r.projet_id));
+    if (gardesP.size) {
+      s.p = s.p.filter(u => !gardesP.has(u));
+      const actuel = suppressions(); // relue : une suppression faite pendant l'envoi reste dans la file
+      actuel.p = actuel.p.filter(u => !gardesP.has(u));
+      ecrire('sync-suppressions', actuel);
     }
+    const refusP = await tomber('projets', 'p', {nom: '', donnees: {}}, s, maintenant);
+    if (refusP.length || re.length || gardesP.size) await rendre(refusP, gardesP, re);
+  }
+  // Une file de suppressions (éléments ou projets) : chaque ligne devient une « tombe » en ligne. Renvoie les uids rejetés (version 3.16).
+  async function tomber(table, cle, vide, s, maintenant) {
+    const rejetes = [], tombe = {...vide, supprime: true, modifie_le: maintenant};
+    while (s[cle].length) {
+      const lot = s[cle].slice(0, LOT), refus = [];
+      const sansBase = lot.filter(u => !bases[u]), avecBase = lot.filter(u => bases[u]);
+      if (sansBase.length) { // version en ligne inconnue ici (rare) : comme avant
+        const r = await client.from(table).update(tombe).in('id', sansBase);
+        if (r.error) { verifierEnvoi(r); console.warn('SIG CI : suppression refusée', table, r.error.message); }
+      }
+      for (let i = 0; i < avecBase.length; i += PARALLELE) {
+        await Promise.all(avecBase.slice(i, i + PARALLELE).map(async u => {
+          const r = await client.from(table).update(tombe).eq('id', u).eq('modifie_le', bases[u]).select('id');
+          if (r.error) { verifierEnvoi(r); console.warn('SIG CI : suppression refusée', table, r.error.message); }
+          else if (!Array.isArray(r.data) || !r.data.length) refus.push(u);
+        }));
+      }
+      const partis = lot.filter(u => !refus.includes(u));
+      if (cle === 'e') {
+        const chemins = partis.map(u => photos[u]).filter(Boolean);
+        if (chemins.length) await client.storage.from('photos').remove(chemins);
+      }
+      partis.forEach(u => { delete emp[u]; delete photos[u]; delete bases[u]; });
+      rejetes.push(...refus);
+      s[cle] = s[cle].slice(lot.length);
+      const actuel = suppressions(); // relue : une suppression faite pendant l'envoi reste dans la file
+      actuel[cle] = actuel[cle].filter(u => !lot.includes(u));
+      ecrire('sync-suppressions', actuel);
+      garder();
+    }
+    return rejetes;
+  }
+  // Version 3.16 : des suppressions rejetées, car la version en ligne a changé depuis (sur un autre appareil) : elle revient ici.
+  // Une ligne rejetée qui n'a pas changé (refusée par la base), ou déjà supprimée en ligne, est oubliée, comme avant.
+  async function rendre(uidsP, forcesP, re) {
+    const tousP = [...new Set([...uidsP, ...forcesP])];
+    const rp = tousP.length ? verifier(await client.from('projets').select(COLS_P).in('id', tousP)).data : [];
+    const change = r => !r.supprime && !memeHeure(r.modifie_le, bases[r.id]);
+    const rpV = rp.filter(r => !r.supprime && (forcesP.has(r.id) || change(r))), reV = re.filter(change);
+    [...tousP, ...re.map(r => r.id)].forEach(u => { delete emp[u]; delete photos[u]; delete bases[u]; });
+    garder();
+    if (rpV.length || reV.length) await appliquer(utilisateur.id, rpV, rpV, reV, [], [...rpV.map(r => r.nom || 'Mon projet'), ...reV.map(nomEnLigne)]);
   }
 
   // Envoyer : ce qui a changé sur cet appareil depuis le dernier envoi.
@@ -671,9 +836,11 @@ const Compte = (() => {
     const uidDe = id => (ps.find(p => p.id === id) || {}).uid;
     let refusesIci = 0;
     const psSales = ps.filter(p => !p.proprietaire && emp[p.uid] !== empProjet(p)); // le projet d'un autre chef ne part jamais d'ici
-    const okP = await inserer('projets', psSales.map(p => ligneProjet(p, maintenant)));
-    okP.forEach(k => { emp[psSales[k].uid] = empProjet(psSales[k]); });
-    refusesIci += psSales.length - okP.length;
+    // Version 3.16 : une ligne déjà en ligne ne la remplace que si elle n'a pas changé depuis ; sinon, elle est « rejetée » (plus bas).
+    const envoiP = await envoyerLignes('projets', psSales.map(p => ligneProjet(p, maintenant)));
+    envoiP.ok.forEach(k => { emp[psSales[k].uid] = empProjet(psSales[k]); });
+    const rejetesP = envoiP.rejetes.map(k => psSales[k].uid), rejetesE = [];
+    refusesIci += psSales.length - envoiP.ok.length - envoiP.rejetes.length;
     garder();
     const sales = els.filter(el => ecrivable(el, ps, moi) && emp[el.uid] !== empElement(el, uidDe));
     for (let i = 0; i < sales.length; i += LOT) {
@@ -701,23 +868,41 @@ const Compte = (() => {
         }
         prets.push({el, chemin, vieux: ancien && ancien !== chemin ? ancien : null});
       }
-      const ok = await inserer('elements', prets.map(x => ligneElement(x.el, uidDe(projetDe(x.el)), x.chemin, maintenant)));
+      const envoi = await envoyerLignes('elements', prets.map(x => ligneElement(x.el, uidDe(projetDe(x.el)), x.chemin, maintenant)));
       const vieux = [];
-      ok.forEach(k => {
+      envoi.ok.forEach(k => {
         const {el, chemin} = prets[k];
         emp[el.uid] = empElement(el, uidDe);
         if (chemin) photos[el.uid] = chemin; else delete photos[el.uid];
         if (prets[k].vieux) vieux.push(prets[k].vieux);
       });
-      refusesIci += prets.length - ok.length;
+      // Version 3.16 : rejeté (une autre version est arrivée en ligne) : sa nouvelle photo, envoyée pour rien, est retirée.
+      const inutiles = envoi.rejetes.map(k => prets[k]).filter(x => x.chemin && x.chemin !== (photos[x.el.uid] || null)).map(x => x.chemin);
+      if (inutiles.length) await client.storage.from('photos').remove(inutiles).catch(() => {});
+      rejetesE.push(...envoi.rejetes.map(k => prets[k].el.uid));
+      refusesIci += prets.length - envoi.ok.length - envoi.rejetes.length;
       garder();
       if (vieux.length) await client.storage.from('photos').remove(vieux); // l'ancienne photo d'un élément dont la photo a changé
     }
     progression = '';
     majTouches([], [...vus]); // ce qui a été noté pendant l'envoi (ici ou dans un autre onglet) reste à envoyer
+    // Version 3.16 : des lignes rejetées : une autre version est arrivée en ligne entre-temps. On la reçoit tout de suite.
+    if (rejetesP.length || rejetesE.length) refusesIci += await resoudre(moi, rejetesP, rejetesE);
     refuses = refusesIci;
     if (refuses) aEnvoyer = true; // on réessaiera à la prochaine synchronisation
     garder();
+  }
+
+  // Version 3.16 : des envois rejetés : une autre version est arrivée en ligne entre-temps (un autre appareil). On la reçoit tout de suite :
+  // appliquer() garde les deux versions (copie « en conflit ») et prévient ; les copies partent juste après (aRefaire).
+  // Renvoie le nombre de lignes vraiment refusées (la même version en ligne, ou plus visibles en ligne).
+  async function resoudre(moi, uidsP, uidsE) {
+    const rp = uidsP.length ? verifier(await client.from('projets').select(COLS_P).in('id', uidsP)).data : [];
+    const re = uidsE.length ? verifier(await client.from('elements').select(COLS_E).in('id', uidsE)).data : [];
+    const change = r => !memeHeure(r.modifie_le, bases[r.id]);
+    const rpC = rp.filter(change), reC = re.filter(change);
+    if (rpC.length || reC.length) { await appliquer(moi, rpC, rpC, reC, [], []); aRefaire = true; }
+    return uidsP.length + uidsE.length - rpC.length - reC.length;
   }
 
   function planifier(delai) {
@@ -763,8 +948,11 @@ const Compte = (() => {
           if (!approuve()) return;
           relire(); // ce qu'un autre onglet a reçu ou envoyé entre-temps
           if (touches.size) aEnvoyer = true; // des changements notés dans un autre onglet, peut-être fermé depuis
+          aRefaire = false;
           await recevoir();
           await envoyer();
+          // Version 3.16 : les copies « en conflit » (et ce qui est gardé) faites pendant l'envoi partent tout de suite.
+          if (aRefaire) { aRefaire = false; await envoyer(); if (aRefaire) encore = true; } // encore un conflit : on recommence bientôt
         });
         if (approuve()) await chargerEquipes().catch(() => {});
         derniere = Date.now(); probleme = ''; horsLigne = false;
@@ -950,9 +1138,9 @@ const Compte = (() => {
   async function effacerAppareil() {
     const effacer = async () => {
       await brut.toutEffacer();
-      ['sync-compte', 'sync-empreintes', 'sync-photos', 'sync-touches', 'sync-curseur', 'sync-suppressions', 'sync-equipes', 'sync-pseudo', 'sync-format', 'sync-profil', 'sync-sans-profils', 'sync-notifs', 'sync-notif-vue', 'sync-cartes', 'projet-actif']
+      ['sync-compte', 'sync-empreintes', 'sync-photos', 'sync-touches', 'sync-curseur', 'sync-suppressions', 'sync-equipes', 'sync-pseudo', 'sync-format', 'sync-profil', 'sync-sans-profils', 'sync-notifs', 'sync-notif-vue', 'sync-cartes', 'projet-actif', 'sync-bases']
         .forEach(k => ecrire(k, null));
-      emp = {}; photos = {}; touches = new Set(); equipes = []; profil = null; notifs = []; cartes = [];
+      emp = {}; photos = {}; bases = {}; touches = new Set(); equipes = []; profil = null; notifs = []; cartes = [];
     };
     // Jamais pendant la synchronisation d'un autre onglet (elle remettrait des données dans l'appareil vidé).
     await verrou(effacer).catch(e => { if (e && e.occupe) return effacer(); throw e; });

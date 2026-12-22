@@ -199,7 +199,7 @@ Dans 🗂 (Mes projets), le bouton « ☁ Mon compte » ouvre le panneau du comp
 - Une fois le compte approuvé (voir plus bas), les projets, les points, les lignes, les zones et leurs photos sont **copiés en ligne** tout seuls, quelques secondes après chaque changement. Sur un autre appareil (l'ordinateur), se connecter avec le même compte : tout y revient, photos comprises.
 - **Sans réseau**, tout marche comme avant : les changements attendent sur l'appareil (le panneau dit combien) et partent dès que la connexion revient.
 - Chaque compte ne voit que ses propres données : la base en ligne (Supabase, serveurs en Europe) le vérifie à chaque demande, et les photos sont dans un espace privé. Un élément supprimé est aussi effacé en ligne, avec sa photo.
-- Si un même élément est changé sur deux appareils en même temps, c'est la version de l'appareil qui envoie en dernier qui reste.
+- Si un même projet ou élément est changé sur deux appareils (par exemple sans réseau), **les deux versions sont gardées** (version 3.16, voir plus bas).
 - **Se déconnecter** retire les projets et les éléments de l'appareil (utile sur un ordinateur partagé) ; ils restent en ligne et reviennent à la prochaine connexion. Les fichiers importés (📂) et la carte gardée hors ligne restent sur l'appareil et ne partent pas en ligne.
 - **Mot de passe oublié ?** : écrire son adresse e-mail, toucher le lien, puis le lien de l'e-mail reçu, et choisir un nouveau mot de passe.
 
@@ -250,6 +250,13 @@ Dans 🗂 (Mes projets), le bouton « ☁ Mon compte » ouvre le panneau du comp
 - SIG CI peut être ouvert dans plusieurs onglets ou fenêtres du même appareil : une seule synchronisation a lieu à la fois, et chaque onglet relit ce que les autres ont changé (il affiche la même chose et ne réécrit jamais une version dépassée).
 - Une déconnexion dans un onglet recharge les autres (l'appareil vient d'être vidé).
 - À la première synchronisation après la mise à jour, SIG CI relit une fois tout le compte en ligne et répare ce qui manquait sur l'appareil (par exemple « 👤 Ajouté par » sur un élément reçu par une ancienne version restée ouverte).
+
+### Deux appareils, la même chose changée (version 3.16)
+
+- Si un projet ou un élément a été changé sur deux appareils avant qu'ils se synchronisent (sans réseau, par exemple), **les deux versions sont gardées** : la version déjà en ligne reste, et celle de l'autre appareil devient une copie, au même endroit, nommée « … (copie en conflit du 22/12 à 14:05) ». Une annonce le dit. Il reste à garder la bonne version et à supprimer l'autre. Pour un projet, la copie garde son nom et ses questions ; ses éléments restent dans le projet d'origine.
+- Une suppression ne gagne jamais contre un changement plus récent : un élément supprimé ici mais changé sur un autre appareil revient (un projet revient en entier) ; un élément supprimé sur un autre appareil mais changé ici est gardé. Une annonce le dit aussi.
+- Comment : l'appareil retient l'heure d'écriture (donnée par le serveur) de chaque version en ligne qu'il connaît. Un envoi ne remplace la version en ligne que si elle est toujours celle-là : sinon, rien n'est écrasé. Rien ne change dans la base (pas de migration).
+- À la première synchronisation après la mise à jour, SIG CI relit une fois tout le compte en ligne, pour connaître ces heures.
 
 ## Réviser la carte (version 3.6)
 
