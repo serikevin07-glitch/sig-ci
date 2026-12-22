@@ -1,6 +1,6 @@
-// SIG CI : la géologie : les grands ensembles géologiques de la Côte d'Ivoire et la ligne « Géologie » du mode Info.
+// IGTMAPSIG : la géologie : les grands ensembles géologiques de la Côte d'Ivoire et la ligne « Géologie » du mode Info.
 // Données : British Geological Survey, Africa Groundwater Atlas Country Hydrogeology Maps (2019/2021), échelle 1:5 000 000,
-// licence CC BY-SA 4.0. Modifications pour SIG CI : unités regroupées par classe, tracés simplifiés, noms traduits.
+// licence CC BY-SA 4.0. Modifications pour IGTMAPSIG : unités regroupées par classe, tracés simplifiés, noms traduits.
 // A besoin de carte.js, app.js et regions.js, chargés avant lui.
 
 const SOURCE_GEOLOGIE = 'Géologie : <a href="https://www.bgs.ac.uk/africagroundwateratlas/">BGS</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">CC BY-SA 4.0</a>)';

@@ -1,4 +1,4 @@
-// SIG CI : l'export du projet ouvert (bouton « ⬇ Exporter », phases 8.6 et 8.7).
+// IGTMAPSIG : l'export du projet ouvert (bouton « ⬇ Exporter », phases 8.6 et 8.7).
 // - GeoJSON + photos (.zip) : le GeoJSON, et chaque photo en vrai fichier JPEG dans un dossier « photos ».
 //   Chaque photo porte la position de son élément dans ses données EXIF (GPS), comme une photo d'appareil photo :
 //   l'outil « Import geotagged photos » de QGIS les place sur la carte et les affiche.
@@ -55,7 +55,7 @@ function segmentExif(p) {
   ];
   if (typeof p.altitude === 'number' && isFinite(p.altitude)) gps.push(entreeExif(0x0005, 1, [p.altitude < 0 ? 1 : 0]), entreeExif(0x0006, 5, [[Math.round(Math.abs(p.altitude) * 100), 100]]));
   if (typeof p.precision === 'number' && isFinite(p.precision)) gps.push(entreeExif(0x001F, 5, [[Math.round(p.precision * 100), 100]])); // la précision, en mètres
-  const image = [entreeExif(0x0131, 2, texteExif('SIG CI ' + VERSION_APP))];
+  const image = [entreeExif(0x0131, 2, texteExif('IGTMAPSIG ' + VERSION_APP))];
   if (p.date) { image.push(entreeExif(0x0132, 2, texteExif(p.date))); exif.push(entreeExif(0x9003, 2, texteExif(p.date))); }
   // On place les trois listes l'une après l'autre ; leurs adresses vont dans la première.
   const avecAdresses = (aExif, aGps) => image.concat(exif.length ? [entreeExif(0x8769, 4, [aExif])] : [], [entreeExif(0x8825, 4, [aGps])]);
@@ -157,8 +157,8 @@ function fichierZip(fichiers) {
 // Le mode d'emploi mis dans le ZIP (lignes Windows, pour le Bloc-notes)
 function lisezMoi(nom, nPhotos) {
   const d = new Date(), deux = x => String(x).padStart(2, '0');
-  return ['SIG CI : export du projet « ' + nomProjetActif() + ' »',
-    'Fait le ' + deux(d.getDate()) + '/' + deux(d.getMonth() + 1) + '/' + d.getFullYear() + ' à ' + deux(d.getHours()) + ':' + deux(d.getMinutes()) + ', avec SIG CI v' + VERSION_APP + '.',
+  return ['IGTMAPSIG : export du projet « ' + nomProjetActif() + ' »',
+    'Fait le ' + deux(d.getDate()) + '/' + deux(d.getMonth() + 1) + '/' + d.getFullYear() + ' à ' + deux(d.getHours()) + ':' + deux(d.getMinutes()) + ', avec IGTMAPSIG v' + VERSION_APP + '.',
     '', 'CE QUE CONTIENT CE FICHIER',
     '- ' + nom + '.geojson : tes points, lignes et zones, avec leurs informations (à ouvrir dans QGIS).',
     '- photos : ' + (nPhotos > 1 ? 'les ' + nPhotos + ' photos' : 'la photo') + ', en fichiers JPEG. Dans le GeoJSON, la propriété « photo » de chaque élément donne le nom de son fichier.',
@@ -232,8 +232,8 @@ function kmlDuProjet() {
       '      ' + forme, '    </Placemark>'].join('\n');
   });
   return ['<?xml version="1.0" encoding="UTF-8"?>', '<kml xmlns="http://www.opengis.net/kml/2.2">', '  <Document>',
-    '    <name>' + texteXML('SIG CI : ' + nomProjetActif()) + '</name>',
-    '    <description>' + texteXML('Exporté le ' + deux(d.getDate()) + '/' + deux(d.getMonth() + 1) + '/' + d.getFullYear() + ' avec SIG CI v' + VERSION_APP + ' : ' + pluriel(elements.length, 'élément') + '.') + '</description>',
+    '    <name>' + texteXML('IGTMAPSIG : ' + nomProjetActif()) + '</name>',
+    '    <description>' + texteXML('Exporté le ' + deux(d.getDate()) + '/' + deux(d.getMonth() + 1) + '/' + d.getFullYear() + ' avec IGTMAPSIG v' + VERSION_APP + ' : ' + pluriel(elements.length, 'élément') + '.') + '</description>',
     '    <Style id="point"><IconStyle><color>' + couleurKML(c.points, 'ff') + '</color><scale>1.1</scale><Icon><href>https://maps.google.com/mapfiles/kml/paddle/wht-blank.png</href></Icon></IconStyle></Style>',
     '    <Style id="ligne"><LineStyle><color>' + couleurKML(c.lignes, 'ff') + '</color><width>4</width></LineStyle></Style>',
     '    <Style id="zone"><LineStyle><color>' + couleurKML(c.zones, 'ff') + '</color><width>2</width></LineStyle><PolyStyle><color>' + couleurKML(c.zones, '66') + '</color></PolyStyle></Style>',

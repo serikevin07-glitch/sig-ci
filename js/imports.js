@@ -1,4 +1,4 @@
-// SIG CI : importer ses propres fichiers : un GeoJSON (par exemple exporté de QGIS ou de KoboToolbox),
+// IGTMAPSIG : importer ses propres fichiers : un GeoJSON (par exemple exporté de QGIS ou de KoboToolbox),
 // ou un tableau CSV (par exemple enregistré depuis Excel) avec une colonne latitude et une colonne longitude.
 // Chaque fichier devient une couche violette du menu des couches, gardée sur le téléphone.
 // A besoin de carte.js, mesures.js, db.js, app.js et regions.js, chargés avant lui.

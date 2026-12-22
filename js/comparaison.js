@@ -1,4 +1,4 @@
-// SIG CI — Comparer deux dates avec des images satellite (versions 3.9 et 3.10).
+// IGTMAPSIG — Comparer deux dates avec des images satellite (versions 3.9 et 3.10).
 // Deux sources d'images, au choix :
 // - Esri (3.10) : World Imagery Wayback, les versions successives du fond World Imagery d'Esri, gardées depuis 2014.
 //   Des photos très nettes (moins de 1 m par pixel). Chaque version reprend la meilleure photo connue à sa date :

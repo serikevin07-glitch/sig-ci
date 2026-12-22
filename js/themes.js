@@ -1,4 +1,4 @@
-// SIG CI : les couches thématiques : les cours d'eau et les lacs, et les bassins versants.
+// IGTMAPSIG : les couches thématiques : les cours d'eau et les lacs, et les bassins versants.
 // Cours d'eau : © contributeurs OpenStreetMap (licence ODbL), simplifiés pour rester légers sur le téléphone.
 // Bassins versants : HydroBASINS (HydroSHEDS, Lehner et Grill 2013), niveau 8, simplifiés à 500 m près.
 // A besoin de carte.js, mesures.js, app.js et regions.js, chargés avant lui.

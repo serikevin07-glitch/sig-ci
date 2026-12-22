@@ -1,4 +1,4 @@
-// SIG CI : rechercher un lieu par son nom (phase 7) : une ville, un village, un cours d'eau, une montagne, une forêt classée,
+// IGTMAPSIG : rechercher un lieu par son nom (phase 7) : une ville, un village, un cours d'eau, une montagne, une forêt classée,
 // ou une région, un département, un district. Toucher un résultat centre la carte sur le lieu et y pose un repère rouge.
 // On peut aussi écrire des coordonnées (phase 8) : degrés, degrés minutes secondes ou UTM.
 // Les lieux viennent de GeoNames (licence CC BY 4.0, donnees/lieux.json) ; les régions, départements et districts viennent

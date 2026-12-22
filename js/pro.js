@@ -1,4 +1,4 @@
-// SIG CI — l'espace professionnel (version 3.15) : les étudiants affectés à un professionnel approuvé, et leurs projets,
+// IGTMAPSIG — l'espace professionnel (version 3.15) : les étudiants affectés à un professionnel approuvé, et leurs projets,
 // en lecture seule. C'est la base qui décide de ce qu'il voit (ses affectations, faites par l'administrateur) : ce panneau
 // ne montre que ce qu'elle accepte de lui donner, et rien ne peut y être modifié. L'aperçu d'un projet est une couche à part
 // sur la carte : il ne touche jamais aux projets de cet appareil.
@@ -80,7 +80,7 @@ const Pro = (() => {
     per.appendChild(el('b', 'Mon périmètre'));
     const ul = el('ul', null, 'pro-portees');
     for (const a of affectations) ul.appendChild(el('li', libelle(a)));
-    if (!affectations.length) ul.appendChild(el('li', 'Aucune affectation pour l\'instant : l\'administrateur de SIG CI te l\'attribuera.'));
+    if (!affectations.length) ul.appendChild(el('li', 'Aucune affectation pour l\'instant : l\'administrateur d’IGTMAPSIG te l\'attribuera.'));
     per.appendChild(ul);
     const zone = $('pro-liste');
     zone.textContent = '';

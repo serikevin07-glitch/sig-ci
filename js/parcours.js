@@ -1,4 +1,4 @@
-// SIG CI : tracer une ligne (un trajet) ou une zone (le tour d'un champ) au GPS, en marchant (phase 8.4).
+// IGTMAPSIG : tracer une ligne (un trajet) ou une zone (le tour d'un champ) au GPS, en marchant (phase 8.4).
 // Le téléphone suit sa position : un sommet s'ajoute tout seul tous les 5 à 25 m (selon la précision du GPS),
 // ou seulement quand on touche « 📍 Sommet ici ». La longueur, la surface et le périmètre se calculent en direct (mesures.js).
 // Le tracé en cours est gardé sur le téléphone : si l'application se ferme, on le retrouve en la rouvrant.

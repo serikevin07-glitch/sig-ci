@@ -1,4 +1,4 @@
-// SIG CI : les projets (phase 7) : un projet par enquête, par exemple « Marché de Bouaké » ou « TP hydrologie ».
+// IGTMAPSIG : les projets (phase 7) : un projet par enquête, par exemple « Marché de Bouaké » ou « TP hydrologie ».
 // Chaque point, ligne ou zone appartient à un projet. La carte, la table, les analyses, les cartes thématiques,
 // la mise en page et l'export ne montrent que le projet ouvert. Les fichiers importés (📂) restent communs à tous les projets.
 // La liste des projets et le projet ouvert sont dans app.js (projets, projetActif) ; la base dans db.js.

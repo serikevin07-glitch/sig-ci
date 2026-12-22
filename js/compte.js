@@ -1,4 +1,4 @@
-// SIG CI : le compte et la sauvegarde en ligne (phase 9, version 3.3).
+// IGTMAPSIG : le compte et la sauvegarde en ligne (phase 9, version 3.3).
 // Avec un compte (adresse e-mail + mot de passe), tes projets, tes points, lignes, zones et leurs photos sont copiés en ligne
 // (Supabase, serveurs en Europe). Connecte-toi avec le même compte sur un autre appareil, par exemple l'ordinateur : tout y revient.
 // Sans réseau, rien ne change : les changements attendent sur l'appareil et partent tout seuls quand la connexion revient.
@@ -8,7 +8,7 @@
 // Comment ça marche : chaque projet et chaque élément reçoit un identifiant universel (uid), le même sur tous les appareils.
 // À chaque échange, une « empreinte » (un résumé de son contenu) est gardée : si l'empreinte change, il est à renvoyer.
 // Version 3.16 : si un projet ou un élément a changé à la fois ici et sur un autre appareil, les deux versions sont gardées : la version
-// en ligne reste, et celle d'ici devient une copie « … (copie en conflit du …) » ; SIG CI prévient. Pour cela, chaque projet et
+// en ligne reste, et celle d'ici devient une copie « … (copie en conflit du …) » ; IGTMAPSIG prévient. Pour cela, chaque projet et
 // élément garde l'heure d'écriture (donnée par le serveur) de la version en ligne qu'il connaît, sa « base » : un envoi ne remplace
 // la version en ligne que si elle est encore celle-là. Une suppression ne gagne jamais contre un changement plus récent fait ailleurs.
 // Version 3.12 : chaque compte a un statut (EN_ATTENTE, APPROUVE, REFUSE, SUSPENDU, EXCLU) et un rôle, gardés dans la table « profiles ».
@@ -16,7 +16,7 @@
 // tant que l'administrateur ne l'a pas approuvé (la base en ligne le refuse de toute façon). Ses données restent sur l'appareil.
 // Version 3.13 : pendant la demande, on envoie sa carte (étudiant ou professionnelle) ; les notifications arrivent dans
 // « ☁ Mon compte » ; l'administrateur y trouve le bouton « 🛡 Administration » (admin.js). C'est toujours la base qui décide.
-// Version 3.14 : SIG CI s'ouvre seulement pour un compte approuvé. Sinon, ce panneau devient la page d'entrée (connexion,
+// Version 3.14 : IGTMAPSIG s'ouvre seulement pour un compte approuvé. Sinon, ce panneau devient la page d'entrée (connexion,
 // demande de compte, statut). Sans réseau, on se fie au dernier statut connu sur l'appareil ; il est revérifié au retour du réseau.
 // Version 3.15 : la fiche (« 🗂 Ma fiche »), et le bouton « 👩‍🏫 Espace professionnel » (pro.js) pour les professionnels approuvés.
 // A besoin de carte.js, db.js, app.js, projets.js et horsligne.js, chargés avant lui.
@@ -77,7 +77,7 @@ const Compte = (() => {
   let annonceStatut = ''; // ce qui vient de changer dans le statut, annoncé avec ce que la même synchronisation reçoit
   // Version 3.13 : les dernières notifications et les cartes envoyées, gardées pour les montrer sans réseau
   let notifs = lire('sync-notifs', []), cartes = lire('sync-cartes', []);
-  // Version 3.5 : SIG CI peut être ouvert dans plusieurs onglets ou fenêtres du même appareil. Ils partagent la même base locale
+  // Version 3.5 : IGTMAPSIG peut être ouvert dans plusieurs onglets ou fenêtres du même appareil. Ils partagent la même base locale
   // et ces petites listes : chaque synchronisation les relit avant de commencer, et une seule synchronisation a lieu à la fois.
   const FORMAT = 3;        // 2 : version 3.5 (une relecture complète, une seule fois, pour réparer) ;
                            // 3 : version 3.16 (une relecture complète, une seule fois, pour connaître la « base » de chaque ligne)
@@ -246,11 +246,11 @@ const Compte = (() => {
 
   // ---------- Le statut du compte (version 3.12) ----------
   const ANNONCES = {
-    APPROUVE: '✅ Ton compte SIG CI est approuvé : tes données partent en ligne.',
-    EN_ATTENTE: '⏳ Ton compte SIG CI attend la validation de l\'administrateur.',
-    REFUSE: '⛔ Ta demande de compte SIG CI est refusée.',
-    SUSPENDU: '⏸️ Ton compte SIG CI est suspendu : la carte est fermée pour l\'instant.',
-    EXCLU: '🚫 Ton compte SIG CI est exclu.'
+    APPROUVE: '✅ Ton compte IGTMAPSIG est approuvé : tes données partent en ligne.',
+    EN_ATTENTE: '⏳ Ton compte IGTMAPSIG attend la validation de l\'administrateur.',
+    REFUSE: '⛔ Ta demande de compte IGTMAPSIG est refusée.',
+    SUSPENDU: '⏸️ Ton compte IGTMAPSIG est suspendu : la carte est fermée pour l\'instant.',
+    EXCLU: '🚫 Ton compte IGTMAPSIG est exclu.'
   };
   async function lireProfil() {
     if (!client || !utilisateur) return;
@@ -424,7 +424,7 @@ const Compte = (() => {
       ? (estPro(p) ? 'Ton titre, ton statut et ton institution aident l\'administrateur à vérifier ta carte professionnelle.'
          : 'Ton numéro et ta promotion aident l\'administrateur à vérifier ta carte d\'étudiant. Ta promotion et ton groupe décident aussi des enseignants qui verront tes projets.')
         + (listes.institutions.length ? '' : ' La liste des institutions n\'est pas encore prête : remplis ce que tu peux.')
-      : 'Ta fiche est vérifiée. Pour la changer, demande-le à l\'administrateur de SIG CI.';
+      : 'Ta fiche est vérifiée. Pour la changer, demande-le à l\'administrateur d’IGTMAPSIG.';
     lireChampsFiche = formulaireFiche($('cp-fiche-champs'), estPro(p), maFiche, listes, modifiable);
     $('cp-fiche-enregistrer').hidden = !modifiable;
     montrerFiche();
@@ -486,11 +486,11 @@ const Compte = (() => {
     const r = await client.from(table).upsert(lignes, {onConflict: 'id'}).select('id,modifie_le');
     if (!r.error) { noterBases(r); return lignes.map((x, i) => i); }
     verifierEnvoi(r);
-    if (lignes.length === 1) { console.warn('SIG CI : envoi refusé', table, r.error.message); return []; }
+    if (lignes.length === 1) { console.warn('IGTMAPSIG : envoi refusé', table, r.error.message); return []; }
     const ok = [];
     for (let i = 0; i < lignes.length; i++) {
       const u = await client.from(table).upsert([lignes[i]], {onConflict: 'id'}).select('id,modifie_le');
-      if (!u.error) { noterBases(u); ok.push(i); } else { verifierEnvoi(u); console.warn('SIG CI : envoi refusé', table, u.error.message); }
+      if (!u.error) { noterBases(u); ok.push(i); } else { verifierEnvoi(u); console.warn('IGTMAPSIG : envoi refusé', table, u.error.message); }
     }
     return ok;
   }
@@ -505,7 +505,7 @@ const Compte = (() => {
     for (let i = 0; i < connues.length; i += PARALLELE) {
       await Promise.all(connues.slice(i, i + PARALLELE).map(async k => {
         const l = lignes[k], r = await client.from(table).update(l).eq('id', l.id).eq('modifie_le', bases[l.id]).select('id,modifie_le');
-        if (r.error) { verifierEnvoi(r); console.warn('SIG CI : envoi refusé', table, r.error.message); return; }
+        if (r.error) { verifierEnvoi(r); console.warn('IGTMAPSIG : envoi refusé', table, r.error.message); return; }
         if (Array.isArray(r.data) && r.data.length) { bases[l.id] = r.data[0].modifie_le; ok.push(k); } else rejetes.push(k);
       }));
     }
@@ -519,7 +519,7 @@ const Compte = (() => {
     const {data, error} = await client.storage.from('photos').download(chemin);
     if (!error) return versDataURL(data);
     if (!error.status) throw coupure();
-    if (error.status === 400 || error.status === 404) { console.warn('SIG CI : photo absente en ligne', chemin); return ''; }
+    if (error.status === 400 || error.status === 404) { console.warn('IGTMAPSIG : photo absente en ligne', chemin); return ''; }
     if (error.status === 401) throw sessionFinie();
     throw new Error(error.message || 'Photo impossible à recevoir');
   }
@@ -583,7 +583,7 @@ const Compte = (() => {
     // Ce qui est déjà pareil ici (par exemple ce que cet appareil vient d'envoyer) est laissé de côté, sans rien relire.
     const aVoir = r => (r.supprime ? emp[r.id] !== undefined : true);
     // Réparation (version 3.5) : un élément d'un autre membre arrivé ici sans son auteur, ou un projet partagé arrivé sans son chef
-    // (par exemple reçu par une ancienne version de SIG CI restée ouverte dans un autre onglet), est reçu à nouveau.
+    // (par exemple reçu par une ancienne version d’IGTMAPSIG restée ouverte dans un autre onglet), est reçu à nouveau.
     const elIci = new Map(tousLesElements.filter(x => x.uid).map(x => [x.uid, x])), pIci = new Map(projets.filter(x => x.uid).map(x => [x.uid, x]));
     const faux = (ici, r, champ) => { const l = ici.get(r.id); return !!l && !r.supprime && (l[champ] || null) !== autreQue(r, moi); };
     const projetsRecus = rp.filter(r => !s.p.includes(r.id) && aVoir(r) && (r.supprime || emp[r.id] !== empProjetEnLigne(r) || faux(pIci, r, 'proprietaire')));
@@ -745,7 +745,7 @@ const Compte = (() => {
     const avertis = avertissements(conflits, gardes, revenus); // version 3.16
     if (!changes && !avertis) return;
     if (changes) {
-      marquerChangement(); // les autres onglets de SIG CI relisent la base locale
+      marquerChangement(); // les autres onglets d’IGTMAPSIG relisent la base locale
       majVue();
     }
     const avec = annonceStatut ? annonceStatut + ' ' : '';
@@ -781,12 +781,12 @@ const Compte = (() => {
       const sansBase = lot.filter(u => !bases[u]), avecBase = lot.filter(u => bases[u]);
       if (sansBase.length) { // version en ligne inconnue ici (rare) : comme avant
         const r = await client.from(table).update(tombe).in('id', sansBase);
-        if (r.error) { verifierEnvoi(r); console.warn('SIG CI : suppression refusée', table, r.error.message); }
+        if (r.error) { verifierEnvoi(r); console.warn('IGTMAPSIG : suppression refusée', table, r.error.message); }
       }
       for (let i = 0; i < avecBase.length; i += PARALLELE) {
         await Promise.all(avecBase.slice(i, i + PARALLELE).map(async u => {
           const r = await client.from(table).update(tombe).eq('id', u).eq('modifie_le', bases[u]).select('id');
-          if (r.error) { verifierEnvoi(r); console.warn('SIG CI : suppression refusée', table, r.error.message); }
+          if (r.error) { verifierEnvoi(r); console.warn('IGTMAPSIG : suppression refusée', table, r.error.message); }
           else if (!Array.isArray(r.data) || !r.data.length) refus.push(u);
         }));
       }
@@ -860,7 +860,7 @@ const Compte = (() => {
             if (error) {
               if (!error.status) throw coupure();
               if (error.status === 401) throw sessionFinie();
-              console.warn('SIG CI : photo refusée', chemin, error.message);
+              console.warn('IGTMAPSIG : photo refusée', chemin, error.message);
               refusesIci++;
               continue;
             }
@@ -910,7 +910,7 @@ const Compte = (() => {
     minuterie = setTimeout(synchroniser, delai);
   }
 
-  // Une seule synchronisation à la fois sur l'appareil, même avec SIG CI ouvert dans plusieurs onglets ou fenêtres (version 3.5).
+  // Une seule synchronisation à la fois sur l'appareil, même avec IGTMAPSIG ouvert dans plusieurs onglets ou fenêtres (version 3.5).
   // Si un autre onglet synchronise trop longtemps, on abandonne cette fois-ci (« occupe ») et on réessaiera plus tard.
   function verrou(action) {
     if (!navigator.locks || !navigator.locks.request) return action(); // navigateur ancien : sans verrou, comme avant
@@ -920,7 +920,7 @@ const Compte = (() => {
       .catch(e => {
         clearTimeout(minuteur);
         if (lance) throw e; // l'erreur vient de la synchronisation elle-même
-        if (arret.signal.aborted) throw Object.assign(new Error('Un autre onglet de SIG CI synchronise.'), {occupe: true});
+        if (arret.signal.aborted) throw Object.assign(new Error('Un autre onglet d’IGTMAPSIG synchronise.'), {occupe: true});
         return action(); // verrou refusé par le navigateur (cas très rare) : comme avant, sans verrou
       });
   }
@@ -960,7 +960,7 @@ const Compte = (() => {
         occupe = !!e.occupe;
         horsLigne = !!e.reseau;
         probleme = e.reseau || e.occupe ? '' : e.message || String(e);
-        if (!e.reseau && !e.occupe) console.warn('SIG CI : synchronisation impossible', e);
+        if (!e.reseau && !e.occupe) console.warn('IGTMAPSIG : synchronisation impossible', e);
       }
       progression = '';
       enCours = null;
@@ -974,7 +974,7 @@ const Compte = (() => {
   }
 
   // ---------- Plusieurs onglets ouverts (version 3.5) ----------
-  // Un autre onglet (ou fenêtre) de SIG CI a changé la base locale : cette page relit ses listes, pour afficher la même chose
+  // Un autre onglet (ou fenêtre) d’IGTMAPSIG a changé la base locale : cette page relit ses listes, pour afficher la même chose
   // et ne jamais réécrire une version dépassée. On attend qu'aucune bulle ne soit ouverte et qu'aucun enregistrement ne soit en cours ici.
   let aRafraichir = false, relecture = false, derniereEcriture = 0, minuterieR = null;
   const marquerChangement = () => ecrire('sync-changements', Date.now() + Math.random());
@@ -998,7 +998,7 @@ const Compte = (() => {
         tousLesElements = fusion(tousLesElements, els);
         majVue();
       }
-    } catch (e) { console.warn('SIG CI : relecture impossible', e); }
+    } catch (e) { console.warn('IGTMAPSIG : relecture impossible', e); }
     relecture = false;
     if (aRafraichir) reessayer();
   }
@@ -1221,9 +1221,9 @@ const Compte = (() => {
     $('cp-statut').textContent = (STATUTS[p.statut] || STATUTS.EN_ATTENTE)[0];
     $('cp-statut-detail').textContent = p.statut === 'REFUSE' ? motif + 'Avec ce compte, la carte reste fermée. Ce qui est sur cet appareil y reste.'
       : p.statut === 'SUSPENDU' ? motif + 'Pendant la suspension, la carte est fermée, et rien ne part en ligne ni n\'en arrive. Tes données sont gardées, ici et en ligne.'
-      : p.statut === 'EXCLU' ? motif + 'Ce compte ne peut plus ouvrir SIG CI. Ce qui est sur cet appareil y reste.'
+      : p.statut === 'EXCLU' ? motif + 'Ce compte ne peut plus ouvrir IGTMAPSIG. Ce qui est sur cet appareil y reste.'
       : 'Demande de compte' + (ROLES[p.categorie] ? ' ' + ROLES[p.categorie] : '') + (nom ? ', au nom de ' + nom : '') + '. '
-        + 'L\'administrateur de SIG CI doit l\'approuver : la carte s\'ouvrira dès que ton compte sera approuvé, et tu seras prévenu ici. '
+        + 'L\'administrateur d’IGTMAPSIG doit l\'approuver : la carte s\'ouvrira dès que ton compte sera approuvé, et tu seras prévenu ici. '
         + 'Ce qui est déjà sur cet appareil y reste, et partira en ligne après l\'approbation.';
   }
 
@@ -1314,7 +1314,7 @@ const Compte = (() => {
     if (error) return dire(traduire(error));
     $('cp-mdp').value = '';
     dire('✓ Connecté.' + (data && data.weakPassword
-      ? ' Ton mot de passe ne suit plus les règles de SIG CI (' + REGLE_MDP + ') : pense à en choisir un nouveau avec « Mot de passe oublié ? ».' : ''));
+      ? ' Ton mot de passe ne suit plus les règles d’IGTMAPSIG (' + REGLE_MDP + ') : pense à en choisir un nouveau avec « Mot de passe oublié ? ».' : ''));
   });
   $('cp-creer').onclick = () => agir(async () => {
     if ($('cp-creation').hidden) { // premier appui : ce qu'il faut en plus pour une demande de compte (version 3.12)
@@ -1333,7 +1333,7 @@ const Compte = (() => {
     if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) return dire(MESSAGES.user_already_exists);
     $('cp-mdp').value = '';
     dire(data.session ? '✓ Compte créé : tu es connecté. Ta demande va être examinée par l\'administrateur : la carte s\'ouvrira dès qu\'elle sera approuvée.'
-      : '✓ Compte créé. Ouvre l\'e-mail envoyé à ' + champs.email + ' et touche le lien pour confirmer ton adresse : SIG CI s\'ouvrira, connecté. '
+      : '✓ Compte créé. Ouvre l\'e-mail envoyé à ' + champs.email + ' et touche le lien pour confirmer ton adresse : IGTMAPSIG s\'ouvrira, connecté. '
         + '(Regarde aussi dans les spams.) Ta demande sera ensuite examinée par l\'administrateur.');
   });
   $('cp-oubli').onclick = () => agir(async () => {
@@ -1393,7 +1393,7 @@ const Compte = (() => {
   function signaler(plus, moins = []) {
     aEnvoyer = true;
     derniereEcriture = Date.now();
-    marquerChangement(); // les autres onglets de SIG CI relisent la base locale
+    marquerChangement(); // les autres onglets d’IGTMAPSIG relisent la base locale
     if (!lire('sync-compte', null)) return; // pas encore de compte sur cet appareil : rien à compter
     majTouches(plus, moins);
     if (utilisateur) { planifier(4000); majPanneau(); }
@@ -1462,7 +1462,7 @@ const Compte = (() => {
     rafraichirSiBesoin();
     if (utilisateur && Date.now() - derniere > 60000) planifier(500);
   });
-  // Ce qu'un autre onglet (ou fenêtre) de SIG CI vient de changer sur cet appareil (version 3.5).
+  // Ce qu'un autre onglet (ou fenêtre) d’IGTMAPSIG vient de changer sur cet appareil (version 3.5).
   window.addEventListener('storage', e => {
     if (e.storageArea !== localStorage) return;
     if (e.key === 'sync-changements') { aRafraichir = true; reessayer(300); }

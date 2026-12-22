@@ -1,4 +1,4 @@
-// L'espace d'administration de SIG CI (version 3.13), pour le seul compte administrateur.
+// L'espace d'administration d’IGTMAPSIG (version 3.13), pour le seul compte administrateur.
 // Tout ce qu'il montre vient de la base, qui vérifie elle-même le rôle admin ET la double authentification (aal2) :
 // le code de l'application est public, la sécurité ne repose jamais sur un bouton caché.
 // Les cartes (justificatifs) ne s'ouvrent que par un lien signé de 2 minutes ; elles sont supprimées
@@ -50,7 +50,7 @@ const Admin = (() => {
       if (verifie) { facteur = verifie.id; return montrerCode(null); }
       // Pas encore de double authentification : on l'enregistre (un essai inachevé est d'abord retiré)
       for (const x of (f.data.all || []).filter(x => x.status !== 'verified')) await auth.mfa.unenroll({factorId: x.id});
-      const e = await auth.mfa.enroll({factorType: 'totp', friendlyName: 'SIG CI administration', issuer: 'SIG CI'});
+      const e = await auth.mfa.enroll({factorType: 'totp', friendlyName: 'IGTMAPSIG administration', issuer: 'IGTMAPSIG'});
       if (e.error) throw e.error;
       facteur = e.data.id;
       montrerCode(e.data.totp);

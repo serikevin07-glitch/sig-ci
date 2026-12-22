@@ -1,4 +1,4 @@
-// SIG CI : la carte sans connexion (phase 8.5).
+// IGTMAPSIG : la carte sans connexion (phase 8.5).
 // Le service worker (sw.js) garde le fond « Plan » (OpenStreetMap) que tu regardes avec internet, 7 jours au plus,
 // et le ressert quand le réseau manque. Ici : le panneau « 📶 Carte sans connexion » (en bas du menu des couches),
 // les zones gardées montrées en violet sur la carte, et le message quand le réseau manque.
@@ -140,3 +140,19 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('mess
   annonceA = Date.now();
   annoncer('Pas de réseau pour le fond de carte : le Plan vient de ce que tu as regardé ces 7 derniers jours. Ailleurs, il est hachuré.');
 });
+
+// Version 3.18 : SIG CI devient IGTMAPSIG. Un message, une seule fois par appareil, jusqu'au 31 mars 2027.
+// Il a sa propre bulle (pas celle des annonces) : rien ne peut l'effacer avant qu'il soit lu, et il ne bloque aucun bouton.
+setTimeout(() => {
+  try {
+    if (localStorage.getItem('nouveau-nom-vu') || Date.now() >= Date.parse('2027-04-01')) return;
+    localStorage.setItem('nouveau-nom-vu', '1');
+  } catch (e) { return; }
+  const bulle = document.createElement('div');
+  bulle.id = 'nouveau-nom';
+  bulle.setAttribute('role', 'status');
+  bulle.textContent = '✨ SIG CI s’appelle maintenant IGTMAPSIG : nouveau nom, nouvelle icône. Tes projets et ton compte ne changent pas.';
+  document.body.appendChild(bulle);
+  requestAnimationFrame(() => bulle.classList.add('visible'));
+  setTimeout(() => { bulle.classList.remove('visible'); setTimeout(() => bulle.remove(), 400); }, 12000);
+}, 1500);

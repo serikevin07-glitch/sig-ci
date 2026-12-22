@@ -1,4 +1,4 @@
-// SIG CI : les districts, les régions et les départements de Côte d'Ivoire, leur population, le mode Info,
+// IGTMAPSIG : les districts, les régions et les départements de Côte d'Ivoire, leur population, le mode Info,
 // la carte des points par région et la carte de la densité de population.
 // La bulle du mode Info donne aussi le bassin versant (themes.js), l'altitude (relief.js) et le climat (climat.js) du lieu touché.
 // A besoin de carte.js, mesures.js et app.js, chargés avant lui.

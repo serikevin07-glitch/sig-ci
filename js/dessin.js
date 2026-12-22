@@ -1,4 +1,4 @@
-// SIG CI : ce que fait un toucher sur la carte, et le dessin des lignes et des zones.
+// IGTMAPSIG : ce que fait un toucher sur la carte, et le dessin des lignes et des zones.
 // A besoin de carte.js, mesures.js, app.js, regions.js et analyses.js, chargés avant lui.
 
 let mode = 'point';   // 'point', 'ligne', 'zone' ou 'info'

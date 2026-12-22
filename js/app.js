@@ -1,4 +1,4 @@
-// SIG CI : les éléments collectés (points, lignes, zones), le formulaire, les couleurs, le GPS et l'export.
+// IGTMAPSIG : les éléments collectés (points, lignes, zones), le formulaire, les couleurs, le GPS et l'export.
 // A besoin de carte.js, mesures.js et db.js, chargés avant lui.
 
 const $ = id => document.getElementById(id);

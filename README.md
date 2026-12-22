@@ -1,4 +1,6 @@
-# SIG CI
+# IGTMAPSIG
+
+IGTMAPSIG s’appelait SIG CI jusqu’à la version 3.17.
 
 Application SIG (système d'information géographique) pour la Côte d'Ivoire : carte, GPS (avec sa précision), coordonnées UTM (fuseaux 29N et 30N), collecte de points, de lignes et de zones avec photo, tracé des lignes et des zones au GPS en marchant (un trajet, le tour d'un champ), mesure des longueurs et des surfaces, couches à afficher ou masquer, districts, régions et départements avec leur population, carte des points par région, carte de la densité de population, analyses (zone tampon, point le plus proche, carte de chaleur), cours d'eau et lacs, bassins versants, climat (carte de la pluie annuelle et diagramme ombrothermique), relief (carte des altitudes et profil topographique), géologie (grands ensembles), cartes thématiques (couleurs ou cercles proportionnels, avec légende automatique), mise en page de la carte (titre, légende, échelle, flèche du nord, sources) et export en image PNG ou en PDF, table attributaire (tous les éléments collectés dans un tableau, à trier et à filtrer), recherche de lieu par son nom (villes, villages, cours d'eau, montagnes, forêts classées, régions et départements) ou par ses coordonnées, projets séparés (un par enquête), formulaires personnalisés (les questions de chaque projet, comme dans KoboToolbox), modification des éléments déjà collectés, import de fichiers GeoJSON et CSV, et export du projet ouvert en GeoJSON, avec les photos en fichiers JPEG géolocalisés (ZIP). Elle s'installe sur le téléphone et fonctionne aussi sans connexion : le fond de carte « Plan » déjà regardé reste affiché 7 jours quand le réseau manque.
 
@@ -11,7 +13,7 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 | `index.html` | La page : la carte, les boutons, les panneaux et le formulaire |
 | `css/style.css` | L'apparence |
 | `js/carte.js` | La carte, les fonds de carte, le menu des couches et le numéro de version |
-| `js/cle-esri.js` | La clé Esri de SIG CI, pour le fond Satellite (voir « La clé Esri ») |
+| `js/cle-esri.js` | La clé Esri d’IGTMAPSIG, pour le fond Satellite (voir « La clé Esri ») |
 | `js/comparaison.js` | Comparer deux dates avec des images satellite (bouton 🛰) : photos d'Esri très nettes ou images Sentinel-2 |
 | `js/mesures.js` | Le calcul des longueurs, des surfaces et des périmètres, et les coordonnées UTM |
 | `js/db.js` | La base de données du téléphone (IndexedDB) |
@@ -53,15 +55,15 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 
 ## Sources des données
 
-- Fonds de carte : © OpenStreetMap, OpenTopoMap. Satellite : World Imagery d'Esri, avec la clé de SIG CI (Powered by Esri ; Source : Esri, Vantor, Earthstar Geographics, and the GIS User Community). Sans clé valable : EOxCloudless 2025 d'EOX (voir « Comparer deux dates »).
+- Fonds de carte : © OpenStreetMap, OpenTopoMap. Satellite : World Imagery d'Esri, avec la clé d’IGTMAPSIG (Powered by Esri ; Source : Esri, Vantor, Earthstar Geographics, and the GIS User Community). Sans clé valable : EOxCloudless 2025 d'EOX (voir « Comparer deux dates »).
 - Bibliothèques : [Leaflet](https://leafletjs.com) et son extension [Leaflet.heat](https://github.com/Leaflet/Leaflet.heat) pour la carte de chaleur (licences libres BSD et MIT).
 - Limites des districts, régions et départements : CNTIG et OCHA, publiées sur [HDX](https://data.humdata.org/dataset/cod-ab-civ) (limites de 2018), licence CC BY-IGO. Les contours sont simplifiés à 250 m près. Les surfaces affichées sont calculées sur les contours d'origine. Quelques noms de départements ont été corrigés (accents, traits d'union), par exemple Odienné, Tengréla ou San-Pédro.
 - Population : recensements de l'INS (RGPH 2014 et 2021), d'après [citypopulation.de](https://www.citypopulation.de/de/ivorycoast/sub/admin). La population des départements est la somme de leurs sous-préfectures, d'après les limites de 2018 : la sous-préfecture de Gnanmangui est comptée avec Soubré.
 - Bassins versants : [HydroBASINS](https://www.hydrosheds.org/products/hydrobasins) (HydroSHEDS, B. Lehner et G. Grill, 2013), niveau 8, simplifiés à 500 m près. Chaque bassin regroupe les sous-bassins qui ont la même sortie vers la mer. La Mé, que HydroBASINS relie à la Comoé par la lagune Ébrié, est comptée à part.
-- Climat : [TerraClimate v1.1](https://www.climatologylab.org/terraclimate.html) (J. T. Abatzoglou, K. C. Hegewisch, C. Yin et D. A. Kalashnikov, 2026, *Scientific Data*, University of California Merced), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr). Données modifiées pour SIG CI : les moyennes de 1991 à 2020 sont calculées à partir des 30 années de données mensuelles (pluie, températures maximales et minimales), en gardant une valeur sur trois de la grille d'origine (une valeur tous les 11 km environ). La température d'un mois est la moyenne de sa maximale et de sa minimale. Le mode Info donne la moyenne d'un carré d'environ 22 km ; la carte de la pluie est légèrement lissée. Ce sont des estimations calculées sur une grille, pas les mesures d'une station météo.
-- Géologie : British Geological Survey, *Africa Groundwater Atlas Country Hydrogeology Maps* (2019/2021), échelle 1:5 000 000, licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.fr). Données modifiées pour SIG CI : unités regroupées en 4 classes, tracés simplifiés, noms traduits en français. Le fichier `donnees/geologie.geojson` est publié sous la même licence CC BY-SA 4.0.
-- Altitudes : SRTM (Shuttle Radar Topography Mission, NASA ; données fournies par l'U.S. Geological Survey), d'après les [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) de Mapzen sur AWS (niveau de zoom 10, environ 150 m). Les données SRTM sont libres de droits. SIG CI en a tiré l'altitude moyenne de carrés de 30 secondes d'arc (environ 925 m) : les sommets réels sont plus hauts que sur la carte (le mont Nimba culmine à 1 752 m). Quelques pixels faux et isolés ont été retirés.
-- Lieux de la recherche (villes, villages, quartiers, cours d'eau, lacs, lagunes, montagnes, collines, îles, forêts classées, parcs, aéroports, barrages, ruines) : [GeoNames](https://www.geonames.org), extrait pour la Côte d'Ivoire du 7 décembre 2026, licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr). Données modifiées pour SIG CI : 18 853 lieux gardés sur 19 254 (les limites administratives viennent des contours de l'application), coordonnées arrondies à 4 décimales, type traduit en français ; un village d'au moins 5 000 habitants (chiffre GeoNames) est appelé « Ville ». GeoNames fournit ces données « telles quelles » : certaines positions sont approchées, et un même nom peut désigner plusieurs villages.
+- Climat : [TerraClimate v1.1](https://www.climatologylab.org/terraclimate.html) (J. T. Abatzoglou, K. C. Hegewisch, C. Yin et D. A. Kalashnikov, 2026, *Scientific Data*, University of California Merced), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr). Données modifiées pour IGTMAPSIG : les moyennes de 1991 à 2020 sont calculées à partir des 30 années de données mensuelles (pluie, températures maximales et minimales), en gardant une valeur sur trois de la grille d'origine (une valeur tous les 11 km environ). La température d'un mois est la moyenne de sa maximale et de sa minimale. Le mode Info donne la moyenne d'un carré d'environ 22 km ; la carte de la pluie est légèrement lissée. Ce sont des estimations calculées sur une grille, pas les mesures d'une station météo.
+- Géologie : British Geological Survey, *Africa Groundwater Atlas Country Hydrogeology Maps* (2019/2021), échelle 1:5 000 000, licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.fr). Données modifiées pour IGTMAPSIG : unités regroupées en 4 classes, tracés simplifiés, noms traduits en français. Le fichier `donnees/geologie.geojson` est publié sous la même licence CC BY-SA 4.0.
+- Altitudes : SRTM (Shuttle Radar Topography Mission, NASA ; données fournies par l'U.S. Geological Survey), d'après les [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) de Mapzen sur AWS (niveau de zoom 10, environ 150 m). Les données SRTM sont libres de droits. IGTMAPSIG en a tiré l'altitude moyenne de carrés de 30 secondes d'arc (environ 925 m) : les sommets réels sont plus hauts que sur la carte (le mont Nimba culmine à 1 752 m). Quelques pixels faux et isolés ont été retirés.
+- Lieux de la recherche (villes, villages, quartiers, cours d'eau, lacs, lagunes, montagnes, collines, îles, forêts classées, parcs, aéroports, barrages, ruines) : [GeoNames](https://www.geonames.org), extrait pour la Côte d'Ivoire du 7 décembre 2026, licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr). Données modifiées pour IGTMAPSIG : 18 853 lieux gardés sur 19 254 (les limites administratives viennent des contours de l'application), coordonnées arrondies à 4 décimales, type traduit en français ; un village d'au moins 5 000 habitants (chiffre GeoNames) est appelé « Ville ». GeoNames fournit ces données « telles quelles » : certaines positions sont approchées, et un même nom peut désigner plusieurs villages.
 - Cours d'eau et lacs : © [contributeurs OpenStreetMap](https://www.openstreetmap.org/copyright). Le fichier `donnees/eau.geojson` est tiré d'OpenStreetMap : il reste sous licence ODbL. Les tracés sont simplifiés ; les longueurs et les surfaces affichées sont celles des tracés, pas des chiffres officiels.
 
 ## Importer ses fichiers
@@ -161,7 +163,7 @@ Le bouton « ⬇ Exporter » ouvre un panneau qui résume le projet ouvert (nomb
 
 - **🗂 GeoJSON + photos (.zip)**, le plus complet : le GeoJSON, un dossier `photos` avec chaque photo en vrai fichier JPEG, et un mode d'emploi `LISEZMOI.txt`. Chaque photo porte la position de son élément dans ses données EXIF, comme une photo d'appareil photo : la latitude et la longitude (pour une ligne ou une zone, son centre), l'altitude et la précision du GPS quand elles sont connues, et la date. C'est aussi la meilleure sauvegarde.
 - **🗺 GeoJSON seul (.geojson)** : le même GeoJSON, sans les photos.
-- **📊 Tableau CSV (.csv)**, pour Excel : une ligne par élément, avec les mêmes informations que le GeoJSON, plus `latitude` et `longitude` (pour une ligne ou une zone : son centre) et, en dernière colonne, `wkt` : la forme complète en texte WKT, que QGIS sait lire (« Ajouter une couche de texte délimité »). Le tableau suit la langue du téléphone : en français, des points-virgules entre les cases et une virgule dans les nombres, comme l'attend Excel en français ; dans une autre langue, des virgules et un point. Il se réimporte dans SIG CI avec le bouton 📂 (les lignes et les zones reviennent alors comme des points, à leur centre).
+- **📊 Tableau CSV (.csv)**, pour Excel : une ligne par élément, avec les mêmes informations que le GeoJSON, plus `latitude` et `longitude` (pour une ligne ou une zone : son centre) et, en dernière colonne, `wkt` : la forme complète en texte WKT, que QGIS sait lire (« Ajouter une couche de texte délimité »). Le tableau suit la langue du téléphone : en français, des points-virgules entre les cases et une virgule dans les nombres, comme l'attend Excel en français ; dans une autre langue, des virgules et un point. Il se réimporte dans IGTMAPSIG avec le bouton 📂 (les lignes et les zones reviennent alors comme des points, à leur centre).
 - **🌍 Google Earth (.kml)** : chaque élément devient un repère avec son nom, sa description et ses informations, aux couleurs choisies dans l'application. Le fichier KML ne contient pas les photos.
 
 Dans le GeoJSON, la propriété `photo` donne le nom du fichier de la photo (par exemple `photos/12-marche-central.jpg`), ou reste vide. Avant la version 3.1, la photo elle-même y était écrite en texte (illisible dans QGIS).
@@ -195,7 +197,7 @@ Le bouton 📋 montre tous les points, lignes et zones collectés dans un tablea
 
 Dans 🗂 (Mes projets), le bouton « ☁ Mon compte » ouvre le panneau du compte (depuis la version 3.3).
 
-- **Créer un compte** : toucher « Créer un compte », dire qui on est (étudiant ou professionnel de l'éducation), écrire son prénom et son nom, son adresse e-mail et un mot de passe (au moins 10 caractères, avec une minuscule, une majuscule, un chiffre et un symbole), puis toucher encore « Créer un compte ». Un e-mail arrive : toucher son lien confirme l'adresse et ouvre SIG CI, connecté.
+- **Créer un compte** : toucher « Créer un compte », dire qui on est (étudiant ou professionnel de l'éducation), écrire son prénom et son nom, son adresse e-mail et un mot de passe (au moins 10 caractères, avec une minuscule, une majuscule, un chiffre et un symbole), puis toucher encore « Créer un compte ». Un e-mail arrive : toucher son lien confirme l'adresse et ouvre IGTMAPSIG, connecté.
 - Une fois le compte approuvé (voir plus bas), les projets, les points, les lignes, les zones et leurs photos sont **copiés en ligne** tout seuls, quelques secondes après chaque changement. Sur un autre appareil (l'ordinateur), se connecter avec le même compte : tout y revient, photos comprises.
 - **Sans réseau**, tout marche comme avant : les changements attendent sur l'appareil (le panneau dit combien) et partent dès que la connexion revient.
 - Chaque compte ne voit que ses propres données : la base en ligne (Supabase, serveurs en Europe) le vérifie à chaque demande, et les photos sont dans un espace privé. Un élément supprimé est aussi effacé en ligne, avec sa photo.
@@ -205,7 +207,7 @@ Dans 🗂 (Mes projets), le bouton « ☁ Mon compte » ouvre le panneau du comp
 
 ### Les demandes de compte (version 3.12)
 
-- Chaque compte a un **statut** : en attente, approuvé, refusé, suspendu ou exclu. Un nouveau compte est **en attente** : l'administrateur de SIG CI doit l'approuver.
+- Chaque compte a un **statut** : en attente, approuvé, refusé, suspendu ou exclu. Un nouveau compte est **en attente** : l'administrateur d’IGTMAPSIG doit l'approuver.
 - Tant que le compte n'est pas approuvé, **rien ne part en ligne et rien n'en arrive**, et (depuis la version 3.14) la carte reste fermée : les données déjà sur l'appareil y restent, et partent toutes seules dès l'approbation. La base en ligne le vérifie elle-même (règles RLS) : un compte non approuvé n'y lit et n'y écrit rien.
 - Dans « ☁ Mon compte », **Ma demande** montre le statut, avec le motif d'un refus ou d'une suspension. Le bouton de « Mes projets » le dit aussi (par exemple « ☁ ⏳ En attente »). Le statut est revérifié à chaque synchronisation.
 - Les équipes sont réservées aux comptes approuvés.
@@ -222,9 +224,9 @@ Dans 🗂 (Mes projets), le bouton « ☁ Mon compte » ouvre le panneau du comp
 
 ### La page d'entrée (version 3.14)
 
-- SIG CI s'ouvre seulement pour un **compte approuvé**. Sans lui, une page d'entrée remplace la carte : se connecter, ou demander un compte (« Créer un compte »).
+- IGTMAPSIG s'ouvre seulement pour un **compte approuvé**. Sans lui, une page d'entrée remplace la carte : se connecter, ou demander un compte (« Créer un compte »).
 - Un compte en attente, refusé, suspendu ou exclu voit cette page avec son statut, le motif éventuel et ses notifications ; pendant la demande, il y envoie sa carte. La carte s'ouvre dès l'approbation.
-- **Sans réseau**, SIG CI se fie au dernier statut connu sur l'appareil : un compte approuvé continue à travailler hors ligne. Le statut est revérifié dès que la connexion revient : un compte suspendu entre-temps voit alors la carte se fermer.
+- **Sans réseau**, IGTMAPSIG se fie au dernier statut connu sur l'appareil : un compte approuvé continue à travailler hors ligne. Le statut est revérifié dès que la connexion revient : un compte suspendu entre-temps voit alors la carte se fermer.
 - La première connexion sur un appareil demande du réseau, et un projet Supabase actif (pendant une pause du projet, personne ne peut se connecter pour la première fois).
 - À l'inscription, les étudiants sont prévenus que les enseignants qui leur seront affectés pourront voir leurs projets.
 - Ce n'est qu'une porte d'entrée : la vraie protection reste la base en ligne, qui ne donne et n'accepte rien sans compte approuvé. Les fichiers de l'application (fonds de carte, couches publiques) restent publics, comme avant.
@@ -247,20 +249,26 @@ Dans 🗂 (Mes projets), le bouton « ☁ Mon compte » ouvre le panneau du comp
 
 ### Plusieurs onglets ouverts (version 3.5)
 
-- SIG CI peut être ouvert dans plusieurs onglets ou fenêtres du même appareil : une seule synchronisation a lieu à la fois, et chaque onglet relit ce que les autres ont changé (il affiche la même chose et ne réécrit jamais une version dépassée).
+- IGTMAPSIG peut être ouvert dans plusieurs onglets ou fenêtres du même appareil : une seule synchronisation a lieu à la fois, et chaque onglet relit ce que les autres ont changé (il affiche la même chose et ne réécrit jamais une version dépassée).
 - Une déconnexion dans un onglet recharge les autres (l'appareil vient d'être vidé).
-- À la première synchronisation après la mise à jour, SIG CI relit une fois tout le compte en ligne et répare ce qui manquait sur l'appareil (par exemple « 👤 Ajouté par » sur un élément reçu par une ancienne version restée ouverte).
+- À la première synchronisation après la mise à jour, IGTMAPSIG relit une fois tout le compte en ligne et répare ce qui manquait sur l'appareil (par exemple « 👤 Ajouté par » sur un élément reçu par une ancienne version restée ouverte).
 
 ### Deux appareils, la même chose changée (version 3.16)
 
 - Si un projet ou un élément a été changé sur deux appareils avant qu'ils se synchronisent (sans réseau, par exemple), **les deux versions sont gardées** : la version déjà en ligne reste, et celle de l'autre appareil devient une copie, au même endroit, nommée « … (copie en conflit du 22/12 à 14:05) ». Une annonce le dit. Il reste à garder la bonne version et à supprimer l'autre. Pour un projet, la copie garde son nom et ses questions ; ses éléments restent dans le projet d'origine.
 - Une suppression ne gagne jamais contre un changement plus récent : un élément supprimé ici mais changé sur un autre appareil revient (un projet revient en entier) ; un élément supprimé sur un autre appareil mais changé ici est gardé. Une annonce le dit aussi.
 - Comment : l'appareil retient l'heure d'écriture (donnée par le serveur) de chaque version en ligne qu'il connaît. Un envoi ne remplace la version en ligne que si elle est toujours celle-là : sinon, rien n'est écrasé. Rien ne change dans la base (pas de migration).
-- À la première synchronisation après la mise à jour, SIG CI relit une fois tout le compte en ligne, pour connaître ces heures.
+- À la première synchronisation après la mise à jour, IGTMAPSIG relit une fois tout le compte en ligne, pour connaître ces heures.
 
 ### Le panneau « Mes projets » sur un petit téléphone (version 3.17)
 
 - Sur un petit écran, le panneau « Mes projets » laisse libre la colonne de boutons à droite de la carte (📋, 🎨, 🖨…), comme sur un grand écran. On peut donc ouvrir la table attributaire sans fermer d'abord le panneau.
+
+### Le nouveau nom : IGTMAPSIG (version 3.18)
+
+SIG CI devient IGTMAPSIG : le titre, le nom de l’application installée, la version en bas de la carte, les messages, les exports et les icônes changent. L’icône vient du logo « Repère » : un repère de carte orange rempli de courbes de niveau, sur fond vert forêt. Un message prévient une seule fois chaque appareil, jusqu’au 31 mars 2027.
+
+Les noms internes ne changent pas : l’adresse /sig-ci/, le dépôt sig-ci, la base gardée dans le téléphone et la copie hors ligne. Les données de chaque appareil restent donc là où elles étaient.
 
 ## Réviser la carte (version 3.6)
 
@@ -294,9 +302,9 @@ Le bouton 🛰 ouvre la comparaison : deux images satellite de la même zone, à
 
 ## La clé Esri (version 3.10)
 
-Esri demande une clé pour afficher son fond World Imagery dans une application comme SIG CI. Elle est dans `js/cle-esri.js`.
+Esri demande une clé pour afficher son fond World Imagery dans une application comme IGTMAPSIG. Elle est dans `js/cle-esri.js`.
 
-- Elle a été créée avec le compte gratuit ArcGIS Location Platform de SIG CI, seulement pour les fonds de carte. Une clé de ce type est faite pour être écrite dans une page web : tout le monde peut la lire. Ses réglages la limitent au site de SIG CI (« Référents » : `https://serikevin07-glitch.github.io`), mais Esri ne vérifie pas ce réglage pour le fond Satellite (essai du 16 décembre 2026 depuis un autre site : accepté). Un autre site pourrait donc s'en servir ; le risque reste limité (voir le point suivant).
+- Elle a été créée avec le compte gratuit ArcGIS Location Platform d’IGTMAPSIG, seulement pour les fonds de carte. Une clé de ce type est faite pour être écrite dans une page web : tout le monde peut la lire. Ses réglages la limitent au site d’IGTMAPSIG (« Référents » : `https://serikevin07-glitch.github.io`), mais Esri ne vérifie pas ce réglage pour le fond Satellite (essai du 16 décembre 2026 depuis un autre site : accepté). Un autre site pourrait donc s'en servir ; le risque reste limité (voir le point suivant).
 - Le compte gratuit donne 2 millions de morceaux de carte (tuiles) par mois. Le paiement à l'usage est désactivé : au-delà, le fond s'arrête jusqu'au mois suivant, rien n'est jamais payé.
 - Une clé dure au plus 1 an : **la clé actuelle expire le 17 novembre 2027**. Si Esri la refuse (expirée, supprimée…), le fond Satellite montre à la place les images Sentinel-2 de 2025 (moins nettes) et un message le dit.
 - **Pour la remplacer** : créer une nouvelle clé sur [location.arcgis.com](https://location.arcgis.com/), la coller entre les deux apostrophes de `js/cle-esri.js`, puis publier une nouvelle version (voir « Publier une modification ») : le téléphone garde une copie des fichiers, il ne prend la nouvelle clé qu'avec un nouveau numéro de version.

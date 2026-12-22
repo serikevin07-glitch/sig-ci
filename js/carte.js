@@ -1,8 +1,8 @@
-// SIG CI : la carte, ses fonds de carte et le menu des couches.
+// IGTMAPSIG : la carte, ses fonds de carte et le menu des couches.
 
 // Numéro de version, affiché en bas à droite de la carte.
-// À augmenter à chaque mise à jour, avec VERSION_PAGE (index.html) et APP (sw.js) : 3.16, 3.17...
-const VERSION_APP = '3.17';
+// À augmenter à chaque mise à jour, avec VERSION_PAGE (index.html) et APP (sw.js) : 3.17, 3.18...
+const VERSION_APP = '3.18';
 
 // La page (index.html) et les fichiers js/ doivent être de la même version. Juste après une mise à jour, avec une
 // connexion lente, un téléphone pouvait montrer l'ancienne page gardée sans connexion avec les nouveaux fichiers :
@@ -45,7 +45,7 @@ L.Popup.mergeOptions({
   autoPanPaddingBottomRight: L.point(60, 100)
 });
 
-// Le fond Satellite (version 3.10) : les photos d'Esri (World Imagery), avec la clé de SIG CI (js/cle-esri.js),
+// Le fond Satellite (version 3.10) : les photos d'Esri (World Imagery), avec la clé d’IGTMAPSIG (js/cle-esri.js),
 // comme le demandent les règles d'Esri. Sans clé, ou si Esri la refuse (clé expirée…), on montre à la place
 // la mosaïque Sentinel-2 de 2025 d'EOX : moins nette (10 m par pixel), mais sans clé.
 const CLE_ESRI_OK = typeof CLE_ESRI === 'string' && CLE_ESRI.trim().length > 20;
@@ -86,7 +86,7 @@ fonds['Satellite'].on('add', () => {
     .then(j => {
       if (j && j.error) {
         changerFondSatellite(SATELLITE_SECOURS, ATTRIBUTION_SECOURS, 15);
-        if (typeof annoncer === 'function') annoncer("🛰 Esri refuse la clé de SIG CI (elle a peut-être expiré) : le fond Satellite montre les images Sentinel-2, moins nettes.");
+        if (typeof annoncer === 'function') annoncer("🛰 Esri refuse la clé d’IGTMAPSIG (elle a peut-être expiré) : le fond Satellite montre les images Sentinel-2, moins nettes.");
       } else if (j && typeof j.copyrightText === 'string' && j.copyrightText.trim()) {
         const sources = j.copyrightText.trim().replace(/[<>&"]/g, x => ({'<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;'})[x]);
         changerFondSatellite(null, POWERED_BY_ESRI + ' | ' + sources);
@@ -98,7 +98,7 @@ fonds['Satellite'].on('add', () => {
 // Le menu des couches (en haut à droite). app.js y ajoute les points, lignes et zones.
 const controleCouches = L.control.layers(fonds).addTo(map);
 
-map.attributionControl.setPrefix('SIG CI v' + VERSION_APP + ' | ' + map.attributionControl.options.prefix);
+map.attributionControl.setPrefix('IGTMAPSIG v' + VERSION_APP + ' | ' + map.attributionControl.options.prefix);
 
 // Les boutons et les panneaux du bas restent au-dessus des mentions des sources (version 3.11) : sur un téléphone,
 // celles du fond Satellite prennent plusieurs lignes, et Esri demande que « Powered by Esri » ne soit jamais caché.

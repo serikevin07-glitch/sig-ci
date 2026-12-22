@@ -1,4 +1,4 @@
-// SIG CI : le relief : la carte des altitudes, l'altitude en mode Info et le profil topographique des lignes.
+// IGTMAPSIG : le relief : la carte des altitudes, l'altitude en mode Info et le profil topographique des lignes.
 // Données : SRTM (NASA / USGS), d'après les Terrain Tiles sur AWS. Chaque valeur est l'altitude moyenne
 // d'un carré de 30 secondes d'arc (environ 925 m de côté) : les sommets réels sont un peu plus hauts.
 // A besoin de carte.js, mesures.js, app.js, regions.js et analyses.js, chargés avant lui.

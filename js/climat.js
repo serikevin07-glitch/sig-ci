@@ -1,6 +1,6 @@
-// SIG CI : le climat : la carte de la pluie annuelle, le climat en mode Info et le diagramme ombrothermique.
+// IGTMAPSIG : le climat : la carte de la pluie annuelle, le climat en mode Info et le diagramme ombrothermique.
 // Données : TerraClimate v1.1 (J. T. Abatzoglou et al., 2026, University of California Merced), licence CC BY 4.0.
-// Moyennes de 1991 à 2020, calculées pour SIG CI à partir des 30 années de données mensuelles.
+// Moyennes de 1991 à 2020, calculées pour IGTMAPSIG à partir des 30 années de données mensuelles.
 // La température d'un mois est la moyenne de sa maximale et de sa minimale.
 // A besoin de carte.js, mesures.js, app.js, regions.js et analyses.js, chargés avant lui.
 

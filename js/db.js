@@ -1,4 +1,4 @@
-// SIG CI : la base de données du téléphone (IndexedDB).
+// IGTMAPSIG : la base de données du téléphone (IndexedDB).
 // « points » garde tout ce qui est collecté (points, lignes, zones et leurs photos) ;
 // « imports » garde les fichiers importés (GeoJSON ou CSV) ;
 // « projets » garde la liste des projets (un par enquête), depuis la version 2.6.
@@ -21,7 +21,7 @@ const DB = (() => {
         ok(req.result);
       };
       // Une ancienne version encore ouverte dans un autre onglet empêche la mise à jour de la base.
-      req.onblocked = () => alert("Ferme les autres onglets ou fenêtres de SIG CI pour terminer la mise à jour, puis rouvre l'application.");
+      req.onblocked = () => alert("Ferme les autres onglets ou fenêtres d’IGTMAPSIG pour terminer la mise à jour, puis rouvre l'application.");
       req.onerror = () => ko(req.error);
     });
     return ouverture;

@@ -3,19 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SIG Côte d'Ivoire</title>
+<title>IGTMAPSIG</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
-<meta name="theme-color" content="#1a73e8">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0E4D3A">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<!-- ?v=3.17 et VERSION_PAGE : à changer à chaque version (comme VERSION_APP dans js/carte.js et APP dans sw.js). -->
-<link rel="stylesheet" href="css/style.css?v=3.17">
+<!-- ?v=3.18 et VERSION_PAGE : à changer à chaque version (comme VERSION_APP dans js/carte.js et APP dans sw.js). -->
+<link rel="stylesheet" href="css/style.css?v=3.18">
 <!-- La version de cette page (les fichiers js/ doivent avoir la même : voir js/carte.js), et le service worker (sw.js) :
      à chaque ouverture, on vérifie s'il existe une nouvelle version. -->
 <script>
-var VERSION_PAGE = '3.17';
+var VERSION_PAGE = '3.18';
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}));
-// Version 3.14 : SIG CI s'ouvre seulement pour un compte approuvé. Si cet appareil n'en connaît pas, la page d'entrée
+// Version 3.14 : IGTMAPSIG s'ouvre seulement pour un compte approuvé. Si cet appareil n'en connaît pas, la page d'entrée
 // s'affiche tout de suite, sans montrer la carte avant (js/compte.js vérifie ensuite, et revérifie le statut en ligne).
 (function () {
   try {
@@ -112,11 +113,11 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 </div>
 <!-- ☁ Mon compte (bouton dans « Mes projets ») : la sauvegarde en ligne des projets, des éléments et des photos (js/compte.js) -->
 <div id="panneau-compte">
-  <!-- Version 3.14 : la page d'entrée. SIG CI s'ouvre seulement pour un compte approuvé : sans lui, ce panneau prend tout l'écran. -->
+  <!-- Version 3.14 : la page d'entrée. IGTMAPSIG s'ouvre seulement pour un compte approuvé : sans lui, ce panneau prend tout l'écran. -->
   <div id="cp-entree">
     <img src="icon-192.png" alt="" width="72" height="72">
-    <h1>SIG Côte d'Ivoire</h1>
-    <p id="cp-entree-texte">Connecte-toi pour ouvrir la carte. Pas encore de compte ? Touche « Créer un compte » : l'administrateur de SIG CI examinera ta demande.</p>
+    <h1>IGTMAPSIG</h1>
+    <p id="cp-entree-texte">Connecte-toi pour ouvrir la carte. Pas encore de compte ? Touche « Créer un compte » : l'administrateur d’IGTMAPSIG examinera ta demande.</p>
   </div>
   <b class="cp-titre">☁ Mon compte</b>
   <small class="cp-explication cp-intro">Avec un compte approuvé, tes projets, tes points, lignes, zones et leurs photos sont copiés en ligne, protégés par ton mot de passe : les autres comptes ne peuvent pas les voir. Connecte-toi avec le même compte sur l'ordinateur pour les y retrouver. Sans réseau, rien n'est perdu : les changements partent dès que la connexion revient.</small>
@@ -132,7 +133,7 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
       </div>
       <input id="cp-prenom" maxlength="60" autocomplete="given-name" placeholder="Ton prénom">
       <input id="cp-nom" maxlength="60" autocomplete="family-name" placeholder="Ton nom">
-      <small class="cp-explication">Mot de passe : au moins 10 caractères, avec une minuscule, une majuscule, un chiffre et un symbole (par exemple - ! ? @ #).<br>Ta demande sera examinée par l'administrateur de SIG CI : la carte s'ouvrira dès qu'elle sera approuvée.<br>Si tu es étudiant(e), les enseignants qui te seront affectés pourront voir tes projets.</small>
+      <small class="cp-explication">Mot de passe : au moins 10 caractères, avec une minuscule, une majuscule, un chiffre et un symbole (par exemple - ! ? @ #).<br>Ta demande sera examinée par l'administrateur d’IGTMAPSIG : la carte s'ouvrira dès qu'elle sera approuvée.<br>Si tu es étudiant(e), les enseignants qui te seront affectés pourront voir tes projets.</small>
     </div>
     <div class="row"><button id="cp-connexion" type="button">Se connecter</button><button id="cp-creer" type="button">Créer un compte</button></div>
     <button id="cp-oubli" type="button" class="cp-lien">Mot de passe oublié ?</button>
@@ -570,35 +571,35 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
-<!-- La clé Esri de SIG CI (fond Satellite) : avant carte.js, qui s'en sert. -->
-<script src="js/cle-esri.js?v=3.17"></script>
-<script src="js/carte.js?v=3.17"></script>
-<script src="js/mesures.js?v=3.17"></script>
-<script src="js/db.js?v=3.17"></script>
-<script src="js/app.js?v=3.17"></script>
-<script src="js/regions.js?v=3.17"></script>
-<script src="js/analyses.js?v=3.17"></script>
-<script src="js/themes.js?v=3.17"></script>
-<script src="js/climat.js?v=3.17"></script>
-<script src="js/relief.js?v=3.17"></script>
-<script src="js/geologie.js?v=3.17"></script>
-<script src="js/imports.js?v=3.17"></script>
-<script src="js/cartes.js?v=3.17"></script>
-<script src="js/miseenpage.js?v=3.17"></script>
-<script src="js/table.js?v=3.17"></script>
-<script src="js/recherche.js?v=3.17"></script>
-<script src="js/projets.js?v=3.17"></script>
-<script src="js/formulaires.js?v=3.17"></script>
-<script src="js/dessin.js?v=3.17"></script>
-<script src="js/parcours.js?v=3.17"></script>
-<script src="js/horsligne.js?v=3.17"></script>
-<script src="js/export.js?v=3.17"></script>
-<script src="js/compte.js?v=3.17"></script>
-<script src="js/admin.js?v=3.17"></script>
-<script src="js/pro.js?v=3.17"></script>
-<script src="js/revision.js?v=3.17"></script>
-<script src="js/semiologie.js?v=3.17"></script>
-<script src="js/comparaison.js?v=3.17"></script>
+<!-- La clé Esri d’IGTMAPSIG (fond Satellite) : avant carte.js, qui s'en sert. -->
+<script src="js/cle-esri.js?v=3.18"></script>
+<script src="js/carte.js?v=3.18"></script>
+<script src="js/mesures.js?v=3.18"></script>
+<script src="js/db.js?v=3.18"></script>
+<script src="js/app.js?v=3.18"></script>
+<script src="js/regions.js?v=3.18"></script>
+<script src="js/analyses.js?v=3.18"></script>
+<script src="js/themes.js?v=3.18"></script>
+<script src="js/climat.js?v=3.18"></script>
+<script src="js/relief.js?v=3.18"></script>
+<script src="js/geologie.js?v=3.18"></script>
+<script src="js/imports.js?v=3.18"></script>
+<script src="js/cartes.js?v=3.18"></script>
+<script src="js/miseenpage.js?v=3.18"></script>
+<script src="js/table.js?v=3.18"></script>
+<script src="js/recherche.js?v=3.18"></script>
+<script src="js/projets.js?v=3.18"></script>
+<script src="js/formulaires.js?v=3.18"></script>
+<script src="js/dessin.js?v=3.18"></script>
+<script src="js/parcours.js?v=3.18"></script>
+<script src="js/horsligne.js?v=3.18"></script>
+<script src="js/export.js?v=3.18"></script>
+<script src="js/compte.js?v=3.18"></script>
+<script src="js/admin.js?v=3.18"></script>
+<script src="js/pro.js?v=3.18"></script>
+<script src="js/revision.js?v=3.18"></script>
+<script src="js/semiologie.js?v=3.18"></script>
+<script src="js/comparaison.js?v=3.18"></script>
 <!-- Les fichiers js/ sont-ils de la même version que cette page ? Sinon (connexion lente juste après une mise à jour),
      la page se recharge : voir miseAJourIncomplete dans js/carte.js. -->
 <script>

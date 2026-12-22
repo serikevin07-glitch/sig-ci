@@ -1,4 +1,4 @@
-// SIG CI : les analyses : zone tampon, point le plus proche et carte de chaleur.
+// IGTMAPSIG : les analyses : zone tampon, point le plus proche et carte de chaleur.
 // A besoin de carte.js, mesures.js, app.js et regions.js, chargés avant lui.
 // Les distances sont « à vol d'oiseau » (en ligne droite), pas par la route.
 

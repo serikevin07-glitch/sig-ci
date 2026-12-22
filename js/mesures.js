@@ -1,4 +1,4 @@
-// SIG CI : calcul des longueurs, des surfaces et des périmètres, et les coordonnées UTM.
+// IGTMAPSIG : calcul des longueurs, des surfaces et des périmètres, et les coordonnées UTM.
 // Les coordonnées sont des listes [latitude, longitude] en degrés (celles du GPS, en WGS84).
 // Les calculs tiennent compte de l'aplatissement de la Terre (ellipsoïde WGS84), comme QGIS.
 

@@ -152,7 +152,7 @@ const Revision = (() => {
       $('rv-commencer').disabled = false;
       vueEnsemble();
     } catch (e) {
-      console.warn('SIG CI : révision impossible', e);
+      console.warn('IGTMAPSIG : révision impossible', e);
       $('rv-info').textContent = 'Impossible de préparer ce thème (' + e.message + '). Recharge l\'application, puis réessaie.';
     }
   }

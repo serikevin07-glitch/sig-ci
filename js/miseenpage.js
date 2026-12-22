@@ -1,4 +1,4 @@
-// SIG CI : la mise en page de la carte (phase 6) : titre, carte, légende, échelle, flèche du nord, sources et auteur,
+// IGTMAPSIG : la mise en page de la carte (phase 6) : titre, carte, légende, échelle, flèche du nord, sources et auteur,
 // sur une page A4 à l'horizontale, à télécharger en image (PNG) ou en PDF, ou à partager.
 // La carte est redessinée à partir des données : les limites, la carte thématique (bouton 🗺) et, si on veut, les noms
 // et les points, lignes et zones collectés. Les fonds de carte (Plan, Relief, Satellite), les autres couches et les
@@ -160,7 +160,7 @@ function construireMiseEnPage(o) {
     e ? 'Données : ' + (e.r.donnee === 'points' ? 'relevés de terrain' : e.source) + '.' : '',
     'Limites administratives : CNTIG / OCHA (2018), licence CC BY-IGO.',
     'Projection de Mercator (WGS 84).',
-    'Réalisation : ' + (auteur ? auteur + ', ' : '') + new Date().toLocaleDateString('fr-FR') + ', avec SIG CI.'
+    'Réalisation : ' + (auteur ? auteur + ', ' : '') + new Date().toLocaleDateString('fr-FR') + ', avec IGTMAPSIG.'
   ].filter(Boolean).flatMap(t => couperTexte(t, 52));
   const hautSources = CADRE.y + CADRE.h - 15 * (sources.length - 1) - 4;
   y = hautSources;
@@ -223,7 +223,7 @@ async function pdfDeMiseEnPage(svg, o) {
   ajouter('\nendstream\nendobj\n');
   objet(5, '<< /Length ' + dessin.length + ' >>\nstream\n' + dessin + '\nendstream');
   objet(6, '<< /Title ' + texteUtf16(o.titre.trim() || 'Carte de la Côte d\'Ivoire') + (o.auteur.trim() ? ' /Author ' + texteUtf16(o.auteur.trim()) : '') +
-    ' /Creator (SIG CI) /Producer (SIG CI) /CreationDate (D:' + d.getFullYear() + deux(d.getMonth() + 1) + deux(d.getDate()) +
+    ' /Creator (IGTMAPSIG) /Producer (IGTMAPSIG) /CreationDate (D:' + d.getFullYear() + deux(d.getMonth() + 1) + deux(d.getDate()) +
     deux(d.getHours()) + deux(d.getMinutes()) + deux(d.getSeconds()) + ') >>');
   const debutTable = taille;
   ajouter('xref\n0 7\n0000000000 65535 f \n' + positions.slice(1).map(p => String(p).padStart(10, '0') + ' 00000 n \n').join('') +

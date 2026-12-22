@@ -1,4 +1,4 @@
-// SIG CI : les cartes thématiques (phase 6) : colorer les régions ou les départements selon une valeur
+// IGTMAPSIG : les cartes thématiques (phase 6) : colorer les régions ou les départements selon une valeur
 // (carte choroplèthe), ou y dessiner des cercles proportionnels, avec une légende qui se fait toute seule.
 // Le bouton 🗺, sous le bouton 📂, ouvre le panneau des réglages (voir index.html).
 // A besoin de carte.js, mesures.js, app.js et regions.js, chargés avant lui.

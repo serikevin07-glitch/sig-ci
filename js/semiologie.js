@@ -6,7 +6,7 @@
 // Règles : Jacques Bertin, Sémiologie graphique (1967), avec les mots du cours de Kevin (B. Mericskay, Théorie des SIG, 2024) :
 // données qualitatives nominales ou ordonnées, quantitatives absolues ou relatives ; implantation ponctuelle, linéaire ou
 // zonale ; les variables dans l'ordre du cours, et son tableau de synthèse (Zanin et Trémélo, 2003) pour les bonnes réponses.
-// Données déjà dans SIG CI : limites (CNTIG / OCHA), population (INS, RGPH 2021), cours d'eau (OpenStreetMap),
+// Données déjà dans IGTMAPSIG : limites (CNTIG / OCHA), population (INS, RGPH 2021), cours d'eau (OpenStreetMap),
 // barrages et aéroports (GeoNames), géologie (BGS), pluies (TerraClimate).
 const Semiologie = (() => {
   const R = Revision.interne;
@@ -345,7 +345,7 @@ const Semiologie = (() => {
       if (SUJETS[rang] !== s) return; // un autre sujet entre-temps
       montrerLegende(l, vue !== 'juste');
     } catch (e) {
-      console.warn('SIG CI : carte du sujet impossible', e);
+      console.warn('IGTMAPSIG : carte du sujet impossible', e);
       $('rv-s-retour').textContent = 'Impossible de dessiner cette carte (' + e.message + ').';
       return;
     }
@@ -457,7 +457,7 @@ const Semiologie = (() => {
   async function ouvrirSujet2(i) {
     $('rv-n2-contenu').innerHTML = '<small>Préparation…</small>';
     try { n2 = await preparer2(i); } catch (e) {
-      console.warn('SIG CI : sujet impossible', e);
+      console.warn('IGTMAPSIG : sujet impossible', e);
       $('rv-n2-contenu').textContent = 'Impossible de préparer ce sujet (' + e.message + ').';
       return;
     }

@@ -1,4 +1,4 @@
-// SIG CI : la table attributaire (phase 7) : tous les éléments collectés dans un tableau, à trier et à filtrer.
+// IGTMAPSIG : la table attributaire (phase 7) : tous les éléments collectés dans un tableau, à trier et à filtrer.
 // Toucher une ligne du tableau ferme le panneau, centre la carte sur l'élément et ouvre sa bulle.
 // A besoin de carte.js, mesures.js, app.js et regions.js, chargés avant lui.
 

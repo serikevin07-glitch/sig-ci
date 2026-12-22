@@ -1,4 +1,4 @@
-// SIG CI : les formulaires personnalisés (phase 8), comme dans KoboToolbox : chaque projet a ses propres questions,
+// IGTMAPSIG : les formulaires personnalisés (phase 8), comme dans KoboToolbox : chaque projet a ses propres questions,
 // qui s'ajoutent au formulaire de ses points, lignes et zones. Une question a un type de réponse (texte, nombre,
 // un ou plusieurs choix dans une liste, oui ou non, date), peut être obligatoire, et vaut pour tous les éléments
 // ou seulement pour les points, les lignes ou les zones.
