@@ -41,7 +41,7 @@ const legendeGeologie = new LegendeGeologie();
 map.on('overlayadd', e => { if (e.layer === coucheGeologie) legendeGeologie.addTo(map); });
 map.on('overlayremove', e => { if (e.layer === coucheGeologie) legendeGeologie.remove(); });
 
-fetch('donnees/geologie.geojson')
+lireDonnee('geologie.geojson')
   .then(rep => { if (!rep.ok) throw new Error('erreur ' + rep.status); return rep.json(); })
   .then(g => { g.features.forEach(f => { f.cadre = cadreDe(f.geometry); }); geologie = g.features; coucheGeologie.addData(g); }) // cadreDe : dans regions.js
   .catch(e => console.warn('Géologie indisponible :', e));

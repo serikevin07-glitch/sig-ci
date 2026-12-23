@@ -13,7 +13,7 @@ const somme = liste => liste.reduce((a, b) => a + b, 0);
 // Couleurs du plus clair au plus foncé (palette « YlGnBu » de ColorBrewer), et les limites des classes (mm par an).
 const COULEURS_PLUIE = ['#ffffcc', '#d9f0a3', '#addd8e', '#78c679', '#41ab5d', '#1d91c0', '#225ea8', '#081d58'];
 const BORNES_PLUIE = [1100, 1200, 1300, 1400, 1600, 1800, 2000];
-const couchePluie = L.imageOverlay('donnees/pluie.png', [[4.3606, -8.5841], [10.7457, -2.4941]],
+const couchePluie = L.imageOverlay(adresseDonnee('pluie.png'), [[4.3606, -8.5841], [10.7457, -2.4941]],
   {pane: 'limites', opacity: 0.75, interactive: false, attribution: SOURCE_CLIMAT}); // pane : voir regions.js
 controleCouches.addOverlay(couchePluie, 'Pluie annuelle (1991-2020)');
 couchePluie.on('error', () => {
@@ -67,7 +67,7 @@ function climatA(lat, lng) {
 const texteClimat = c => nombreFr(somme(c.pluie), 0) + '&nbsp;mm de pluie par an, ' + nombreFr(somme(c.temp) / 12, 1) + '&nbsp;°C en moyenne';
 
 // Chargé dès l'ouverture : le mode Info en a besoin, même quand la carte de la pluie est cachée.
-fetch('donnees/climat.json')
+lireDonnee('climat.json')
   .then(rep => { if (!rep.ok) throw new Error('erreur ' + rep.status); return rep.json(); })
   .then(c => { climat = c; })
   .catch(e => console.warn('Climat indisponible :', e));

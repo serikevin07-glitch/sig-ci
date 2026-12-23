@@ -63,7 +63,7 @@ const Revision = (() => {
     for (let i = 0; i < 60 && !regions.length; i++) await new Promise(ok => setTimeout(ok, 250));
     if (!regions.length) throw new Error('les limites des régions ne sont pas chargées');
   }
-  const lireFichier = nom => fetch('donnees/' + nom).then(rep => { if (!rep.ok) throw new Error('erreur ' + rep.status); return rep.json(); });
+  const lireFichier = nom => lireDonnee(nom).then(rep => { if (!rep.ok) throw new Error('erreur ' + rep.status); return rep.json(); });
   const fondDe = (features, style, attribution) => L.geoJSON({type: 'FeatureCollection', features},
     {pane: 'revision', renderer: rendu, interactive: false, style, attribution});
 

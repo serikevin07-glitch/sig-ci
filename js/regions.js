@@ -222,7 +222,7 @@ map.on('popupclose', () => document.body.classList.remove('bulle'));
 // ---------- Chargement des limites ----------
 async function chargerLimites() {
   try {
-    const lire = fichier => fetch('donnees/' + fichier).then(rep => { if (!rep.ok) throw new Error('erreur ' + rep.status); return rep.json(); });
+    const lire = fichier => lireDonnee(fichier).then(rep => { if (!rep.ok) throw new Error('erreur ' + rep.status); return rep.json(); });
     const [reg, dis, dep] = await Promise.all(['regions', 'districts', 'departements'].map(nom => lire(nom + '.geojson')));
     // Sans les chiffres de population, le reste marche quand même.
     population = await lire('population.json').catch(e => { console.warn('Population indisponible :', e); return null; });

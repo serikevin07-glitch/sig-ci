@@ -10,7 +10,7 @@ const SOURCE_RELIEF = 'Altitude : SRTM (NASA / USGS), <a href="https://registry.
 // du vert (les plaines) au marron (les montagnes), comme dans un atlas.
 const COULEURS_RELIEF = ['#2e7d32', '#66a84a', '#a9cf73', '#e6e69a', '#e9cf8a', '#cfa36a', '#a8723f', '#734a24'];
 const BORNES_RELIEF = [100, 200, 300, 400, 500, 700, 1000];
-const coucheRelief = L.imageOverlay('donnees/relief.png', [[4.3606, -8.5841], [10.7457, -2.4941]],
+const coucheRelief = L.imageOverlay(adresseDonnee('relief.png'), [[4.3606, -8.5841], [10.7457, -2.4941]],
   {pane: 'limites', opacity: 0.75, interactive: false, attribution: SOURCE_RELIEF}); // pane : voir regions.js
 controleCouches.addOverlay(coucheRelief, 'Altitude (relief)');
 coucheRelief.on('error', () => {
@@ -42,7 +42,7 @@ map.on('overlayremove', e => { if (e.layer === coucheRelief) legendeRelief.remov
 // donnees/altitude.json : pour chaque ligne de la grille (du nord au sud), la première altitude,
 // puis la différence avec la case précédente (le fichier est ainsi plus léger).
 let altitude = null; // {nord, ouest, pas, nl, nc, vide, h : toutes les altitudes, ligne après ligne}
-fetch('donnees/altitude.json')
+lireDonnee('altitude.json')
   .then(rep => { if (!rep.ok) throw new Error('erreur ' + rep.status); return rep.json(); })
   .then(a => {
     const h = new Int16Array(a.nl * a.nc);

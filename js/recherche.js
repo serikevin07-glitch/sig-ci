@@ -20,7 +20,7 @@ const de = nom => (/^[aeiouyh]/.test(normaliser(nom)) ? "d'" : 'de ') + nom;
 // La liste de GeoNames n'est lue qu'à la première recherche (elle est déjà gardée sur le téléphone pour le hors-ligne).
 function chargerLieux() {
   if (!chargementLieux) {
-    chargementLieux = fetch('donnees/lieux.json')
+    chargementLieux = lireDonnee('lieux.json')
       .then(rep => { if (!rep.ok) throw new Error('erreur ' + rep.status); return rep.json(); })
       .then(d => {
         lieux = d.lieux.map(([nom, t, lat, lng, pop]) => ({nom, type: d.types[t], importance: d.importance[t], lat, lng, pop: pop || 0, cle: normaliser(nom)}));

@@ -2,7 +2,7 @@
 // Il garde une copie de l'application pour qu'elle s'ouvre sans connexion.
 // Une page ne mélange jamais deux versions : tous ses fichiers sont de la version de la page, qu'elle vienne
 // d'internet ou de la copie gardée sur le téléphone (depuis la version 2.7.1).
-const APP = '3.21';             // la version de l'application : la même que VERSION_APP (js/carte.js) et VERSION_PAGE (index.html)
+const APP = '3.22';             // la version de l'application : la même que VERSION_APP (js/carte.js) et VERSION_PAGE (index.html)
 const VERSION = 'sig-ci-' + APP; // le nom de la copie gardée sur le téléphone
 const FICHIERS = [
   './',
@@ -64,6 +64,39 @@ const FICHIERS = [
   'https://unpkg.com/leaflet@1.9.4/dist/images/layers.png',
   'https://unpkg.com/leaflet@1.9.4/dist/images/layers-2x.png'
 ];
+// Version 3.22 : l'empreinte (SHA-256, 16 premiers caractères) des fichiers qui ne changent presque jamais. À chaque
+// publication, GitHub présente tous les fichiers comme neufs : sans empreinte, chaque mise à jour les retéléchargeait.
+// Pour les données, la même liste est dans index.html : la page demande « donnees/climat.json?e=32a2… », donc exactement
+// ce qu'elle attend. Une donnée changée : recalculer son empreinte dans les deux fichiers.
+const EMPREINTES = {
+  "./donnees/altitude.json": "8959e3bd0fb3a94f",
+  "./donnees/bassins.geojson": "76153d680866f465",
+  "./donnees/climat.json": "32a26746fed0c07a",
+  "./donnees/departements.geojson": "30a21b5553ec7927",
+  "./donnees/districts.geojson": "083b1785a51b708f",
+  "./donnees/eau.geojson": "f24124ed7c3b0f9b",
+  "./donnees/geologie.geojson": "97d8d0ba499cb57e",
+  "./donnees/lieux.json": "457effe83baa78ad",
+  "./donnees/pluie.png": "cabaa4f0e110a835",
+  "./donnees/population.json": "87342d37c6560b03",
+  "./donnees/regions.geojson": "843dc6b355001a47",
+  "./donnees/relief.png": "a8f7a8c91f6b2dc5",
+  "./icon-192.png": "0e0e6d257f157470",
+  "./icon-512.png": "0fb951f97be61e06",
+  "./icon-maskable-512.png": "023d94c8064c4f34",
+  "./apple-touch-icon.png": "8ae4a1d5db10f7ed",
+  "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css": "a783710282418482",
+  "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js": "db49d009c841f5ca",
+  "https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js": "eb952aae5806a110",
+  "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png": "574c3a5cca85f411",
+  "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png": "00179c4c1ee830d3",
+  "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png": "264f5c640339f042",
+  "https://unpkg.com/leaflet@1.9.4/dist/images/layers.png": "1dbbe9d028e292f3",
+  "https://unpkg.com/leaflet@1.9.4/dist/images/layers-2x.png": "066daca850d8ffbe"
+};
+const aEmpreinte = f => f.startsWith('./') && !!EMPREINTES[f]; // les données et les icônes
+const COPIES = /^sig-ci-\d/; // les copies de l'application (« sig-ci-plan », le fond de carte gardé, n'en est pas une)
+const BASE = new URL('./', self.location).pathname;
 // La page, sa présentation et son code : sans eux, l'application ne s'ouvre pas.
 const essentiel = f => f === './' || /\.(js|css)$/.test(f);
 
@@ -74,21 +107,59 @@ const MAX_TUILES = 2000;                       // environ 40 à 60 Mo
 const DUREE_DEFAUT = 7 * 24 * 3600;            // en secondes, si le serveur ne donne pas de durée
 const TUILE_PLAN = /^https:\/\/tile\.openstreetmap\.org\/(\d+)\/(\d+)\/(\d+)\.png$/;
 
-// 1. Installation : on met une copie des fichiers de côté (deux essais par fichier).
-//    « reload » : on prend les fichiers sur le serveur, jamais une vieille copie du navigateur.
+// 1. Installation : on met une copie des fichiers de côté.
+//    D'abord, ce qui n'a pas changé est repris de la copie d'avant, sans rien télécharger (version 3.22) : les fichiers
+//    dont le contenu a exactement l'empreinte attendue.
+//    Le reste est téléchargé, avec deux essais par fichier :
+//    - « no-cache » : le navigateur demande toujours au serveur si son exemplaire est encore le bon. Ce que la page vient
+//      de recevoir n'est donc pas téléchargé une deuxième fois, et une vieille copie ne passe jamais ;
+//    - « reload », au deuxième essai : tout reprendre sur le serveur.
 //    S'il manque un fichier essentiel, la nouvelle version n'est pas installée : l'ancienne reste, entière,
 //    et l'installation sera refaite à la prochaine ouverture.
 self.addEventListener('install', e => {
-  e.waitUntil(
-    caches.open(VERSION)
-      .then(c => Promise.all(FICHIERS.map(f => {
-        const prendre = () => c.add(new Request(f, { cache: 'reload' }));
-        const essais = prendre().catch(prendre);
-        return essentiel(f) ? essais : essais.catch(() => null);
-      })))
-      .then(() => self.skipWaiting())
-  );
+  e.waitUntil((async () => {
+    const c = await caches.open(VERSION);
+    const noms = (await caches.keys()).filter(n => n !== VERSION && COPIES.test(n)).reverse(); // la plus récente d'abord
+    const avant = await Promise.all(noms.map(n => caches.open(n)));
+    await Promise.all(FICHIERS.map(f => {
+      // Les fichiers de unpkg ont leur version dans l'adresse : l'exemplaire du navigateur est toujours le bon (« default »)
+      const essais = reprendre(c, avant, f).catch(() => false).then(repris => repris
+        || telecharger(c, f, f.startsWith('https:') ? 'default' : 'no-cache').catch(() => telecharger(c, f, 'reload')));
+      return essentiel(f) ? essais : essais.catch(() => null);
+    }));
+    await self.skipWaiting();
+  })());
 });
+
+async function empreinte(octets) {
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', octets));
+  return Array.from(h.slice(0, 8), o => o.toString(16).padStart(2, '0')).join('');
+}
+// Mettre un fichier dans la copie. Les données et les icônes y sont gardées avec l'empreinte de ce qui a vraiment été
+// reçu (« x-empreinte »).
+async function garder(c, f, rep) {
+  if (!aEmpreinte(f)) return c.put(f, rep);
+  const octets = await rep.arrayBuffer();
+  return c.put(f, new Response(octets, { headers: {
+    'content-type': rep.headers.get('content-type') || 'application/octet-stream', 'x-empreinte': await empreinte(octets) } }));
+}
+async function reprendre(c, avant, f) {
+  if (!EMPREINTES[f]) return false;
+  for (const a of avant) {
+    const r = await a.match(f);
+    if (!r || await empreinte(await r.clone().arrayBuffer()) !== EMPREINTES[f]) continue;
+    await garder(c, f, r);
+    return true;
+  }
+  return false;
+}
+// La même adresse que dans la page (avec la version du code ou l'empreinte de la donnée) : c'est donc le même exemplaire.
+async function telecharger(c, f, cache) {
+  const adresse = aEmpreinte(f) ? f + '?e=' + EMPREINTES[f] : /^\.\/.+\.(js|css)$/.test(f) ? f + '?v=' + APP : f;
+  const rep = await fetch(new Request(adresse, { cache }));
+  if (!rep.ok) throw new Error(f + ' : ' + rep.status);
+  await garder(c, f, rep);
+}
 
 // 2. Activation : on efface les copies des anciennes versions (le fond de carte gardé reste).
 self.addEventListener('activate', e => {
@@ -139,20 +210,22 @@ function noter(page, version) { if (page) versionDesPages.set(page, version); }
 //   Les fichiers de unpkg ont leur version dans l'adresse (leaflet@1.9.4) : la copie aussi.
 // - Autre version (une mise à jour qui vient d'être publiée) : internet, sans limite de temps,
 //   pour que la page reçoive les fichiers de sa version et pas ceux de la copie.
+// - Une donnée (version 3.22) : son adresse porte l'empreinte que la page attend (?e=…). La copie a exactement ce contenu :
+//   la copie, quelle que soit la version de la page. Sinon, internet.
 // - Sans connexion du tout : la copie.
 async function fichier(e, url, memeSite) {
   const copie = await caches.open(VERSION);
-  const voulue = url.searchParams.get('v') || versionDesPages.get(e.clientId);
-  const memeVersion = !memeSite || voulue === APP;
-  if (memeVersion) {
-    const r = await copie.match(e.request, { ignoreSearch: memeSite });
-    if (r) return r;
-  }
+  const nom = memeSite ? './' + url.pathname.slice(BASE.length) : url.href; // le nom du fichier dans la copie
+  const attendue = memeSite ? url.searchParams.get('e') : null;
+  const memeVersion = !memeSite || (attendue ? attendue === EMPREINTES[nom]
+    : (url.searchParams.get('v') || versionDesPages.get(e.clientId)) === APP);
+  const gardee = await copie.match(e.request, { ignoreSearch: memeSite });
+  if (gardee && (attendue ? gardee.headers.get('x-empreinte') === attendue : memeVersion)) return gardee;
   try {
     const rep = await fetch(e.request, memeSite ? { cache: 'no-cache' } : undefined);
     // Un fichier de la version de la copie qui y manquait (téléchargement raté pendant l'installation) : on l'y ajoute.
     if (memeVersion && rep.ok) {
-      const ajout = copie.put(memeSite ? url.origin + url.pathname : e.request, rep.clone()).catch(() => {});
+      const ajout = garder(copie, nom, rep.clone()).catch(() => {});
       try { e.waitUntil(ajout); } catch (x) {}
     }
     return rep;

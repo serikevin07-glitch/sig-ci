@@ -28,7 +28,7 @@ function htmlEau(f, latlng) {
 let chargementEau = null;
 map.on('overlayadd', e => {
   if (e.layer !== coucheEau) return;
-  if (!chargementEau) chargementEau = fetch('donnees/eau.geojson')
+  if (!chargementEau) chargementEau = lireDonnee('eau.geojson')
     .then(rep => { if (!rep.ok) throw new Error('erreur ' + rep.status); return rep.json(); })
     .then(g => coucheEau.addData(g))
     .catch(err => {
@@ -86,7 +86,7 @@ map.on('overlayadd', e => { if (e.layer === coucheBassins) legendeBassins.addTo(
 map.on('overlayremove', e => { if (e.layer === coucheBassins) legendeBassins.remove(); });
 
 // Chargé dès l'ouverture : le mode Info en a besoin, même quand la couche est cachée.
-fetch('donnees/bassins.geojson')
+lireDonnee('bassins.geojson')
   .then(rep => { if (!rep.ok) throw new Error('erreur ' + rep.status); return rep.json(); })
   .then(g => {
     g.features.forEach(f => { f.cadre = cadreDe(f.geometry); });

@@ -290,6 +290,16 @@ Sur Chrome et Edge (Android, Windows), quand le navigateur signale qu’IGTMAPSI
 - Version 3.21 : l’invitation est gardée dès le tout début du chargement, car Edge pouvait la donner avant la fin du chargement de la page au tout premier passage (essai réel du 23 décembre 2026) ; la bulle apparaît donc dès la première visite. Sur l’écran d’entrée, avant la connexion, la bulle était visible mais ne recevait pas les clics (l’écran d’entrée rendait tout le reste « inerte ») : « Installer » ne faisait rien dans Edge. Elle reste maintenant cliquable. Et si le navigateur n’ouvre pas sa fenêtre, un message le dit et renvoie vers l’icône d’installation de la barre d’adresse.
 - Le manifeste a maintenant un identifiant stable, « /sig-ci/ », le même que celui que les navigateurs calculaient déjà : rien ne change pour ceux qui l’ont installée.
 
+### Des mises à jour légères (version 3.22)
+
+À chaque publication, GitHub présente tous les fichiers comme neufs : l’application retéléchargeait donc 2,5 Mo à chaque nouvelle version, surtout des données qui ne changent pas (limites, relief, lieux). Depuis la 3.22 :
+
+- chaque fichier de données a une empreinte (SHA-256), écrite dans `index.html` et dans `sw.js`. La page demande par exemple `donnees/climat.json?e=…` : si le téléphone a déjà exactement cette donnée, rien n’est téléchargé, ni pendant une mise à jour, ni plus tard ;
+- à la première visite, ce que la page vient de recevoir n’est plus téléchargé une deuxième fois pour la copie hors ligne ;
+- au démarrage, les données attendent que tout le code de la page soit chargé : à la première visite avec une 3G lente (400 kbit/s), la page d’entrée répond en 7,5 s au lieu de 14,8 s (mesure du 23 décembre 2026, sur une connexion simulée) ;
+- si une donnée change, il faut recalculer son empreinte dans les deux fichiers : sinon, les téléphones qui ont déjà l’application gardent l’ancienne donnée. Le script de construction le fait, et un essai vérifie que les empreintes sont celles des fichiers publiés ;
+- les 3 fichiers de Leaflet, qui viennent de unpkg.com, ont aussi leur empreinte dans la page (`integrity`) : le navigateur refuse un fichier qui aurait été modifié.
+
 ## Réviser la carte (version 3.6)
 
 Le bouton 🎓 ouvre un quiz sur la carte de la Côte d'Ivoire, qui marche aussi sans connexion.
