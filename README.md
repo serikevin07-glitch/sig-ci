@@ -287,6 +287,7 @@ Sur Chrome et Edge (Android, Windows), quand le navigateur signale qu’IGTMAPSI
 - « Plus tard » range la bulle pour 30 jours ; sans réponse, elle se range seule au bout de 20 secondes. Le bouton de « Mes projets » reste là.
 - Sur iPhone et iPad, Safari n’a pas ce geste : « Mes projets » rappelle ses étapes (Partager, puis « Sur l’écran d’accueil »).
 - Une fois l’application installée (fenêtre à part, APK Android, icône de l’écran d’accueil), rien de tout cela ne s’affiche.
+- Version 3.21 : l’invitation est gardée dès le tout début du chargement, car Edge pouvait la donner avant la fin du chargement de la page au tout premier passage (essai réel du 23 décembre 2026) ; la bulle apparaît donc dès la première visite. Sur l’écran d’entrée, avant la connexion, la bulle était visible mais ne recevait pas les clics (l’écran d’entrée rendait tout le reste « inerte ») : « Installer » ne faisait rien dans Edge. Elle reste maintenant cliquable. Et si le navigateur n’ouvre pas sa fenêtre, un message le dit et renvoie vers l’icône d’installation de la barre d’adresse.
 - Le manifeste a maintenant un identifiant stable, « /sig-ci/ », le même que celui que les navigateurs calculaient déjà : rien ne change pour ceux qui l’ont installée.
 
 ## Réviser la carte (version 3.6)

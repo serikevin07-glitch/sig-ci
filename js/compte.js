@@ -68,7 +68,7 @@ const Compte = (() => {
     verrouille = ferme;
     document.body.classList.toggle('verrou', ferme);
     // La carte et ses boutons deviennent inactifs (ni clic, ni clavier) : seuls ce panneau et les annonces restent.
-    for (const el of document.body.children) if (el.id !== 'panneau-compte' && el.id !== 'annonce') el.inert = ferme;
+    for (const el of document.body.children) if (el.id !== 'panneau-compte' && el.id !== 'annonce' && el.id !== 'installer-bulle') el.inert = ferme; // 3.21 : la bulle d'installation reste cliquable
     if (!ferme) return;
     if (typeof map !== 'undefined' && map.closePopup) map.closePopup();
     document.body.classList.remove(...AUTRES_PANNEAUX);
