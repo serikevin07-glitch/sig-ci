@@ -3,6 +3,7 @@
   "short_name": "IGTMAPSIG",
   "description": "Carte, GPS et collecte de données géographiques",
   "lang": "fr",
+  "id": "/sig-ci/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

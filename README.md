@@ -280,6 +280,15 @@ L’administration a un nouvel onglet, « 🌐 Site ». Il tient le contenu du s
 - Un chiffre rouge, sur l’onglet, compte les messages du site non lus.
 - Les titres et les boutons prennent le vert du logo.
 
+### Installer l’application en un geste (version 3.20)
+
+Sur Chrome et Edge (Android, Windows), quand le navigateur signale qu’IGTMAPSIG peut s’installer, une bulle propose « Installer » ou « Plus tard », et le bouton « 📲 Installer IGTMAPSIG sur cet appareil » apparaît dans « Mes projets ». Un seul geste ouvre la fenêtre d’installation du navigateur : plus besoin de chercher l’icône dans la barre d’adresse.
+
+- « Plus tard » range la bulle pour 30 jours ; sans réponse, elle se range seule au bout de 20 secondes. Le bouton de « Mes projets » reste là.
+- Sur iPhone et iPad, Safari n’a pas ce geste : « Mes projets » rappelle ses étapes (Partager, puis « Sur l’écran d’accueil »).
+- Une fois l’application installée (fenêtre à part, APK Android, icône de l’écran d’accueil), rien de tout cela ne s’affiche.
+- Le manifeste a maintenant un identifiant stable, « /sig-ci/ », le même que celui que les navigateurs calculaient déjà : rien ne change pour ceux qui l’ont installée.
+
 ## Réviser la carte (version 3.6)
 
 Le bouton 🎓 ouvre un quiz sur la carte de la Côte d'Ivoire, qui marche aussi sans connexion.
