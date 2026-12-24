@@ -12,6 +12,7 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 | --- | --- |
 | `index.html` | La page : la carte, les boutons, les panneaux et le formulaire |
 | `css/style.css` | L'apparence |
+| `css/noel.css`, `js/noel.js`, `js/noel-decor.js` | Les décorations de Noël, du 24 décembre au 2 janvier |
 | `js/carte.js` | La carte, les fonds de carte, le menu des couches et le numéro de version |
 | `js/cle-esri.js` | La clé Esri d’IGTMAPSIG, pour le fond Satellite (voir « La clé Esri ») |
 | `js/comparaison.js` | Comparer deux dates avec des images satellite (bouton 🛰) : photos d'Esri très nettes ou images Sentinel-2 |
@@ -303,6 +304,13 @@ Sur Chrome et Edge (Android, Windows), quand le navigateur signale qu’IGTMAPSI
 
 - Leaflet 1.9.4 et leaflet.heat 0.2.0 sont rangés avec l’application, dans `lib/`, avec leurs licences. Plus rien ne vient de unpkg.com : une panne de ce service ne bloque plus une première visite, et il ne voit plus les adresses des utilisateurs. Pour changer de version, on ajoute un nouveau dossier (`lib/leaflet-…`), sans toucher à l’ancien.
 - Sur un téléphone, Chrome peut afficher la « version pour ordinateur » : la page croit avoir 980 px de large et tout est trop petit. Une bulle dit comment revenir à la version mobile ; « Compris » la range pour 30 jours.
+
+### Noël (version 3.24)
+
+- Du 24 décembre au 2 janvier, chaque année, le Père Noël passe en traîneau et apporte les décorations : une guirlande, de la neige, des cadeaux, et un bonnet sur le logo. Le reste de l’année, rien n’est lu ni affiché.
+- Rien ne reçoit les touchers. Sur la carte, le traîneau passe une fois par ouverture ; tout se cache pendant un dessin, un tracé au GPS, une révision ou une comparaison, et s’immobilise au bout de 30 secondes.
+- « Mes projets » a un bouton pour couper ou remettre les décorations sur l’appareil. Si l’appareil demande moins d’animations, rien ne bouge.
+- Les dessins sont faits pour IGTMAPSIG. Le site officiel utilise les trois mêmes fichiers.
 
 ## Réviser la carte (version 3.6)
 

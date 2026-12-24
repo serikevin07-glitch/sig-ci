@@ -1,0 +1,57 @@
+/* Noël sur IGTMAPSIG (js/noel.js, js/noel-decor.js) : ce fichier n'est lu que du 24 décembre au 2 janvier.
+   Les décorations restent derrière les boutons et les textes, et ne reçoivent jamais les touchers. */
+.noel-guirlande,.noel-pendant,.noel-neige,.noel-attelage{position:absolute;pointer-events:none;user-select:none}
+.noel-guirlande{left:0;top:0;width:100%;height:60px;overflow:visible;z-index:3}
+.noel-guirlande svg{display:block;overflow:visible}
+.noel-lampe{opacity:.35;transition:opacity .5s}
+.noel-lampe .lueur{opacity:0;transition:opacity .5s}
+.noel-lampe.allumee{opacity:1}
+.noel-lampe.allumee .lueur{opacity:.3}
+.noel-guirlande[data-phase="0"] .t0,.noel-guirlande[data-phase="1"] .t1,.noel-guirlande[data-phase="2"] .t2{opacity:.4;transition:none}
+.noel-pendant{top:0;width:38px;margin-left:-19px;z-index:2;transform-origin:50% 0;animation:noel-balance 3.6s ease-in-out infinite alternate;animation-delay:var(--d);transition:opacity .25s}
+.noel-pendant .fil{width:1.4px;height:var(--l);margin:0 auto;background:currentColor;opacity:.55;transition:height .9s cubic-bezier(.3,1.7,.5,1)}
+.noel-pendant svg{display:block;margin-top:-4px;transition:transform .9s cubic-bezier(.3,1.7,.5,1)}
+.noel-pendant.cache{opacity:0}.noel-pendant.cache .fil{height:calc(var(--l) + 46px)}.noel-pendant.cache svg{transform:scale(.3) rotate(-60deg)}
+@keyframes noel-balance{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+.noel-neige{left:0;top:0}
+.noel-attelage{left:0;top:0;width:260px;will-change:transform}
+.noel-attelage svg{display:block;width:100%;height:auto;overflow:visible}
+.noel-attelage .patte{transform-box:fill-box;animation:noel-galop .52s ease-in-out infinite alternate}
+.noel-attelage .p1,.noel-attelage .p3{transform-origin:100% 0}.noel-attelage .p2,.noel-attelage .p4{transform-origin:0 0}
+.noel-attelage .p3,.noel-attelage .p4{animation-delay:-.2s}
+.noel-attelage .p2,.noel-attelage .p4{animation-name:noel-galop2}
+@keyframes noel-galop{from{transform:rotate(12deg)}to{transform:rotate(-30deg)}}
+@keyframes noel-galop2{from{transform:rotate(-20deg)}to{transform:rotate(24deg)}}
+.noel-renne{animation:noel-bond .52s ease-in-out infinite alternate}
+.noel-renne.r1{animation-delay:-.17s}.noel-renne.r1 .patte{animation-delay:-.17s}.noel-renne.r2{animation-delay:-.35s}.noel-renne.r2 .patte{animation-delay:-.35s}
+@keyframes noel-bond{from{transform:translateY(1.5px)}to{transform:translateY(-3.5px)}}
+.noel-attelage .traineau{transform-box:fill-box;transform-origin:60% 100%;animation:noel-tangage 1.04s ease-in-out infinite alternate}
+@keyframes noel-tangage{from{transform:rotate(1.2deg)}to{transform:rotate(-1.8deg)}}
+.noel-attelage .bras-salut{transform-box:fill-box;transform-origin:90% 95%;animation:noel-salut .8s ease-in-out infinite alternate}
+@keyframes noel-salut{from{transform:rotate(-10deg)}to{transform:rotate(13deg)}}
+.noel-scene{isolation:isolate}
+.noel-attelage.orbite{width:300px;z-index:0}
+.noel-collines{position:absolute;left:0;right:0;bottom:0;height:170px;pointer-events:none;transition:opacity .4s}
+.noel-collines>svg{display:block;width:100%;height:100%}
+.noel-sapin,.noel-pose{position:absolute;transform:translateX(-50%)}
+.noel-sapin svg,.noel-pose svg{display:block;width:100%;height:auto}
+.noel-pose{width:42px;transition:transform 1s cubic-bezier(.35,1.5,.6,1),opacity .2s}
+.noel-pose.cache{opacity:0;transform:translate(-50%,-190px) rotate(-140deg) scale(.5)}
+/* La neige posée sur les deux grands boutons de la carte */
+.noel-actif #gps::before,.noel-actif #export::before{content:"";position:absolute;left:0;right:0;top:-7px;height:16px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 136 18' preserveAspectRatio='none'%3E%3Cpath d='M5 11 C2 4 12 0 22 3 C32 -1 44 1 52 3 C66 -1 80 1 90 3 C102 -1 114 0 122 3 C132 2 136 7 131 11 C129 17 122 17 119 12 C114 11 111 16 105 15 C99 14 100 10 94 11 C88 12 86 9 80 11 C75 13 74 18 68 16 C63 15 64 11 58 11 C52 11 50 14 44 13 C39 12 38 10 33 11 C28 12 28 17 22 16 C17 15 18 11 14 12 C10 14 7 15 5 11Z' fill='%23fff'/%3E%3Cpath d='M5 11 C7 15 10 14 14 12 C18 11 17 15 22 16 C28 17 28 12 33 11 C38 10 39 12 44 13 C50 14 52 11 58 11 C64 11 63 15 68 16 C74 18 75 13 80 11 C86 9 88 12 94 11 C100 10 99 14 105 15 C111 16 114 11 119 12 C122 17 129 17 131 11' fill='none' stroke='%23C7DDE6' stroke-width='1.2'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;pointer-events:none}
+/* Sur le site : la neige et le traîneau restent derrière les textes et les boutons */
+.noel-actif .hero{position:relative}.noel-actif .hero .dedans{position:relative;z-index:1}
+/* L'application : la page d'entrée (derrière les champs) et la carte (sous les boutons, au-dessus du fond) */
+.noel-boite{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+#noel-entree{display:none;z-index:2999;background:#fff}
+body.verrou #noel-entree{display:block} /* jamais au-dessus d'une carte ouverte */
+.noel-actif body.verrou #panneau-compte{background:transparent}
+#noel-entree.etroit .noel-collines{opacity:0}
+#noel-carte{z-index:900}
+body.dessin #noel-carte,body.parcours #noel-carte,body.revision #noel-carte,body.comparaison #noel-carte,body.miseenpage #noel-carte,body.analyse #noel-carte{display:none}
+/* Le site : le bouton qui coupe ou remet les décorations */
+.noel-bouton{position:fixed;right:14px;bottom:14px;z-index:20;width:44px;height:44px;border:1px solid rgba(246,244,238,.5);border-radius:50%;background:#0B3B2D;font-size:20px;line-height:1;cursor:pointer;padding:0}
+.noel-bouton:focus-visible{outline:3px solid #F08A24;outline-offset:2px}
+.noel-bouton[aria-pressed=false]{filter:grayscale(1);opacity:.75}
+@media print{.noel-boite,.noel-guirlande,.noel-pendant,.noel-neige,.noel-attelage,.noel-bouton{display:none!important}}
+@media (prefers-reduced-motion:reduce){.noel-pendant,.noel-attelage *{animation:none!important}}

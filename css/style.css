@@ -700,3 +700,6 @@ body.pro #panneau-pro{display:block}
 #pr-installer{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:11px;font-size:15px;border:1px solid #0E4D3A;border-radius:8px;background:#0E4D3A;color:#fff;cursor:pointer}
 #pr-installer-aide{display:block;margin:8px 0;color:#0E4D3A;line-height:1.4}
 #pr-installer[hidden],#pr-installer-aide[hidden]{display:none}
+/* Version 3.24 : le bouton des décorations de Noël (le reste de leur apparence est dans noel.css, lu seulement à Noël) */
+#pr-noel{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:10px;font-size:15px;border:1px solid #0E4D3A;border-radius:8px;background:#fff;color:#0E4D3A;cursor:pointer}
+#pr-noel[hidden]{display:none}

@@ -2,11 +2,12 @@
 // Il garde une copie de l'application pour qu'elle s'ouvre sans connexion.
 // Une page ne mélange jamais deux versions : tous ses fichiers sont de la version de la page, qu'elle vienne
 // d'internet ou de la copie gardée sur le téléphone (depuis la version 2.7.1).
-const APP = '3.23';             // la version de l'application : la même que VERSION_APP (js/carte.js) et VERSION_PAGE (index.html)
+const APP = '3.24';             // la version de l'application : la même que VERSION_APP (js/carte.js) et VERSION_PAGE (index.html)
 const VERSION = 'sig-ci-' + APP; // le nom de la copie gardée sur le téléphone
 const FICHIERS = [
   './',
   './css/style.css',
+  './css/noel.css',
   './js/cle-esri.js',
   './js/carte.js',
   './js/mesures.js',
@@ -37,6 +38,8 @@ const FICHIERS = [
   './js/revision.js',
   './js/semiologie.js',
   './js/comparaison.js',
+  './js/noel.js',
+  './js/noel-decor.js',
   './js/supabase.js',
   './donnees/regions.geojson',
   './donnees/districts.geojson',
