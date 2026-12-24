@@ -5,6 +5,7 @@
 // Rien ne s'affiche quand l'application est déjà installée : fenêtre à part, APK Android, icône de l'écran d'accueil.
 // Version 3.21 : sur l'écran d'entrée, la bulle restait visible mais « inerte » (js/compte.js), donc impossible à cliquer :
 // elle est maintenant exclue. Si le navigateur n'ouvre pas sa fenêtre, un message le dit et montre l'icône de la barre d'adresse.
+// Version 3.23 : une bulle aussi pour les téléphones qui affichent la « version pour ordinateur » (voir plus bas).
 // Ce fichier est chargé tôt (juste après carte.js) et ne touche la page qu'une fois prête. Depuis la 3.21, une invitation
 // arrivée encore plus tôt est gardée par le premier script de index.html (window.__inviteInstallation) : on la reprend ici.
 const Installer = (() => {
@@ -40,8 +41,8 @@ const Installer = (() => {
   function montrerBulle() {
     const b = $i('installer-bulle');
     if (!b || !invite || installee() || plusTardRecent()) return;
-    const nom = $i('nouveau-nom');                   // la bulle du nouveau nom (3.18) passe d'abord
-    if (nom && nom.classList.contains('visible')) { clearTimeout(minuterie); minuterie = setTimeout(montrerBulle, 5000); return; }
+    const nom = $i('nouveau-nom');                   // la bulle du nouveau nom (3.18) et celle de l'affichage (3.23) passent d'abord
+    if ((nom && nom.classList.contains('visible')) || !$i('ordi-bulle').hidden) { clearTimeout(minuterie); minuterie = setTimeout(montrerBulle, 5000); return; }
     b.hidden = false;
     clearTimeout(minuterie);
     minuterie = setTimeout(rangerBulle, DUREE_BULLE);
@@ -76,6 +77,29 @@ const Installer = (() => {
     }).catch(er => refus((er && er.name) || 'erreur'));
   }
 
+  // ---------- Version 3.23 : un téléphone en « version pour ordinateur » ----------
+  // Chrome peut afficher les sites ainsi (un réglage, parfois mis d'avance). La page croit alors avoir 980 px de large au lieu
+  // de 360 à 430 : tous les boutons sont deux fois trop petits, et le navigateur agrandit la page dès qu'on écrit. Une page ne
+  // peut pas changer ce réglage : la bulle dit où il est. Elle est agrandie d'autant, pour rester lisible.
+  const ORDI_VU = 'ordi-compris';                    // la date du dernier « Compris » : la bulle revient au bout de 30 jours
+  function agrandissement() {                        // combien de fois la page est plus large que l'écran du téléphone (1 = normal)
+    const ecran = screen.width, page = document.documentElement.clientWidth;
+    return navigator.maxTouchPoints > 0 && ecran > 0 && ecran < 700 ? page / ecran : 1;
+  }
+  function montrerOrdi() {
+    const b = $i('ordi-bulle'), fois = agrandissement();
+    if (fois < 1.5) return;
+    try { if (Date.now() - Number(localStorage.getItem(ORDI_VU) || 0) < ATTENTE) return; } catch (e) {}
+    const reglage = iPhone() ? 'dans le menu de la page (à gauche de l\'adresse), demande la version mobile du site'
+      : 'touche ⋮ en haut à droite, puis décoche « Version pour ordinateur »';
+    $i('ob-texte').textContent = ('🔎 Tout est trop petit ? Ton navigateur affiche la version pour ordinateur. ' + (installee()
+      ? 'Ouvre l\'adresse ' + location.host + location.pathname + ' dans ' + (iPhone() ? 'Safari' : 'Chrome') + ', ' + reglage + '. Ferme ensuite IGTMAPSIG et rouvre-le.'
+      : 'Pour retrouver de grands boutons, ' + reglage + '.')).replace(/« /g, '«\u00A0').replace(/ ([»?:])/g, '\u00A0$1'); // un guillemet ne reste pas seul en fin de ligne
+    b.style.zoom = fois.toFixed(2);
+    b.style.width = b.style.maxWidth = Math.round(screen.width * 0.9) + 'px';
+    b.hidden = false;
+  }
+
   addEventListener('beforeinstallprompt', e => {
     e.preventDefault();                              // notre bulle remplace la petite barre de Chrome
     invite = e;
@@ -90,10 +114,12 @@ const Installer = (() => {
     $i('pr-installer').onclick = installer;
     $i('ib-installer').onclick = installer;
     $i('ib-plus-tard').onclick = plusTard;
+    $i('ob-compris').onclick = () => { try { localStorage.setItem(ORDI_VU, String(Date.now())); } catch (e) {} $i('ordi-bulle').hidden = true; };
+    montrerOrdi();
     montrer();
     montrerBulle();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', brancher);
   else brancher();
-  return { etat: () => ({ invite: !!invite, installee: installee(), iPhone: iPhone(), plusTard: plusTardRecent() }) };
+  return { etat: () => ({ invite: !!invite, installee: installee(), iPhone: iPhone(), plusTard: plusTardRecent(), agrandissement: agrandissement() }) };
 })();

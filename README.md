@@ -298,7 +298,11 @@ Sur Chrome et Edge (Android, Windows), quand le navigateur signale qu’IGTMAPSI
 - à la première visite, ce que la page vient de recevoir n’est plus téléchargé une deuxième fois pour la copie hors ligne ;
 - au démarrage, les données attendent que tout le code de la page soit chargé : à la première visite avec une 3G lente (400 kbit/s), la page d’entrée répond en 7,5 s au lieu de 14,8 s (mesure du 23 décembre 2026, sur une connexion simulée) ;
 - si une donnée change, il faut recalculer son empreinte dans les deux fichiers : sinon, les téléphones qui ont déjà l’application gardent l’ancienne donnée. Le script de construction le fait, et un essai vérifie que les empreintes sont celles des fichiers publiés ;
-- les 3 fichiers de Leaflet, qui viennent de unpkg.com, ont aussi leur empreinte dans la page (`integrity`) : le navigateur refuse un fichier qui aurait été modifié.
+
+### La bibliothèque de cartes et l’affichage (version 3.23)
+
+- Leaflet 1.9.4 et leaflet.heat 0.2.0 sont rangés avec l’application, dans `lib/`, avec leurs licences. Plus rien ne vient de unpkg.com : une panne de ce service ne bloque plus une première visite, et il ne voit plus les adresses des utilisateurs. Pour changer de version, on ajoute un nouveau dossier (`lib/leaflet-…`), sans toucher à l’ancien.
+- Sur un téléphone, Chrome peut afficher la « version pour ordinateur » : la page croit avoir 980 px de large et tout est trop petit. Une bulle dit comment revenir à la version mobile ; « Compris » la range pour 30 jours.
 
 ## Réviser la carte (version 3.6)
 

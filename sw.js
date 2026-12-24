@@ -2,7 +2,7 @@
 // Il garde une copie de l'application pour qu'elle s'ouvre sans connexion.
 // Une page ne mélange jamais deux versions : tous ses fichiers sont de la version de la page, qu'elle vienne
 // d'internet ou de la copie gardée sur le téléphone (depuis la version 2.7.1).
-const APP = '3.22';             // la version de l'application : la même que VERSION_APP (js/carte.js) et VERSION_PAGE (index.html)
+const APP = '3.23';             // la version de l'application : la même que VERSION_APP (js/carte.js) et VERSION_PAGE (index.html)
 const VERSION = 'sig-ci-' + APP; // le nom de la copie gardée sur le téléphone
 const FICHIERS = [
   './',
@@ -55,14 +55,14 @@ const FICHIERS = [
   './icon-512.png',
   './icon-maskable-512.png',
   './apple-touch-icon.png',
-  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
-  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
-  'https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js',
-  'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-  'https://unpkg.com/leaflet@1.9.4/dist/images/layers.png',
-  'https://unpkg.com/leaflet@1.9.4/dist/images/layers-2x.png'
+  './lib/leaflet-1.9.4/leaflet.css',
+  './lib/leaflet-1.9.4/leaflet.js',
+  './lib/leaflet.heat-0.2.0/leaflet-heat.js',
+  './lib/leaflet-1.9.4/images/marker-icon.png',
+  './lib/leaflet-1.9.4/images/marker-icon-2x.png',
+  './lib/leaflet-1.9.4/images/marker-shadow.png',
+  './lib/leaflet-1.9.4/images/layers.png',
+  './lib/leaflet-1.9.4/images/layers-2x.png'
 ];
 // Version 3.22 : l'empreinte (SHA-256, 16 premiers caractères) des fichiers qui ne changent presque jamais. À chaque
 // publication, GitHub présente tous les fichiers comme neufs : sans empreinte, chaque mise à jour les retéléchargeait.
@@ -85,16 +85,17 @@ const EMPREINTES = {
   "./icon-512.png": "0fb951f97be61e06",
   "./icon-maskable-512.png": "023d94c8064c4f34",
   "./apple-touch-icon.png": "8ae4a1d5db10f7ed",
-  "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css": "a783710282418482",
-  "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js": "db49d009c841f5ca",
-  "https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js": "eb952aae5806a110",
-  "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png": "574c3a5cca85f411",
-  "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png": "00179c4c1ee830d3",
-  "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png": "264f5c640339f042",
-  "https://unpkg.com/leaflet@1.9.4/dist/images/layers.png": "1dbbe9d028e292f3",
-  "https://unpkg.com/leaflet@1.9.4/dist/images/layers-2x.png": "066daca850d8ffbe"
+  "./lib/leaflet-1.9.4/leaflet.css": "337bfca5cabd03b3",
+  "./lib/leaflet-1.9.4/leaflet.js": "db49d009c841f5ca",
+  "./lib/leaflet.heat-0.2.0/leaflet-heat.js": "eb952aae5806a110",
+  "./lib/leaflet-1.9.4/images/marker-icon.png": "2a2a002b8a66b5dd",
+  "./lib/leaflet-1.9.4/images/marker-icon-2x.png": "b1f96c35cdd364a8",
+  "./lib/leaflet-1.9.4/images/marker-shadow.png": "bf04629ef6c820ed",
+  "./lib/leaflet-1.9.4/images/layers.png": "c19196c6afd72dfa",
+  "./lib/leaflet-1.9.4/images/layers-2x.png": "375f3430d4231a1a"
 };
-const aEmpreinte = f => f.startsWith('./') && !!EMPREINTES[f]; // les données et les icônes
+const deLib = f => f.startsWith('./lib/'); // la bibliothèque de cartes (version 3.23) : sa version est dans le nom du dossier, ses fichiers ne changent jamais
+const aEmpreinte = f => !deLib(f) && !!EMPREINTES[f]; // les données et les icônes
 const COPIES = /^sig-ci-\d/; // les copies de l'application (« sig-ci-plan », le fond de carte gardé, n'en est pas une)
 const BASE = new URL('./', self.location).pathname;
 // La page, sa présentation et son code : sans eux, l'application ne s'ouvre pas.
@@ -122,9 +123,8 @@ self.addEventListener('install', e => {
     const noms = (await caches.keys()).filter(n => n !== VERSION && COPIES.test(n)).reverse(); // la plus récente d'abord
     const avant = await Promise.all(noms.map(n => caches.open(n)));
     await Promise.all(FICHIERS.map(f => {
-      // Les fichiers de unpkg ont leur version dans l'adresse : l'exemplaire du navigateur est toujours le bon (« default »)
       const essais = reprendre(c, avant, f).catch(() => false).then(repris => repris
-        || telecharger(c, f, f.startsWith('https:') ? 'default' : 'no-cache').catch(() => telecharger(c, f, 'reload')));
+        || telecharger(c, f, 'no-cache').catch(() => telecharger(c, f, 'reload')));
       return essentiel(f) ? essais : essais.catch(() => null);
     }));
     await self.skipWaiting();
@@ -155,7 +155,7 @@ async function reprendre(c, avant, f) {
 }
 // La même adresse que dans la page (avec la version du code ou l'empreinte de la donnée) : c'est donc le même exemplaire.
 async function telecharger(c, f, cache) {
-  const adresse = aEmpreinte(f) ? f + '?e=' + EMPREINTES[f] : /^\.\/.+\.(js|css)$/.test(f) ? f + '?v=' + APP : f;
+  const adresse = aEmpreinte(f) ? f + '?e=' + EMPREINTES[f] : !deLib(f) && /^\.\/.+\.(js|css)$/.test(f) ? f + '?v=' + APP : f;
   const rep = await fetch(new Request(adresse, { cache }));
   if (!rep.ok) throw new Error(f + ' : ' + rep.status);
   await garder(c, f, rep);
@@ -181,10 +181,10 @@ self.addEventListener('fetch', e => {
   // Le fond « Plan » : gardé pour quand le réseau manque (4.)
   const tuile = req.url.match(TUILE_PLAN);
   if (tuile) { e.respondWith(tuilePlan(e, Number(tuile[1]), Number(tuile[2]), Number(tuile[3]))); return; }
-  // Les tuiles des autres fonds de carte (Relief, Satellite) ne passent pas par ici : elles ne sont pas gardées.
-  if (!memeSite && url.hostname !== 'unpkg.com') return;
-  if (req.mode === 'navigate' && memeSite && /\/(index\.html)?$/.test(url.pathname)) e.respondWith(page(e));
-  else e.respondWith(fichier(e, url, memeSite));
+  // Le reste ne passe pas par ici et n'est pas gardé : les autres fonds de carte (Relief, Satellite), Supabase...
+  if (!memeSite) return;
+  if (req.mode === 'navigate' && /\/(index\.html)?$/.test(url.pathname)) e.respondWith(page(e));
+  else e.respondWith(fichier(e, url));
 });
 
 // La page : celle d'internet (la dernière version) si elle arrive en entier en moins de 6 secondes,
@@ -207,22 +207,22 @@ function noter(page, version) { if (page) versionDesPages.set(page, version); }
 
 // Les autres fichiers. La version voulue est écrite dans l'adresse (?v=3.8), sinon c'est celle de la page.
 // - Même version que la copie : la copie (tout de suite, même avec une connexion lente).
-//   Les fichiers de unpkg ont leur version dans l'adresse (leaflet@1.9.4) : la copie aussi.
+//   Les fichiers de lib/ ont leur version dans l'adresse (leaflet-1.9.4) : la copie aussi, quelle que soit la page.
 // - Autre version (une mise à jour qui vient d'être publiée) : internet, sans limite de temps,
 //   pour que la page reçoive les fichiers de sa version et pas ceux de la copie.
 // - Une donnée (version 3.22) : son adresse porte l'empreinte que la page attend (?e=…). La copie a exactement ce contenu :
 //   la copie, quelle que soit la version de la page. Sinon, internet.
 // - Sans connexion du tout : la copie.
-async function fichier(e, url, memeSite) {
+async function fichier(e, url) {
   const copie = await caches.open(VERSION);
-  const nom = memeSite ? './' + url.pathname.slice(BASE.length) : url.href; // le nom du fichier dans la copie
-  const attendue = memeSite ? url.searchParams.get('e') : null;
-  const memeVersion = !memeSite || (attendue ? attendue === EMPREINTES[nom]
+  const nom = './' + url.pathname.slice(BASE.length); // le nom du fichier dans la copie
+  const attendue = url.searchParams.get('e');
+  const memeVersion = deLib(nom) || (attendue ? attendue === EMPREINTES[nom]
     : (url.searchParams.get('v') || versionDesPages.get(e.clientId)) === APP);
-  const gardee = await copie.match(e.request, { ignoreSearch: memeSite });
+  const gardee = await copie.match(e.request, { ignoreSearch: true });
   if (gardee && (attendue ? gardee.headers.get('x-empreinte') === attendue : memeVersion)) return gardee;
   try {
-    const rep = await fetch(e.request, memeSite ? { cache: 'no-cache' } : undefined);
+    const rep = await fetch(e.request, { cache: 'no-cache' });
     // Un fichier de la version de la copie qui y manquait (téléchargement raté pendant l'installation) : on l'y ajoute.
     if (memeVersion && rep.ok) {
       const ajout = garder(copie, nom, rep.clone()).catch(() => {});
@@ -230,7 +230,7 @@ async function fichier(e, url, memeSite) {
     }
     return rep;
   } catch (err) {
-    const r = await copie.match(e.request, { ignoreSearch: memeSite });
+    const r = await copie.match(e.request, { ignoreSearch: true });
     if (r) return r;
     throw err;
   }

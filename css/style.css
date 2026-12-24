@@ -691,12 +691,12 @@ body.pro #panneau-pro{display:block}
 .si-ap-pied{padding:18px 0;color:#555;font-size:13px}
 
 /* Version 3.20 : installer l'application en un geste (js/installer.js) */
-#installer-bulle{position:fixed;z-index:3150;bottom:84px;left:50%;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:min(92vw,440px);padding:12px 14px;border-radius:12px;background:#0E4D3A;color:#F6F4EE;font-size:14px;line-height:1.4;box-shadow:0 4px 16px rgba(0,0,0,.25);display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
-#installer-bulle[hidden]{display:none}
-#installer-bulle .ib-boutons{display:flex;gap:8px;margin-left:auto}
-#installer-bulle button{padding:7px 12px;border-radius:8px;font-size:14px;cursor:pointer;border:1px solid #F6F4EE}
+#installer-bulle,#ordi-bulle{position:fixed;z-index:3150;bottom:84px;left:50%;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:min(92vw,440px);padding:12px 14px;border-radius:12px;background:#0E4D3A;color:#F6F4EE;font-size:14px;line-height:1.4;box-shadow:0 4px 16px rgba(0,0,0,.25);display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+#installer-bulle[hidden],#ordi-bulle[hidden]{display:none}
+#installer-bulle .ib-boutons,#ordi-bulle .ib-boutons{display:flex;gap:8px;margin-left:auto}
+#installer-bulle button,#ordi-bulle button{padding:7px 12px;border-radius:8px;font-size:14px;cursor:pointer;border:1px solid #F6F4EE}
 #ib-installer{background:#F08A24;border-color:#F08A24!important;color:#10231C;font-weight:600}
-#ib-plus-tard{background:transparent;color:#F6F4EE}
+#ib-plus-tard,#ob-compris{background:transparent;color:#F6F4EE}
 #pr-installer{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:11px;font-size:15px;border:1px solid #0E4D3A;border-radius:8px;background:#0E4D3A;color:#fff;cursor:pointer}
 #pr-installer-aide{display:block;margin:8px 0;color:#0E4D3A;line-height:1.4}
 #pr-installer[hidden],#pr-installer-aide[hidden]{display:none}
