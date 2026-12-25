@@ -2,7 +2,7 @@
 // Il garde une copie de l'application pour qu'elle s'ouvre sans connexion.
 // Une page ne mélange jamais deux versions : tous ses fichiers sont de la version de la page, qu'elle vienne
 // d'internet ou de la copie gardée sur le téléphone (depuis la version 2.7.1).
-const APP = '3.24';             // la version de l'application : la même que VERSION_APP (js/carte.js) et VERSION_PAGE (index.html)
+const APP = '3.25';             // la version de l'application : la même que VERSION_APP (js/carte.js) et VERSION_PAGE (index.html)
 const VERSION = 'sig-ci-' + APP; // le nom de la copie gardée sur le téléphone
 const FICHIERS = [
   './',
@@ -186,9 +186,23 @@ self.addEventListener('fetch', e => {
   if (tuile) { e.respondWith(tuilePlan(e, Number(tuile[1]), Number(tuile[2]), Number(tuile[3]))); return; }
   // Le reste ne passe pas par ici et n'est pas gardé : les autres fonds de carte (Relief, Satellite), Supabase...
   if (!memeSite) return;
+  // Version 3.25 : à Noël, l'icône de l'application porte un bonnet (Chrome propose alors de la changer, puis de la remettre)
+  if (url.pathname === BASE + 'manifest.json' && noel(new Date())) { e.respondWith(manifesteDeNoel()); return; }
   if (req.mode === 'navigate' && /\/(index\.html)?$/.test(url.pathname)) e.respondWith(page(e));
   else e.respondWith(fichier(e, url));
 });
+
+// Du 24 décembre au 2 janvier, comme dans js/noel.js. Le fichier manifest.json reste le même toute l'année : seule la réponse
+// change, et l'icône redevient normale toute seule. En cas de souci, c'est l'original qui est donné.
+function noel(d) { return (d.getMonth() === 11 && d.getDate() >= 24) || (d.getMonth() === 0 && d.getDate() <= 2); }
+async function manifesteDeNoel() {
+  const rep = (await (await caches.open(VERSION)).match('./manifest.json')) || await fetch('./manifest.json', { cache: 'no-cache' });
+  try {
+    const m = await rep.clone().json();
+    m.icons.forEach(i => { i.src = i.src.replace(/^icon-/, 'icon-noel-'); });
+    return new Response(JSON.stringify(m), { headers: { 'content-type': 'application/manifest+json' } });
+  } catch (err) { return rep; }
+}
 
 // La page : celle d'internet (la dernière version) si elle arrive en entier en moins de 6 secondes,
 // sinon la copie gardée sur le téléphone. On note sa version, pour lui donner ensuite les fichiers de la même version.

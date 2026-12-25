@@ -305,12 +305,14 @@ Sur Chrome et Edge (Android, Windows), quand le navigateur signale qu’IGTMAPSI
 - Leaflet 1.9.4 et leaflet.heat 0.2.0 sont rangés avec l’application, dans `lib/`, avec leurs licences. Plus rien ne vient de unpkg.com : une panne de ce service ne bloque plus une première visite, et il ne voit plus les adresses des utilisateurs. Pour changer de version, on ajoute un nouveau dossier (`lib/leaflet-…`), sans toucher à l’ancien.
 - Sur un téléphone, Chrome peut afficher la « version pour ordinateur » : la page croit avoir 980 px de large et tout est trop petit. Une bulle dit comment revenir à la version mobile ; « Compris » la range pour 30 jours.
 
-### Noël (version 3.24)
+### Noël (versions 3.24 et 3.25)
 
 - Du 24 décembre au 2 janvier, chaque année, le Père Noël passe en traîneau et apporte les décorations : une guirlande, de la neige, des cadeaux, et un bonnet sur le logo. Le reste de l’année, rien n’est lu ni affiché.
+- En bas de la carte, entre les deux grands boutons, le logo reçoit son bonnet quand le traîneau passe (version 3.25).
+- L’icône de l’application installée avec Chrome ou Edge porte aussi un bonnet (`icon-noel-*.png`) : le service worker donne alors un autre `manifest.json`. Après le 2 janvier, le navigateur propose de remettre l’icône normale. L’icône du fichier APK ne change pas.
 - Rien ne reçoit les touchers. Sur la carte, le traîneau passe une fois par ouverture ; tout se cache pendant un dessin, un tracé au GPS, une révision ou une comparaison, et s’immobilise au bout de 30 secondes.
 - « Mes projets » a un bouton pour couper ou remettre les décorations sur l’appareil. Si l’appareil demande moins d’animations, rien ne bouge.
-- Les dessins sont faits pour IGTMAPSIG. Le site officiel utilise les trois mêmes fichiers.
+- Les dessins sont faits pour IGTMAPSIG. Le site officiel a les mêmes.
 
 ## Réviser la carte (version 3.6)
 

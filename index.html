@@ -9,8 +9,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0E4D3A">
 <link rel="stylesheet" href="lib/leaflet-1.9.4/leaflet.css">
-<!-- ?v=3.24 et VERSION_PAGE : à changer à chaque version (comme VERSION_APP dans js/carte.js et APP dans sw.js). -->
-<link rel="stylesheet" href="css/style.css?v=3.24">
+<!-- ?v=3.25 et VERSION_PAGE : à changer à chaque version (comme VERSION_APP dans js/carte.js et APP dans sw.js). -->
+<link rel="stylesheet" href="css/style.css?v=3.25">
 <!-- La version de cette page (les fichiers js/ doivent avoir la même : voir js/carte.js), et le service worker (sw.js) :
      à chaque ouverture, on vérifie s'il existe une nouvelle version. -->
 <script>
@@ -18,7 +18,7 @@
 // scripts de la fin de page soient chargés, surtout au tout premier chargement. On la garde ici, dès le début ;
 // js/installer.js la reprend ensuite (bulle et bouton « 📲 Installer IGTMAPSIG »).
 addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__inviteInstallation = e; });
-var VERSION_PAGE = '3.24';
+var VERSION_PAGE = '3.25';
 // Version 3.22 : l'empreinte de chaque fichier de données (la même liste est dans sw.js). L'adresse d'une donnée la porte
 // (?e=…) : le téléphone sait s'il a déjà exactement cette donnée, et une mise à jour ne la retélécharge pas.
 var EMPREINTES = {"altitude.json": "8959e3bd0fb3a94f", "bassins.geojson": "76153d680866f465", "climat.json": "32a26746fed0c07a", "departements.geojson": "30a21b5553ec7927", "districts.geojson": "083b1785a51b708f", "eau.geojson": "f24124ed7c3b0f9b", "geologie.geojson": "97d8d0ba499cb57e", "lieux.json": "457effe83baa78ad", "pluie.png": "cabaa4f0e110a835", "population.json": "87342d37c6560b03", "regions.geojson": "843dc6b355001a47", "relief.png": "a8f7a8c91f6b2dc5"};
@@ -600,37 +600,37 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 <script src="lib/leaflet-1.9.4/leaflet.js"></script>
 <script src="lib/leaflet.heat-0.2.0/leaflet-heat.js"></script>
 <!-- La clé Esri d’IGTMAPSIG (fond Satellite) : avant carte.js, qui s'en sert. -->
-<script src="js/cle-esri.js?v=3.24"></script>
-<script src="js/carte.js?v=3.24"></script>
-<script src="js/installer.js?v=3.24"></script>
-<script src="js/mesures.js?v=3.24"></script>
-<script src="js/db.js?v=3.24"></script>
-<script src="js/app.js?v=3.24"></script>
-<script src="js/regions.js?v=3.24"></script>
-<script src="js/analyses.js?v=3.24"></script>
-<script src="js/themes.js?v=3.24"></script>
-<script src="js/climat.js?v=3.24"></script>
-<script src="js/relief.js?v=3.24"></script>
-<script src="js/geologie.js?v=3.24"></script>
-<script src="js/imports.js?v=3.24"></script>
-<script src="js/cartes.js?v=3.24"></script>
-<script src="js/miseenpage.js?v=3.24"></script>
-<script src="js/table.js?v=3.24"></script>
-<script src="js/recherche.js?v=3.24"></script>
-<script src="js/projets.js?v=3.24"></script>
-<script src="js/formulaires.js?v=3.24"></script>
-<script src="js/dessin.js?v=3.24"></script>
-<script src="js/parcours.js?v=3.24"></script>
-<script src="js/horsligne.js?v=3.24"></script>
-<script src="js/export.js?v=3.24"></script>
-<script src="js/compte.js?v=3.24"></script>
-<script src="js/site.js?v=3.24"></script>
-<script src="js/admin.js?v=3.24"></script>
-<script src="js/pro.js?v=3.24"></script>
-<script src="js/revision.js?v=3.24"></script>
-<script src="js/semiologie.js?v=3.24"></script>
-<script src="js/comparaison.js?v=3.24"></script>
-<script src="js/noel.js?v=3.24"></script>
+<script src="js/cle-esri.js?v=3.25"></script>
+<script src="js/carte.js?v=3.25"></script>
+<script src="js/installer.js?v=3.25"></script>
+<script src="js/mesures.js?v=3.25"></script>
+<script src="js/db.js?v=3.25"></script>
+<script src="js/app.js?v=3.25"></script>
+<script src="js/regions.js?v=3.25"></script>
+<script src="js/analyses.js?v=3.25"></script>
+<script src="js/themes.js?v=3.25"></script>
+<script src="js/climat.js?v=3.25"></script>
+<script src="js/relief.js?v=3.25"></script>
+<script src="js/geologie.js?v=3.25"></script>
+<script src="js/imports.js?v=3.25"></script>
+<script src="js/cartes.js?v=3.25"></script>
+<script src="js/miseenpage.js?v=3.25"></script>
+<script src="js/table.js?v=3.25"></script>
+<script src="js/recherche.js?v=3.25"></script>
+<script src="js/projets.js?v=3.25"></script>
+<script src="js/formulaires.js?v=3.25"></script>
+<script src="js/dessin.js?v=3.25"></script>
+<script src="js/parcours.js?v=3.25"></script>
+<script src="js/horsligne.js?v=3.25"></script>
+<script src="js/export.js?v=3.25"></script>
+<script src="js/compte.js?v=3.25"></script>
+<script src="js/site.js?v=3.25"></script>
+<script src="js/admin.js?v=3.25"></script>
+<script src="js/pro.js?v=3.25"></script>
+<script src="js/revision.js?v=3.25"></script>
+<script src="js/semiologie.js?v=3.25"></script>
+<script src="js/comparaison.js?v=3.25"></script>
+<script src="js/noel.js?v=3.25"></script>
 <!-- Les fichiers js/ sont-ils de la même version que cette page ? Sinon (connexion lente juste après une mise à jour),
      la page se recharge : voir miseAJourIncomplete dans js/carte.js. -->
 <script>

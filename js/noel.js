@@ -17,8 +17,9 @@ const Noel = (() => {
   ]).catch(e => { lecture = null; throw e; }));
   // Le logo porte son bonnet ; l'original revient quand on coupe les décorations
   function bonnet(oui, choix) {
-    if (oui) document.querySelectorAll(choix).forEach(i => { logos.push([i, i.getAttribute('src')]); i.src = NoelDecor.LOGO; });
-    else { logos.forEach(([i, src]) => i.setAttribute('src', src)); logos = []; }
+    if (oui) document.querySelectorAll(choix + ',link[rel=icon]').forEach(i => { // le logo de la page, et l'icône de l'onglet
+      const a = i.tagName === 'LINK' ? 'href' : 'src'; logos.push([i, a, i.getAttribute(a)]); i.setAttribute(a, NoelDecor.LOGO); });
+    else { logos.forEach(([i, a, v]) => i.setAttribute(a, v)); logos = []; }
   }
   const voeux = (d = new Date()) => d.getMonth() === 0 || d.getDate() === 31 ? '🎉 Bonne année ' + (d.getMonth() === 0 ? d.getFullYear() : d.getFullYear() + 1) + ' de la part d’IGTMAPSIG !'
     : d.getDate() < 27 ? '🎅 Joyeux Noël de la part d’IGTMAPSIG !' : '🎄 Bonnes fêtes de la part d’IGTMAPSIG !';
@@ -53,8 +54,9 @@ const Noel = (() => {
       place();
       return {retirer: () => { suivi.disconnect(); removeEventListener('resize', place); s.retirer(); }};
     }
-    // La carte : un seul passage par ouverture, quand elle est libre ; ensuite, seulement la guirlande du haut et la neige des boutons
-    const carte = () => NoelDecor.scene(boite('noel-carte'), {guirlande: {fil: '#0E4D3A', fleche: 12}, neige: {nombre: 16, contour: '#9DB9C6', duree: 20}, y: 165, largeur: innerWidth > 760 ? 400 : 250, repos: 30,
+    // La carte : un seul passage par ouverture, quand elle est libre ; ensuite, seulement la guirlande du haut, la neige des
+    // boutons et le logo avec son bonnet (version 3.25 : une personne déjà connectée ne voit pas celui de la page d'entrée)
+    const carte = () => NoelDecor.scene(boite('noel-carte'), {repere: true, guirlande: {fil: '#0E4D3A', fleche: 12}, neige: {nombre: 16, contour: '#9DB9C6', duree: 20}, y: 165, largeur: innerWidth > 760 ? 400 : 250, repos: 30,
       fini: () => { if (typeof annoncer === 'function' && !occupee()) annoncer(voeux()); }});
     function suivre() {
       if (!enSaison() || coupe()) { // « contains » d'abord : retirer une classe absente réveillerait l'observateur, sans fin

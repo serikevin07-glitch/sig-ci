@@ -48,6 +48,11 @@ body.verrou #noel-entree{display:block} /* jamais au-dessus d'une carte ouverte 
 .noel-actif body.verrou #panneau-compte{background:transparent}
 #noel-entree.etroit .noel-collines{opacity:0}
 #noel-carte{z-index:900}
+.noel-repere{position:absolute;left:50%;bottom:var(--bas,40px);width:46px;height:46px;margin-left:-23px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
+.noel-repere svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.noel-repere .bonnet{transition:transform 1.1s cubic-bezier(.3,1.35,.5,1),opacity .2s;transform-origin:50% 25%}
+.noel-repere .bonnet.cache{opacity:0;transform:translateY(-70vh) rotate(-200deg) scale(1.8)}
+@media (max-width:340px){.noel-repere{display:none}} /* pas de place entre les deux boutons */
 body.dessin #noel-carte,body.parcours #noel-carte,body.revision #noel-carte,body.comparaison #noel-carte,body.miseenpage #noel-carte,body.analyse #noel-carte{display:none}
 /* Le site : le bouton qui coupe ou remet les décorations */
 .noel-bouton{position:fixed;right:14px;bottom:14px;z-index:20;width:44px;height:44px;border:1px solid rgba(246,244,238,.5);border-radius:50%;background:#0B3B2D;font-size:20px;line-height:1;cursor:pointer;padding:0}
