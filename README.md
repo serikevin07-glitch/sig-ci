@@ -129,6 +129,12 @@ Comme dans KoboToolbox, chaque projet peut avoir ses propres questions. Elles s'
 
 Dans la bulle d'un point, d'une ligne ou d'une zone, le bouton « ✏️ Modifier » rouvre son formulaire avec ce qui est déjà écrit : on peut changer le nom, la catégorie, la description, la photo (« ✕ Retirer la photo » l'enlève) et les réponses aux questions. La position et le tracé ne changent pas. La date de collecte reste la même ; la date de la modification s'ajoute dans la bulle et dans l'export (propriété `modifie`).
 
+### Déplacer un point (version 3.26)
+
+Un point tombé au mauvais endroit n’est plus à refaire. Dans sa bulle, « ✋ Déplacer » : touche le bon endroit, ou fais glisser l’épingle orange, puis « ✓ Enregistrer ». L’ancienne place reste visible en attendant, avec la distance et la direction du déplacement. Le point garde son nom, sa photo et ses réponses. Sa position devient « touchée sur la carte » : la précision et l’altitude d’un point pris au GPS sont retirées, et l’application le dit avant. Seuls l’auteur du point et le chef du projet peuvent le déplacer, comme pour le modifier.
+
+Dans la même version, sur un téléphone : la liste des couches n’est plus cachée par la barre « Point, Ligne, Zone, Info », et la fermer en touchant la carte n’ouvre plus « Nouveau point ».
+
 ## La position des points et les coordonnées UTM
 
 Chaque point garde la façon dont sa position a été obtenue : au GPS (« 📍 Ma position »), en touchant la carte, depuis un lieu de la recherche, ou depuis des coordonnées écrites dans la recherche.

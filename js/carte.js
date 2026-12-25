@@ -1,8 +1,8 @@
 // IGTMAPSIG : la carte, ses fonds de carte et le menu des couches.
 
 // Numéro de version, affiché en bas à droite de la carte.
-// À augmenter à chaque mise à jour, avec VERSION_PAGE (index.html) et APP (sw.js) : 3.24, 3.25...
-const VERSION_APP = '3.25';
+// À augmenter à chaque mise à jour, avec VERSION_PAGE (index.html) et APP (sw.js) : 3.25, 3.26...
+const VERSION_APP = '3.26';
 
 // La page (index.html) et les fichiers js/ doivent être de la même version. Juste après une mise à jour, avec une
 // connexion lente, un téléphone pouvait montrer l'ancienne page gardée sans connexion avec les nouveaux fichiers :
@@ -97,6 +97,13 @@ fonds['Satellite'].on('add', () => {
 
 // Le menu des couches (en haut à droite). app.js y ajoute les points, lignes et zones.
 const controleCouches = L.control.layers(fonds).addTo(map);
+// Version 3.26 : sur un petit écran, la liste ouverte prend la place de la barre des modes et du nom du projet, qui la cachaient
+// en partie (style.css). Et le toucher qui la ferme ne fait rien d'autre : il n'ajoute pas un point (voir dessin.js).
+const boiteCouches = controleCouches.getContainer();
+const couchesOuvertes = () => boiteCouches.classList.contains('leaflet-control-layers-expanded');
+new MutationObserver(() => document.body.classList.toggle('couches', couchesOuvertes())).observe(boiteCouches, {attributes: true, attributeFilter: ['class']});
+let toucherFermeCouches = false;
+map.getContainer().addEventListener('pointerdown', e => { toucherFermeCouches = couchesOuvertes() && !boiteCouches.contains(e.target); }, true);
 
 map.attributionControl.setPrefix('IGTMAPSIG v' + VERSION_APP + ' | ' + map.attributionControl.options.prefix);
 

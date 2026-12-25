@@ -55,6 +55,7 @@ const filtrerProjet = () => { elements = tousLesElements.filter(el => projetDe(e
 const nomProjetActif = () => { const p = projets.find(x => x.id === projetActif); return p ? p.nom : ''; };
 
 // ---------- Afficher les éléments ----------
+let deplacement = null; // version 3.26 : le point en cours de déplacement (voir dessin.js)
 function esc(t) {
   return String(t || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
@@ -80,7 +81,9 @@ function htmlBulle(el) {
   if (projets.length > 1 && !verrou) html += '<br><label class="bulle-projet">Projet : <select onchange="deplacerElement(' + Number(el.id) + ', this.value)">' +
     projets.map(p => '<option value="' + Number(p.id) + '"' + (p.id === projetDe(el) ? ' selected' : '') + '>' + esc(p.nom) + '</option>').join('') + '</select></label>';
   html += verrou ? '<br><small>Seuls son auteur et le chef du projet peuvent le modifier.</small>'
-    : '<br><button onclick="modifierElement(' + Number(el.id) + ')">✏️ Modifier</button> <button onclick="supprimer(' + Number(el.id) + ')">Supprimer</button>';
+    : '<div class="bulle-actions"><button onclick="modifierElement(' + Number(el.id) + ')">✏️ Modifier</button> ' +
+      (typeDe(el) === 'point' ? '<button onclick="replacerPoint(' + Number(el.id) + ')">✋ Déplacer</button> ' : '') +
+      '<button class="danger" onclick="supprimer(' + Number(el.id) + ')">Supprimer</button></div>';
   return html;
 }
 // ---------- La position d'un point (phase 8) : ses coordonnées, et comment elle a été obtenue ----------
@@ -135,6 +138,7 @@ function ouvrirBulle(el, latlng) {
     .openOn(map);
 }
 function afficher() {
+  if (deplacement && !elements.some(el => el.id === deplacement.el.id)) finirDeplacement(); // supprimé ailleurs, ou un autre projet
   Object.values(coucheDe).forEach(c => c.clearLayers());
   elements.forEach(el => {
     const type = typeDe(el);
@@ -142,7 +146,7 @@ function afficher() {
       ? L.polyline(el.coords, {renderer: renduVecteurs, color: couleurs.lignes, weight: 4, bubblingMouseEvents: false})
       : type === 'zone'
       ? L.polygon(el.coords, {renderer: renduVecteurs, color: couleurs.zones, weight: 2, fillOpacity: 0.25, bubblingMouseEvents: false})
-      : L.marker([el.lat, el.lng], {icon: iconePoint(couleurs.points)});
+      : L.marker([el.lat, el.lng], {icon: iconePoint(couleurs.points), opacity: deplacement && deplacement.el.id === el.id ? 0.45 : 1});
     calque.on('click', e => clicElement(el, e)); // clicElement est dans dessin.js
     calque.addTo(coucheDe[type]);
   });
