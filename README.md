@@ -133,7 +133,7 @@ Dans la bulle d'un point, d'une ligne ou d'une zone, le bouton « ✏️ Modifie
 
 Un point tombé au mauvais endroit n’est plus à refaire. Dans sa bulle, « ✋ Déplacer » : touche le bon endroit, ou fais glisser l’épingle orange, puis « ✓ Enregistrer ». L’ancienne place reste visible en attendant, avec la distance et la direction du déplacement. Le point garde son nom, sa photo et ses réponses. Sa position devient « touchée sur la carte » : la précision et l’altitude d’un point pris au GPS sont retirées, et l’application le dit avant. Seuls l’auteur du point et le chef du projet peuvent le déplacer, comme pour le modifier.
 
-Dans la même version, sur un téléphone : la liste des couches n’est plus cachée par la barre « Point, Ligne, Zone, Info », et la fermer en touchant la carte n’ouvre plus « Nouveau point ».
+Dans la même version, sur un téléphone : la liste des couches n’est plus cachée par la barre « Point, Ligne, Zone, Info », et la fermer en touchant la carte n’ouvre plus « Nouveau point ». Depuis la 3.27, la croix d’une bulle est plus grande, et la bulle s’ouvre sous la loupe, qui en cachait un coin.
 
 ## La position des points et les coordonnées UTM
 

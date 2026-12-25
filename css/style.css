@@ -41,6 +41,10 @@ body.deplacer .leaflet-top .leaflet-control:not(.leaflet-control-zoom):not(.leaf
 .bulle-actions button{flex:1 1 auto;min-height:36px;padding:8px;border:1px solid #cfd8d3;border-radius:8px;background:#fff;color:#0E4D3A;font-size:13.5px;font-weight:600;cursor:pointer}
 .bulle-actions .danger{color:#b3261e}
 
+/* La croix d'une bulle (version 3.27) : 40 pixels au lieu de 24, plus facile à toucher ; un nom long ne passe pas dessous */
+.leaflet-container a.leaflet-popup-close-button{width:40px;height:40px;font:22px/40px Tahoma,Verdana,sans-serif;color:#555}
+.leaflet-popup-content>b:first-child{display:inline-block;max-width:calc(100% - 18px)}
+
 /* La liste des couches ouverte (version 3.26) : sur un petit écran, elle prend la place de la barre des modes et du nom du projet */
 @media (max-width:760px){body.couches #modes,body.couches #btn-projet{visibility:hidden}}
 
