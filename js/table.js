@@ -1,5 +1,6 @@
 // IGTMAPSIG : la table attributaire (phase 7) : tous les éléments collectés dans un tableau, à trier et à filtrer.
 // Toucher une ligne du tableau ferme le panneau, centre la carte sur l'élément et ouvre sa bulle.
+// Depuis la version 3.28, le même panneau montre aussi ces éléments en graphiques (graphiques.js), avec les mêmes filtres.
 // A besoin de carte.js, mesures.js, app.js et regions.js, chargés avant lui.
 
 // Le nom est la première colonne : elle reste visible à gauche quand on fait glisser le tableau (voir style.css).
@@ -26,6 +27,8 @@ const ORDRE_TYPES = {point: 0, ligne: 1, zone: 2};
 let lignesTable = [];                   // une ligne par élément : ses textes et ses clés de tri
 let triTable = {cle: 'date', sens: -1}; // au départ, les plus récents d'abord
 let colonnesTable = COLONNES_TABLE;     // avec une colonne par question du projet ouvert
+let vueTable = 'tableau';               // version 3.28 : « tableau » ou « graphiques »
+let filtreGraphique = null;             // version 3.28 : les éléments d'une barre touchée dans un graphique : {libelle, garde, projet, question}
 
 // Les questions du projet ouvert (formulaires.js) ont chacune leur colonne, juste après la catégorie.
 function calculerColonnes() {
@@ -53,7 +56,7 @@ function preparerTable() {
     const type = typeDe(el), region = regionDeElement(el), dep = departementDeElement(el), [lat, lng] = centreDe(el);
     const valeur = type === 'ligne' ? el.longueur || 0 : type === 'zone' ? el.surface || 0 : 0;
     const ligne = {
-      el, type,
+      el, type, lieux: {region: region ? region.nom : '', departement: dep ? dep.nom : ''},
       texte: {
         type: NOMS_TYPES[type], nom: el.nom || '', cat: el.cat || '',
         mesure: type === 'ligne' ? texteLongueur(valeur) : type === 'zone' ? texteSurface(valeur) : '—',
@@ -96,7 +99,10 @@ function preparerTable() {
 
 function dessinerTable() {
   const q = sansAccents($('ta-recherche').value.trim()), type = $('ta-type').value, cat = $('ta-cat').value;
-  const visibles = lignesTable.filter(l => (!type || l.type === type) && (!cat || l.el.cat === cat) && (!q || l.recherche.includes(q)));
+  // La barre d'un graphique ne sert plus si on a changé de projet ou supprimé sa question.
+  if (filtreGraphique && (filtreGraphique.projet !== projetActif || (filtreGraphique.question && !colonnesTable.some(c => c.q && c.q.id === filtreGraphique.question)))) filtreGraphique = null;
+  const barre = filtreGraphique;
+  const visibles = lignesTable.filter(l => (!type || l.type === type) && (!cat || l.el.cat === cat) && (!q || l.recherche.includes(q)) && (!barre || barre.garde(l)));
   if (!colonnesTable.some(c => c.cle === triTable.cle)) triTable = {cle: 'date', sens: -1}; // la question triée a été supprimée
   const {cle, sens} = triTable;
   // Les nombres dans les textes sont rangés dans l'ordre : « Point 2 » avant « Point 10 ».
@@ -124,25 +130,34 @@ function dessinerTable() {
   // Une recherche ou une liste qui cache des éléments se voit : la case est en bleu, et le bouton « Tout afficher » apparaît.
   [['ta-recherche', q], ['ta-type', type], ['ta-cat', cat]].forEach(([id, actif]) => $(id).classList.toggle('actif', Boolean(actif)));
   $('ta-tout').textContent = '✕ Tout afficher (' + pluriel(total, 'élément') + ')';
-  $('ta-tout').style.display = total && (q || type || cat) ? 'block' : 'none';
+  $('ta-tout').style.display = total && (q || type || cat) ? 'block' : 'none'; // (la barre d'un graphique a son propre bouton, au-dessus)
+  $('ta-filtre').textContent = barre ? '✕ ' + barre.libelle : '';
+  $('ta-filtre').style.display = barre ? '' : 'none';
   $('ta-vide').textContent = !total ? 'Tu n\'as encore rien collecté. Touche la carte pour ajouter un point, ou dessine une ligne ou une zone.'
-    : !visibles.length ? raisonVide(q, type, cat)
+    : !visibles.length ? raisonVide(q, type, cat, barre)
     : !regions.length ? 'Les régions et les départements ne sont pas encore chargés. S\'ils n\'arrivent pas, ouvre l\'application une fois avec internet.' : '';
-  $('ta-conteneur').style.display = visibles.length ? '' : 'none';
-  $('ta-aide').style.display = visibles.length ? '' : 'none';
+  const enGraphiques = vueTable === 'graphiques' && typeof Graphiques !== 'undefined';
+  $('ta-conteneur').style.display = visibles.length && !enGraphiques ? '' : 'none';
+  $('ta-aide').style.display = visibles.length && !enGraphiques ? '' : 'none';
   // Les ronds violets des fichiers importés sont sur la carte, mais pas dans le tableau : on le dit.
-  $('ta-imports').style.display = typeof couchesImportees !== 'undefined' && couchesImportees.size ? 'block' : 'none';
+  $('ta-imports').style.display = !enGraphiques && typeof couchesImportees !== 'undefined' && couchesImportees.size ? 'block' : 'none';
+  // Version 3.28 : le tableau, ou les graphiques des mêmes éléments
+  $('ta-nom').textContent = enGraphiques ? 'Graphiques' : 'Table attributaire';
+  $('panneau-table').classList.toggle('en-graphiques', enGraphiques);
+  [['ta-vue-tableau', !enGraphiques], ['ta-vue-graphiques', enGraphiques]].forEach(([id, oui]) => { $(id).classList.toggle('actif', oui); $(id).setAttribute('aria-pressed', String(oui)); });
+  if (enGraphiques) Graphiques.dessiner(visibles); else $('gr-conteneur').style.display = 'none';
 }
 
 // Pourquoi le tableau est vide alors qu'il y a des éléments : « Tu n'as encore aucune ligne. »,
 // ou ce qui ne correspond pas : « Aucun élément ne correspond au type « Zones » et à la catégorie « École ». »
 const AUCUN = {point: 'aucun point', ligne: 'aucune ligne', zone: 'aucune zone'};
-function raisonVide(q, type, cat) {
-  if (type && !cat && !q && !lignesTable.some(l => l.type === type)) return 'Tu n\'as encore ' + AUCUN[type] + '.';
+function raisonVide(q, type, cat, barre) {
+  if (type && !cat && !q && !barre && !lignesTable.some(l => l.type === type)) return 'Tu n\'as encore ' + AUCUN[type] + '.';
   const criteres = [];
   if (type) criteres.push('au type « ' + $('ta-type').selectedOptions[0].textContent + ' »');
   if (cat) criteres.push('à la catégorie « ' + cat + ' »');
   if (q) criteres.push('à la recherche « ' + $('ta-recherche').value.trim() + ' »');
+  if (barre) criteres.push('au groupe « ' + barre.libelle + ' »');
   return 'Aucun élément ne correspond ' + (criteres.length > 1 ? criteres.slice(0, -1).join(', ') + ' et ' + criteres[criteres.length - 1] : criteres[0]) + '.';
 }
 
@@ -161,7 +176,7 @@ const ControleTable = L.Control.extend({
   options: {position: 'topright'},
   onAdd() {
     const div = L.DomUtil.create('div', 'leaflet-bar controle-import');
-    div.innerHTML = '<a href="#" id="btn-table" title="Table attributaire : tous tes éléments dans un tableau" role="button">📋</a>';
+    div.innerHTML = '<a href="#" id="btn-table" title="Table attributaire : tous tes éléments dans un tableau ou en graphiques" role="button">📋</a>';
     L.DomEvent.disableClickPropagation(div);
     return div;
   }
@@ -172,9 +187,17 @@ $('btn-table').onclick = e => {
   map.closePopup();
   document.body.classList.remove('thematique', 'miseenpage');
   if (!document.body.classList.toggle('table')) return;
+  ouvrirTable('tableau');
+};
+// Le panneau vient de s'ouvrir, sur le tableau ou sur les graphiques (version 3.28)
+function ouvrirTable(vue) {
+  vueTable = vue;
+  $('gr-conteneur').scrollTop = 0;
   preparerTable();
   dessinerTable();
-};
+}
+[['ta-vue-tableau', 'tableau'], ['ta-vue-graphiques', 'graphiques']].forEach(([id, vue]) => { $(id).onclick = () => { vueTable = vue; dessinerTable(); }; });
+$('ta-filtre').onclick = () => { filtreGraphique = null; dessinerTable(); };
 $('btn-thematique').addEventListener('click', () => document.body.classList.remove('table'));
 $('btn-miseenpage').addEventListener('click', () => document.body.classList.remove('table'));
 $('ta-fermer').onclick = () => document.body.classList.remove('table');
@@ -185,6 +208,7 @@ $('ta-tout').onclick = () => {
   $('ta-recherche').value = '';
   $('ta-type').value = '';
   $('ta-cat').value = '';
+  filtreGraphique = null;
   dessinerTable();
 };
 // Toucher un titre de colonne trie le tableau ; le toucher encore inverse l'ordre.

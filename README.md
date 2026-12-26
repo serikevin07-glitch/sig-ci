@@ -29,6 +29,7 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 | `js/recherche.js` | La recherche d'un lieu par son nom : ville, village, cours d'eau, région… (bouton 🔍) |
 | `js/projets.js` | Les projets : un par enquête, à ouvrir, créer, renommer ou supprimer (bouton 🗂 en haut) |
 | `js/formulaires.js` | Les formulaires : les questions de chaque projet, leurs réponses dans le formulaire, la bulle, la table et l'export |
+| `js/graphiques.js` | Les graphiques des éléments collectés, dans le panneau de la table attributaire (version 3.28) |
 | `js/geologie.js` | La géologie : les grands ensembles géologiques et la ligne « Géologie » du mode Info |
 | `js/relief.js` | Le relief : la carte des altitudes, l'altitude en mode Info et le profil topographique des lignes |
 | `js/imports.js` | L'import de fichiers GeoJSON et CSV (bouton 📂) |
@@ -199,6 +200,21 @@ Le bouton 📋 montre tous les points, lignes et zones collectés dans un tablea
 - Sous le tableau, le résumé donne le nombre d'éléments affichés, la longueur totale des lignes et la surface totale des zones.
 - Toucher une ligne ferme le panneau, montre l'élément sur la carte et ouvre sa bulle.
 - Le tableau montre seulement les relevés faits dans l'application, pas les fichiers importés avec le bouton 📂.
+
+### Les graphiques (version 3.28)
+
+Dans le même panneau, « 📊 Graphiques » (ou le bouton du même nom dans « Mes projets ») montre les éléments du projet ouvert en graphiques. Rien à régler :
+
+- Un choix, plusieurs choix ou un texte souvent répété : des barres, de la plus grande à la plus petite (« ↕ Ordre de la liste » garde l’ordre des choix, par exemple « Faible, Moyen, Fort »). « Igname » et « igname » comptent ensemble. Au-delà de 12, les plus petites sont réunies sur une ligne ; « Tout voir » les montre.
+- Un nombre : la moyenne, la médiane, le minimum et le maximum, puis un histogramme. Ses classes ont toutes la même taille, un nombre rond ; leur nombre suit la règle de Sturges. Chaque classe contient sa limite basse, pas sa limite haute.
+- Oui ou non : une barre partagée en deux. Une date : des colonnes par jour, par mois ou par année.
+- Sans aucune question : la catégorie, la région (ou le département quand tout est dans la même région), le jour de collecte, et la longueur des lignes ou la surface des zones à partir de trois.
+
+Sous chaque titre : le nombre de réponses, et le nombre d’éléments à qui la question est posée. Les pourcentages se comptent sur les réponses ; avec plusieurs choix possibles, leur total peut dépasser 100 %.
+
+Les graphiques montrent les mêmes éléments que le tableau : la recherche et les deux listes servent aux deux. Toucher une barre dit son chiffre exact ; « 📋 Voir ces éléments » les montre dans le tableau, « 📊 Graphiques de ce groupe » refait tous les graphiques avec eux seulement, pour croiser deux questions. « Chiffres » donne le tableau des valeurs, avec le total et l’écart type (calculé sur tous les éléments, sans correction). « 🖼 Image » télécharge le graphique en PNG, avec le nom du projet et la date, pour un rapport ou un mémoire.
+
+Tout est calculé sur l’appareil : les graphiques marchent sans connexion, et rien de plus n’est envoyé en ligne.
 
 ## Mon compte et la sauvegarde en ligne
 

@@ -296,7 +296,7 @@ body.questions #panneau-questions{display:block}
 #fq-copier{padding:10px 14px;font-size:15px;border:none;border-radius:8px;background:#188038;color:#fff}
 .fq-fin{margin-top:14px}
 #fq-fermer{background:#eee}
-#pr-questions{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:11px;font-size:15px;border:1px solid #0E4D3A;border-radius:8px;background:#E3F1EA;color:#0E4D3A;cursor:pointer}
+#pr-questions,#pr-graphiques{display:block;box-sizing:border-box;margin:0;padding:11px;font-size:15px;border:1px solid #0E4D3A;border-radius:8px;background:#E3F1EA;color:#0E4D3A;cursor:pointer}
 
 /* Les réponses dans la table attributaire : les textes longs sont coupés, les nombres alignés à droite */
 #ta-table td.ta-q{max-width:200px;overflow:hidden;text-overflow:ellipsis}
@@ -729,3 +729,49 @@ body.pro #panneau-pro{display:block}
 /* Version 3.24 : le bouton des décorations de Noël (le reste de leur apparence est dans noel.css, lu seulement à Noël) */
 #pr-noel{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:10px;font-size:15px;border:1px solid #0E4D3A;border-radius:8px;background:#fff;color:#0E4D3A;cursor:pointer}
 #pr-noel[hidden]{display:none}
+
+/* ---------- Les graphiques (version 3.28, js/graphiques.js), dans le panneau de la table attributaire ---------- */
+.ta-vues,.gr-unite{display:flex;border:1px solid #0E4D3A;border-radius:8px;overflow:hidden}
+.ta-vues{flex:none;margin-top:8px}
+.ta-vues button,.gr-unite button{flex:1;margin:0;padding:9px 6px;font-size:15px;border:none;background:#fff;color:#0E4D3A;cursor:pointer}
+.ta-vues button.actif,.gr-unite button.actif{background:#0E4D3A;color:#fff}
+.gr-unite{margin:0 0 10px}
+.gr-unite button{padding:7px 6px;font-size:14px}
+#ta-filtre{flex:none;display:block;width:100%;box-sizing:border-box;margin:0 0 8px;padding:8px 10px;font-size:14px;text-align:left;border:1px solid #0E4D3A;border-radius:8px;background:#E3F1EA;color:#0E4D3A;cursor:pointer;overflow-wrap:anywhere}
+#gr-conteneur{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#panneau-table.en-graphiques{max-height:92vh}
+#panneau-table.en-graphiques #ta-resume,#panneau-table.en-graphiques #ta-recherche:not(.actif){display:none}
+#gr-resume{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 10px}
+#gr-resume div{padding:8px 4px;text-align:center;border-radius:8px;background:#f1f5f3}
+#gr-resume b{display:block;font-size:19px;color:#1f2a26}
+#gr-resume span{display:block;font-size:11.5px;line-height:1.25;color:#55615c}
+#gr-liste.deux{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:start}
+.gr-fiche{box-sizing:border-box;min-width:0;margin:0 0 10px;padding:12px 13px 8px;border:1px solid #dfe5e2;border-radius:10px;background:#fff}
+.gr-fiche h3{margin:0;font-size:15.5px;line-height:1.3;color:#1f2a26;overflow-wrap:anywhere}
+.gr-fiche>small{display:block;margin:2px 0 10px;font-size:12.5px;color:#55615c}
+.gr-dessin{display:block;max-width:100%;height:auto;overflow:visible}
+.gr-marque[tabindex]{cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}
+.gr-marque.autre{opacity:.38}
+.gr-marque:focus-visible{outline:2px solid #1a73e8;outline-offset:1px;border-radius:4px}
+.gr-note{margin:8px 0 2px;font-size:12.5px;line-height:1.4;color:#55615c}
+.gr-choix{margin:10px 0 4px;padding:9px 10px;border-radius:8px;background:#E3F1EA;font-size:14px;color:#0E4D3A;overflow-wrap:anywhere}
+.gr-choix div,.gr-boutons{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.gr-choix button,.gr-boutons button{padding:8px 10px;font-size:13px;border:1px solid #0E4D3A;border-radius:8px;background:#fff;color:#0E4D3A;cursor:pointer}
+.gr-boutons button{border-color:#cfd8d4;color:#33413b}
+.gr-boutons button:disabled{opacity:.6}
+.gr-chiffres{width:100%;margin:10px 0 2px;border-collapse:collapse;font-size:13px;color:#1f2a26}
+.gr-chiffres th,.gr-chiffres td{padding:5px 4px;border-top:1px solid #e8edea;text-align:left;overflow-wrap:anywhere}
+.gr-chiffres th{color:#55615c;font-weight:600}
+.gr-chiffres th+th,.gr-chiffres td+td{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+#gr-aide{display:block;margin:2px 0 8px;font-size:12px;line-height:1.4;color:#777}
+/* « Mes projets » : les deux boutons côte à côte, et toujours la place de voir deux projets dans la liste (le panneau défile) */
+.pr-outils{flex:none;display:flex;gap:8px;margin:8px 0}
+#pr-questions{flex:1.55 1 0;min-width:0}
+#pr-graphiques{flex:1 1 0;min-width:0}
+#pr-liste{min-height:92px}
+#panneau-projets{overflow-y:auto}
+/* Un écran très bas (un téléphone couché) : tout le panneau défile, pas seulement les graphiques. */
+@media (max-height:520px){
+body.table #panneau-table.en-graphiques{display:block;overflow-y:auto}
+#panneau-table.en-graphiques #gr-conteneur{overflow:visible}
+}
