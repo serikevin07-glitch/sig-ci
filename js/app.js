@@ -76,6 +76,7 @@ function htmlBulle(el) {
   if (el.auteur && typeof Compte !== 'undefined') html += '<br><small>👤 Ajouté par ' + esc(Compte.pseudo(el.auteur)) + '</small>'; // un membre de l'équipe
   const verrou = typeof Compte !== 'undefined' && !Compte.peutModifier(el); // l'élément d'un autre membre (compte.js)
   if (el.photo && String(el.photo).startsWith('data:image/')) html += '<br><img class="popup-photo" src="' + esc(el.photo) + '">';
+  if (typeof Guide !== 'undefined') html += '<br><button class="bouton-bulle bulle-guide" onclick="Guide.versElement(' + Number(el.id) + ')">🧭 Me guider ici</button>'; // version 3.33, dans guide.js
   if (typeof htmlAnalyses === 'function') html += htmlAnalyses(el); // dans analyses.js
   // Avec plusieurs projets : la liste pour ranger l'élément dans un autre projet (deplacerElement est dans projets.js).
   if (projets.length > 1 && !verrou) html += '<br><label class="bulle-projet">Projet : <select onchange="deplacerElement(' + Number(el.id) + ', this.value)">' +

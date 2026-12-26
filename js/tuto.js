@@ -333,7 +333,7 @@ const Tuto = (() => {
     if (titre.id === 'ta-nom') titre.after(b); else titre.append(b); // le titre du tableau change (« Graphiques ») : le bouton reste à côté
   });
 
-  const OCCUPEE = ['compte', 'projets', 'questions', 'table', 'recherche', 'thematique', 'miseenpage', 'export', 'rapport', 'fiche', 'horsligne', 'admin', 'pro', 'revision', 'comparaison', 'dessin', 'parcours', 'deplacer', 'analyse', 'bulle', 'couches'];
+  const OCCUPEE = ['compte', 'projets', 'questions', 'table', 'recherche', 'thematique', 'miseenpage', 'export', 'rapport', 'fiche', 'horsligne', 'admin', 'pro', 'revision', 'comparaison', 'dessin', 'parcours', 'guide', 'deplacer', 'analyse', 'bulle', 'couches'];
   // Un message montré une seule fois sur cet appareil, quand la carte est ouverte et que rien d'autre ne s'affiche
   function direUneFois(cle, texte) {
     if (lire(cle, 0)) return;
@@ -346,9 +346,11 @@ const Tuto = (() => {
       annoncer(texte);
     }, 8000);
   }
-  // Une nouveauté à la fois : la fiche d'une région (version 3.32) n'est annoncée qu'à ceux qui connaissent déjà le tuto
-  if (lire('tuto-annonce', 0)) direUneFois('fiche-annonce', '📄 Nouveau : la fiche d\'une région, en PDF, pour tes exposés. Touche 🖨, à droite de la carte.');
-  else direUneFois('tuto-annonce', '🎬 Nouveau : de petites vidéos t\'apprennent à te servir d’IGTMAPSIG. Touche 🎬, à droite de la carte.');
+  // Une nouveauté à la fois : la suivante sera dite à une prochaine ouverture
+  const NOUVEAU = [['tuto-annonce', '🎬 Nouveau : de petites vidéos t\'apprennent à te servir d’IGTMAPSIG. Touche 🎬, à droite de la carte.'],
+    ['fiche-annonce', '📄 Nouveau : la fiche d\'une région, en PDF, pour tes exposés. Touche 🖨, à droite de la carte.'],
+    ['guide-annonce', '🧭 Nouveau : une flèche et la distance te guident jusqu\'à un point. Touche le point, puis « Me guider ici ».']].find(([cle]) => !lire(cle, 0));
+  if (NOUVEAU) direUneFois(...NOUVEAU);
 
   return {ouvrir, fermer: () => d && d.open && fermer(), PARTIES, adresse,
     etat: () => ({ouvert: Boolean(d && d.open), etat: d && d.dataset.etat, partie: courante && courante.n, gardees: [...gardees].sort((a, b) => a - b), suite, film: Boolean(film)})};

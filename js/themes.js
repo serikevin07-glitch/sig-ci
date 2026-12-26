@@ -21,7 +21,8 @@ function htmlEau(f, latlng) {
   let html = '<b>' + esc(p.nom) + '</b><br>' + esc(p.genre);
   if (p.longueur_km) html += '<br>Longueur du tracé (en orange) : ' + nombreFr(p.longueur_km, 0) + ' km';
   if (p.surface_km2) html += '<br>Surface du tracé (en orange) : ' + texteSurface(p.surface_km2 * 1e6);
-  return html + "<br><small>Mesuré sur les tracés d'OpenStreetMap : les chiffres officiels peuvent être différents.</small>" + htmlIci(latlng); // dans regions.js
+  return html + "<br><small>Mesuré sur les tracés d'OpenStreetMap : les chiffres officiels peuvent être différents.</small>" + htmlIci(latlng) + // dans regions.js
+    Guide.bouton(latlng.lat, latlng.lng, p.nom); // version 3.33, dans guide.js
 }
 
 // Le fichier n'est lu que la première fois qu'on coche la couche (il est déjà gardé pour fonctionner sans connexion).

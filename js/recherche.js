@@ -181,6 +181,7 @@ function htmlLieu(l) {
   } else {
     html += (l.coordonnees ? '' : '<br>' + l.lat.toFixed(4) + ', ' + l.lng.toFixed(4)) + '<br>' + esc(texteUTM(l.lat, l.lng)) +
       '<br><small>Source : ' + (l.coordonnees ? 'coordonnées écrites dans la recherche' : 'GeoNames (position parfois approchée)') + '</small>' +
+      Guide.bouton(l.lat, l.lng, l.nom, !l.coordonnees) + // version 3.33, dans guide.js : la position d'un village est approchée
       '<br><button class="bouton-bulle" onclick="ajouterPointAuLieu()">➕ Ajouter un point ici</button>';
   }
   return html + '<br><button class="bouton-bulle" onclick="retirerRepere()">✕ Retirer le repère</button>';

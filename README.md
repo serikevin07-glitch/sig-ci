@@ -40,6 +40,7 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 | `js/imports.js` | L'import de fichiers GeoJSON et CSV (bouton 📂) |
 | `js/dessin.js` | Le dessin des lignes et des zones, et ce que fait un toucher sur la carte |
 | `js/parcours.js` | Le tracé d'une ligne ou d'une zone au GPS, en marchant, avec les mesures en direct |
+| `js/guide.js` | « 🧭 Me guider ici » : une flèche, la distance et la direction jusqu'à un point ou un lieu (version 3.33) |
 | `js/export.js` | L'export du projet ouvert (bouton « ⬇ Exporter ») : GeoJSON + photos en fichiers JPEG avec leur position GPS (ZIP), ou GeoJSON seul |
 | `js/compte.js` | Le compte et la sauvegarde en ligne : connexion par e-mail et mot de passe, envoi et réception des projets, des éléments et des photos (bouton « ☁ Mon compte » dans 🗂), et les équipes pour collecter à plusieurs |
 | `js/supabase.js` | La bibliothèque Supabase (supabase-js 2.119.2, licence MIT), chargée seulement pour le compte |
@@ -159,6 +160,19 @@ Pour mesurer un trajet ou un champ sur le terrain : choisir **Ligne** (un trajet
 - **« ✓ Terminer »** ouvre le formulaire de la ligne ou de la zone (« Annuler » y revient au tracé, sans le perdre). Elle garde comment elle a été tracée : au GPS, avec la précision moyenne de ses sommets et la durée. C'est écrit dans sa bulle, dans la table (colonne Position) et dans l'export (`origine`, `precision_m`, `duree_s`). Une ligne ou une zone dessinée à la main garde `origine` = carte.
 - **L'écran doit rester allumé et l'application ouverte** : un téléphone arrête le GPS d'une page cachée. Pendant l'enregistrement, l'application demande au téléphone de garder l'écran allumé (s'il le permet). Si l'application se ferme quand même, le tracé n'est pas perdu : on le retrouve en la rouvrant, en pause.
 - **La précision** : le GPS d'un téléphone se trompe de quelques mètres, et l'erreur compte plus sur un petit champ. Avec un GPS à ± 4 m, compter environ 3 % d'erreur sur la surface d'un champ d'1 ha (100 m × 100 m), 5 à 6 % pour 50 m × 50 m, 10 à 15 % pour 20 m × 20 m ; l'erreur double avec un GPS à ± 8 m (estimations par simulation). Il faut aussi marcher bien sur la limite : marcher à 1 m à l'intérieur d'un champ d'1 ha fait perdre 4 % de sa surface.
+
+## Me guider vers un point (version 3.33)
+
+Le bouton « 🧭 Me guider ici » est dans la bulle d'un point, d'une ligne ou d'une zone, d'un lieu trouvé par la recherche 🔍 (un village, des coordonnées), d'un point d'un fichier importé, et de l'endroit touché en mode Info. Un panneau montre alors un cadran avec une flèche, la distance, la direction et l'azimut ; la carte garde en vue la personne et son but (`js/guide.js`). Tout se calcule sur l'appareil, sans connexion.
+
+- **La flèche** suit la marche (le cap donné par le GPS, à partir de 1 m/s, ou deux positions assez éloignées) ; à l'arrêt, elle suit la boussole du téléphone (`deviceorientationabsolute`, `webkitCompassHeading` sur iPhone). Une boussole peut être faussée par un étui aimanté : c'est pour cela que la marche passe d'abord. Sans boussole ni marche, le haut du cadran est le nord.
+- **La boussole montre le nord magnétique**, et l'azimut est compté depuis le nord géographique. L'écart, de quelques degrés en Côte d'Ivoire, est plus petit que l'erreur d'une boussole de téléphone : il n'est pas corrigé.
+- **« Tu y es ! »** s'affiche à la précision du GPS près (entre 6 et 25 m ; 200 m pour un village de GeoNames, dont la position est approchée), avec une vibration et la photo du point. Au-delà de ± 60 m de précision, l'application attend.
+- **Ensuite** : le point suivant le plus proche dans le projet ouvert (les points déjà atteints ne sont plus proposés), un nouveau point ici (pour un lieu), ou le retour au point de départ.
+- **Une ligne ou une zone** : on vise son endroit le plus proche ; dans la zone, on est arrivé.
+- À plus de 1,5 km, avec internet, « 🚗 Par la route » ouvre l'itinéraire dans Google Maps. Seule la position du but est envoyée, et seulement si on touche ce bouton.
+
+La flèche va tout droit : elle ne connaît ni les routes, ni l'eau, ni les murs. Pendant le trajet, l'écran reste allumé et un toucher sur la carte n'ajoute pas de point.
 
 ## La carte sans connexion
 

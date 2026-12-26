@@ -191,6 +191,7 @@ function htmlImport(imp, f, latlng) {
     '<tr><td>' + esc(k) + '</td><td>' + esc(String(v)) + '</td></tr>').join('') + '</table>';
   if (infos.length > 15) html += '<small>Et ' + pluriel(infos.length - 15, 'autre information') + '.</small>';
   return html + htmlIci(latlng) + // dans regions.js
+    Guide.bouton(latlng.lat, latlng.lng, /Point/.test(f.geometry.type) ? nom ? String(nom[1]) : imp.nom : '') + // version 3.33, dans guide.js
     '<div class="bouton-bulle"><button onclick="retirerImport(' + Number(imp.id) + ')">Retirer ce fichier</button></div>';
 }
 // Longueur des lignes et surface des zones (en GeoJSON, la longitude vient en premier).

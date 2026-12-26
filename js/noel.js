@@ -37,7 +37,7 @@ const Noel = (() => {
   function application() {
     let scene = null, ou = '', passe = false;
     const fermee = () => document.body.classList.contains('verrou') || racine.classList.contains('verrou-tot');
-    const occupee = () => ['dessin', 'parcours', 'revision', 'comparaison', 'miseenpage', 'analyse', 'table', 'compte', 'admin', 'pro', 'projets', 'export', 'bulle'].some(c => document.body.classList.contains(c));
+    const occupee = () => ['dessin', 'parcours', 'guide', 'revision', 'comparaison', 'miseenpage', 'analyse', 'table', 'compte', 'admin', 'pro', 'projets', 'export', 'bulle'].some(c => document.body.classList.contains(c));
     const retirer = () => { if (scene) scene.retirer(); scene = null; ou = ''; ['noel-entree', 'noel-carte'].forEach(id => { if ($n(id)) $n(id).remove(); }); };
     const boite = id => { const d = document.createElement('div'); d.id = id; d.className = 'noel-boite'; d.setAttribute('aria-hidden', 'true'); document.body.appendChild(d); return d; };
     // La page d'entrée : le décor est derrière les champs, et s'efface s'ils ont besoin de toute la hauteur

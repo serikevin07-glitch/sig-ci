@@ -51,6 +51,7 @@ map.on('click', e => {
   if (toucherFermeCouches) { toucherFermeCouches = false; return; } // ce toucher a seulement fermé la liste des couches (carte.js)
   if (document.body.classList.contains('revision')) return; // le mode révision (revision.js) : le toucher sert au quiz
   if (document.body.classList.contains('pa-reglages')) return; // les réglages du tracé au GPS sont ouverts (parcours.js)
+  if (document.body.classList.contains('guide') && !deplacement) return; // on marche vers un point (guide.js) : un toucher par erreur n'ajoute rien
   if (deplacement) { placerDeplacement(e.latlng); return; } // un point est en cours de déplacement (plus bas)
   if (mode === 'info') { ouvrirInfo(e.latlng); return; } // ouvrirInfo est dans regions.js
   if (Date.now() - bulleFermeeA < 100) return;

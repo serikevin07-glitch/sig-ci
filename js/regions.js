@@ -99,9 +99,10 @@ function ouvrirInfo(latlng) { // appelée par dessin.js
   const r = regionA(latlng.lat, latlng.lng);
   // Les coordonnées du lieu touché, en degrés et en UTM (phase 8)
   const ici = '<br><small class="info-coords">Lat ' + latlng.lat.toFixed(5) + ' · Lng ' + latlng.lng.toFixed(5) + '<br>' + esc(texteUTM(latlng.lat, latlng.lng)) + '</small>';
+  const guider = Guide.bouton(latlng.lat, latlng.lng); // version 3.33, dans guide.js
   let html;
-  if (!regions.length) html = "Les régions ne sont pas encore chargées. Ouvre l'application une fois avec internet." + ici;
-  else if (!r) html = "<b>Hors de la Côte d'Ivoire</b>" + ici;
+  if (!regions.length) html = "Les régions ne sont pas encore chargées. Ouvre l'application une fois avec internet." + ici + guider;
+  else if (!r) html = "<b>Hors de la Côte d'Ivoire</b>" + ici + guider;
   else {
     const p = r.properties, n = {point: 0, ligne: 0, zone: 0}, d = departementA(latlng.lat, latlng.lng);
     elements.forEach(el => { if (dansRegion(...centreDe(el), r)) n[typeDe(el)]++; });
@@ -127,11 +128,12 @@ function ouvrirInfo(latlng) { // appelée par dessin.js
       '<br>Collecté dans la région : ' + pluriel(n.point, 'point') + ', ' + pluriel(n.ligne, 'ligne') + ', ' + pluriel(n.zone, 'zone') + ici +
       (sources ? '<br><small>Sources : ' + sources + '</small>' : '') +
       (c ? '<br><button class="bouton-bulle" onclick="montrerDiagramme(' + latlng.lat + ', ' + latlng.lng + ')">📊 Diagramme ombrothermique</button>' : '') +
-      '<br><button class="bouton-bulle" onclick="Fiche.ouvrir(\'regions\', this.dataset.nom)" data-nom="' + esc(p.nom) + '">📄 Fiche ' + (estAutonome(p) ? 'du district' : 'de la région') + ' (PDF)</button>'; // version 3.32, dans fiche.js
+      '<br><button class="bouton-bulle" onclick="Fiche.ouvrir(\'regions\', this.dataset.nom)" data-nom="' + esc(p.nom) + '">📄 Fiche ' + (estAutonome(p) ? 'du district' : 'de la région') + ' (PDF)</button>' + guider; // version 3.32, dans fiche.js
     surbrillance.addData(r);
     if (d) surbrillance.addData(d);
   }
-  L.popup().setLatLng(latlng).setContent(html).openOn(map);
+  // Sur un petit écran, une longue bulle défile (version 3.33)
+  L.popup({maxHeight: Math.max(150, map.getSize().y - 275)}).setLatLng(latlng).setContent(html).openOn(map);
 }
 map.on('popupclose', () => surbrillance.clearLayers());
 
