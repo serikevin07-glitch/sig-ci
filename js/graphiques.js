@@ -7,7 +7,8 @@
 // Les graphiques montrent les mêmes éléments que le tableau : la recherche et les deux listes du haut servent aux deux.
 // Toucher une barre dit son chiffre exact, et propose de ne garder que ces éléments, dans le tableau ou dans les graphiques :
 // on croise ainsi deux questions. Tout est calculé sur l'appareil : les graphiques marchent sans connexion.
-// A besoin de mesures.js, app.js, table.js, projets.js, formulaires.js et miseenpage.js, chargés avant lui.
+// Le rapport de terrain (rapport.js, version 3.29) reprend ces mêmes graphiques dans un document PDF.
+// A besoin de mesures.js, app.js, table.js, projets.js, formulaires.js, miseenpage.js et pdf.js, chargés avant lui.
 const Graphiques = (() => {
   // Une seule couleur pour les quantités : la longueur des barres dit déjà tout. Le gris est pour « Non » et « Sans catégorie ».
   const VERT = '#1B8A5A', GRIS = '#87938E', ENCRE = '#1f2a26', ENCRE2 = '#55615c', TRAIT = '#dfe5e2';
@@ -21,6 +22,7 @@ const Graphiques = (() => {
   const ordreListe = new Set();   // les questions à choix rangées dans l'ordre de leur liste (« Faible, Moyen, Fort »)
   let choisie = null;             // la barre touchée : {cle, i}
   let fiches = [];                // les graphiques affichés
+  let enRapport = false;          // version 3.29 : le dessin est pour le PDF : le nombre et le pourcentage ensemble, et la largeur des lettres du PDF
 
   // ---------- Compter ----------
   const reponseDe = (l, q) => (l.el.reponses || {})[q.id];
@@ -156,7 +158,7 @@ const Graphiques = (() => {
 
   // ---------- Dessiner (en SVG : le même dessin sert à l'écran et à l'image) ----------
   const regle = document.createElement('canvas').getContext('2d');
-  const largeurTexte = (t, px, gras) => { regle.font = (gras ? 'bold ' : '') + px + 'px sans-serif'; return regle.measureText(t).width; };
+  const largeurTexte = (t, px, gras) => { if (enRapport) return largeurPDF(t, px, gras); regle.font = (gras ? 'bold ' : '') + px + 'px sans-serif'; return regle.measureText(t).width; };
   function tailler(t, l, px, gras) { // un nom trop long finit par « … »
     if (largeurTexte(t, px, gras) <= l) return t;
     let n = t.length;
@@ -167,7 +169,8 @@ const Graphiques = (() => {
   const arr = x => Math.round(x * 10) / 10;
   const barreH = (x, y, l, h) => l < 5 ? '<rect x="' + x + '" y="' + arr(y) + '" width="' + arr(l) + '" height="' + h + '"' : '<path d="M' + x + ' ' + arr(y) + 'h' + arr(l - 4) + 'a4 4 0 0 1 4 4v' + (h - 8) + 'a4 4 0 0 1 -4 4h' + arr(4 - l) + 'z"';
   const barreV = (x, bas, l, h) => h < 5 || l < 9 ? '<rect x="' + arr(x) + '" y="' + arr(bas - h) + '" width="' + arr(l) + '" height="' + arr(h) + '"' : '<path d="M' + arr(x) + ' ' + arr(bas) + 'v' + arr(4 - h) + 'a4 4 0 0 1 4 -4h' + arr(l - 8) + 'a4 4 0 0 1 4 4v' + arr(h - 4) + 'z"';
-  const dire = (d, total) => pourcent ? partDe(d.n, total) : nombreFr(d.n, 0);
+  const dire = (d, total, court) => enRapport ? nombreFr(d.n, 0) + (court ? '' : ' (' + partDe(d.n, total) + ')') : pourcent ? partDe(d.n, total) : nombreFr(d.n, 0);
+  const direAxe = (x, total) => pourcent && !enRapport ? partDe(x, total) : nombreFr(x, 0);
   const phrase = (d, total) => d.nom + ' : ' + pluriel(d.n, 'élément') + ', ' + partDe(d.n, total);
   const marque = (f, i, d, dessin) => '<g class="gr-marque' + (choisie && choisie.cle === f.cle ? (choisie.i === i ? ' choisie' : ' autre') : '') + '" data-i="' + i + '"' +
     (d.n && !d.autres ? ' tabindex="0" role="button"' : '') + ' aria-label="' + esc(phrase(d, f.total)) + '"><title>' + esc(phrase(d, f.total)) + '</title>' + dessin + '</g>';
@@ -175,7 +178,7 @@ const Graphiques = (() => {
 
   // Les barres montrées : au plus 12. Les plus petites sont comptées ensemble, sans barre : elle écraserait les autres.
   function barresMontrees(f) {
-    if (f.donnees.length <= MAX_BARRES || entiers.has(f.cle)) return f.donnees;
+    if (f.donnees.length <= MAX_BARRES || (entiers.has(f.cle) && !enRapport)) return f.donnees;
     const garde = f.donnees.slice(0, MAX_BARRES - 1), reste = f.donnees.slice(MAX_BARRES - 1);
     return garde.concat({nom: 'Les ' + reste.length + ' autres, ensemble', n: reste.reduce((s, d) => s + d.n, 0), autres: true});
   }
@@ -192,15 +195,15 @@ const Graphiques = (() => {
   function dessinColonnes(f, L) {
     const ds = f.donnees, n = ds.length, max = Math.max(...ds.map(d => d.n)), haut = f.moyenne ? 34 : 18, P = 130, bas = haut + P;
     // Si chaque colonne a la place d'écrire son chiffre, l'axe des nombres ne sert à rien.
-    const place = Math.max(...ds.map(d => largeurTexte(dire(d, f.total), 12.5, true))) + 4, chiffres = L / n >= place;
-    const g = chiffres ? 0 : Math.max(...graduations(max).map(x => largeurTexte(pourcent ? partDe(x, f.total) : nombreFr(x, 0), 11.5))) + 8;
+    const place = Math.max(...ds.map(d => largeurTexte(dire(d, f.total, true), 12.5, true))) + 4, chiffres = L / n >= place;
+    const g = chiffres ? 0 : Math.max(...graduations(max).map(x => largeurTexte(direAxe(x, f.total), 11.5))) + 8;
     const pas = (L - g) / n, large = f.classes && !f.classes.unites ? pas - 2 : Math.min(28, pas - 2), hauteur = x => P * x / max;
     let s = '';
-    if (!chiffres) graduations(max).forEach(x => { s += '<line x1="' + g + '" x2="' + L + '" y1="' + arr(bas - hauteur(x)) + '" y2="' + arr(bas - hauteur(x)) + '" stroke="' + TRAIT + '"/>' + texteSVG(g - 6, bas - hauteur(x) + 4, pourcent ? partDe(x, f.total) : nombreFr(x, 0), {px: 11.5, coul: ENCRE2, ancre: 'end'}); });
+    if (!chiffres) graduations(max).forEach(x => { s += '<line x1="' + g + '" x2="' + L + '" y1="' + arr(bas - hauteur(x)) + '" y2="' + arr(bas - hauteur(x)) + '" stroke="' + TRAIT + '"/>' + texteSVG(g - 6, bas - hauteur(x) + 4, direAxe(x, f.total), {px: 11.5, coul: ENCRE2, ancre: 'end'}); });
     s += '<line x1="' + g + '" x2="' + L + '" y1="' + bas + '" y2="' + bas + '" stroke="#b9c3be"/>';
     s += ds.map((d, i) => { const x = g + i * pas, h = d.n ? Math.max(2, hauteur(d.n)) : 0;
       return marque(f, i, d, '<rect x="' + arr(x) + '" y="' + haut + '" width="' + arr(pas) + '" height="' + (P + 22) + '" fill="transparent"/>' + (h ? barreV(x + (pas - large) / 2, bas, large, h) + ' fill="' + VERT + '"/>' : '') +
-        (d.n && chiffres ? texteSVG(x + pas / 2, bas - h - 5, dire(d, f.total), {px: 12.5, gras: true, ancre: 'middle'}) : '')); }).join('');
+        (d.n && chiffres ? texteSVG(x + pas / 2, bas - h - 5, dire(d, f.total, true), {px: 12.5, gras: true, ancre: 'middle'}) : '')); }).join('');
     // Sous l'axe : les limites des classes, les valeurs ou les dates ; quand elles sont trop serrées, une sur deux, une sur trois…
     const noms = f.classes && !f.classes.unites ? Array.from({length: n + 1}, (_, i) => [g + i * pas, f.ecrire(f.classes.debut + i * f.classes.pas)])
       : ds.map((d, i) => [g + (i + 0.5) * pas, d.court || f.ecrire(f.classes.debut + i)]);
@@ -212,7 +215,7 @@ const Graphiques = (() => {
       const c = f.classes, x = g + (f.moyenne.valeur - c.debut + (c.unites ? 0.5 : 0)) / (c.pas * c.nb) * (L - g), l = largeurTexte(f.moyenne.texte, 11.5);
       // Le trait s'arrête autour du chiffre d'une colonne, pour ne pas le barrer.
       const i = borner(Math.floor((x - g) / pas), 0, n - 1), d = ds[i], sommet = bas - (d.n ? Math.max(2, hauteur(d.n)) : 0);
-      const gene = d.n && chiffres && Math.abs(x - g - (i + 0.5) * pas) < largeurTexte(dire(d, f.total), 12.5, true) / 2 + 4;
+      const gene = d.n && chiffres && Math.abs(x - g - (i + 0.5) * pas) < largeurTexte(dire(d, f.total, true), 12.5, true) / 2 + 4;
       const trait = (a, b) => b - a < 4 ? '' : '<line x1="' + arr(x) + '" x2="' + arr(x) + '" y1="' + arr(a) + '" y2="' + arr(b) + '" stroke="' + ENCRE + '" stroke-width="1.5" stroke-dasharray="6 4" pointer-events="none"/>';
       s += (gene ? trait(16, sommet - 18) + trait(sommet, bas) : trait(16, bas)) + texteSVG(borner(x, l / 2, L - l / 2), 11, f.moyenne.texte, {px: 11.5, coul: ENCRE2, ancre: 'middle'});
     }
@@ -222,7 +225,7 @@ const Graphiques = (() => {
     const [oui, non] = f.donnees, vides = [oui, non].filter(d => !d.n).length, utile = L - (vides ? 0 : 2);
     let x = 0, s = '', lx = 0;
     [oui, non].forEach((d, i) => { // la légende d'abord : un nom qui ne tient pas dans son bloc y garde son chiffre
-      const l = utile * d.n / f.total, t = dire(d, f.total), tient = largeurTexte(t, 13, true) + 14 <= l, nom = d.nom + (tient ? '' : ' (' + t + ')');
+      const l = utile * d.n / f.total, t = dire(d, f.total), tient = largeurTexte(t, 13, true) + 14 <= l, nom = d.nom + (tient ? '' : enRapport ? ' : ' + t : ' (' + t + ')');
       s += '<rect x="' + arr(lx) + '" y="2" width="12" height="12" rx="3" fill="' + (i ? GRIS : VERT) + '"/>' + texteSVG(lx + 17, 13, nom, {px: 13.5}); lx += 17 + largeurTexte(nom, 13.5) + 18;
       if (d.n) s += marque(f, i, d, '<rect x="' + arr(x) + '" y="16" width="' + arr(l) + '" height="44" fill="transparent"/><rect x="' + arr(x) + '" y="24" width="' + arr(l) + '" height="28" rx="4" fill="' + (i ? GRIS : VERT) + '"/>' +
         (tient ? texteSVG(x + 8, 43, t, {gras: true, coul: i ? '#111' : '#fff'}) : ''));
@@ -236,6 +239,11 @@ const Graphiques = (() => {
     return f.cases ? {s: cases(f, L) + (d.s ? '<g transform="translate(0,48)">' + d.s + '</g>' : ''), h: d.h ? d.h + 48 : 38} : d;
   }
 
+  // Le même dessin pour le rapport PDF (rapport.js), sans la barre touchée
+  function dessinRapport(f, L) { const avant = choisie; choisie = null; enRapport = true; try { return dessin(f, L); } finally { enRapport = false; choisie = avant; } }
+  // Ce qui est choisi en haut du tableau : le type, la catégorie, les mots cherchés, la barre touchée
+  const texteFiltre = () => [$('ta-type').value && $('ta-type').selectedOptions[0].textContent, $('ta-cat').value, $('ta-recherche').value.trim() && '« ' + $('ta-recherche').value.trim() + ' »', filtreGraphique && filtreGraphique.libelle].filter(Boolean).join(' · ');
+
   // ---------- L'image d'un graphique, pour un rapport ou un mémoire ----------
   function imageSVG(f) {
     const L = 560, M = 24, l = L - 2 * M, lignes = couperTexte(f.titre, 46).slice(0, 3), avant = choisie;
@@ -243,8 +251,7 @@ const Graphiques = (() => {
     const d = dessin(f, l); choisie = avant;
     const y0 = 20 + lignes.length * 24 + 26, note = f.note ? couperTexte(f.note, 78) : [], h = y0 + d.h + note.length * 16 + 44, date = new Date();
     let auteur = ''; try { auteur = localStorage.getItem('auteur') || ''; } catch (e) {}
-    const filtre = [$('ta-type').value && $('ta-type').selectedOptions[0].textContent, $('ta-cat').value, $('ta-recherche').value.trim() && '« ' + $('ta-recherche').value.trim() + ' »', filtreGraphique && filtreGraphique.libelle].filter(Boolean).join(' · ');
-    const pied = 'Projet « ' + nomProjetActif() + ' »' + (filtre ? ' (' + filtre + ')' : '') + (auteur ? ' · ' + auteur : '') + ' · IGTMAPSIG, ' + deux(date.getDate()) + '/' + deux(date.getMonth() + 1) + '/' + date.getFullYear();
+    const filtre = texteFiltre(), pied = 'Projet « ' + nomProjetActif() + ' »' + (filtre ? ' (' + filtre + ')' : '') + (auteur ? ' · ' + auteur : '') + ' · IGTMAPSIG, ' + deux(date.getDate()) + '/' + deux(date.getMonth() + 1) + '/' + date.getFullYear();
     return {l: L, h, svg: '<svg xmlns="http://www.w3.org/2000/svg" width="' + L + '" height="' + h + '" viewBox="0 0 ' + L + ' ' + h + '" font-family="sans-serif"><rect width="100%" height="100%" fill="#fff"/>' +
       lignes.map((t, i) => texteSVG(M, 36 + i * 24, t, {px: 19, gras: true})).join('') + texteSVG(M, 36 + lignes.length * 24 - 4, f.sousTitre, {px: 13, coul: ENCRE2}) +
       '<g transform="translate(' + M + ',' + y0 + ')">' + d.s + '</g>' + note.map((t, i) => texteSVG(M, y0 + d.h + 16 + i * 16, t, {px: 12, coul: ENCRE2})).join('') +
@@ -270,8 +277,9 @@ const Graphiques = (() => {
   }
 
   // ---------- Le panneau ----------
+  const TITRES_CHIFFRES = {cat: 'Catégorie', region: 'Région', departement: 'Département', date: 'Date'};
   const tableauChiffres = f => '<table class="gr-chiffres">' + (f.chiffres ? f.chiffres.map(([a, b]) => '<tr><td>' + esc(a) + '</td><td colspan="2">' + esc(b) + '</td></tr>').join('') : '') +
-    '<tr><th>' + (f.classes ? 'Valeur' : 'Réponse') + '</th><th>Nombre</th><th>%</th></tr>' + f.donnees.map(d => '<tr><td>' + esc(d.nom) + '</td><td>' + nombreFr(d.n, 0) + '</td><td>' + esc(partDe(d.n, f.total)) + '</td></tr>').join('') + '</table>';
+    '<tr><th>' + (f.classes ? 'Valeur' : TITRES_CHIFFRES[f.cle] || 'Réponse') + '</th><th>Nombre</th><th>%</th></tr>' + f.donnees.map(d => '<tr><td>' + esc(d.nom) + '</td><td>' + nombreFr(d.n, 0) + '</td><td>' + esc(partDe(d.n, f.total)) + '</td></tr>').join('') + '</table>';
   function htmlFiche(f, L) {
     const d = dessin(f, L), c = choisie && choisie.cle === f.cle && f.donnees ? barresMontrees(f)[choisie.i] : null, plein = f.genre !== 'vide' && f.genre !== 'note', b = (a, t, plus = '') => '<button type="button" data-action="' + a + '"' + plus + '>' + t + '</button>';
     return '<section class="gr-fiche" data-cle="' + esc(f.cle) + '"><h3>' + esc(f.titre) + '</h3><small>' + esc(f.genre === 'vide' ? 'Personne n\'a encore répondu à cette question.' : f.sousTitre) + '</small>' +
@@ -341,5 +349,5 @@ const Graphiques = (() => {
   let attente; addEventListener('resize', () => { clearTimeout(attente); attente = setTimeout(() => { if (document.body.classList.contains('table') && vueTable === 'graphiques') dessiner(); }, 150); });
   // « 📊 Graphiques », dans « Mes projets »
   $('pr-graphiques').onclick = () => { map.closePopup(); document.body.classList.remove('projets', 'thematique', 'miseenpage', 'recherche', 'questions'); document.body.classList.add('table'); ouvrirTable('graphiques'); };
-  return {dessiner, preparer, imageSVG};
+  return {dessiner, preparer, imageSVG, dessinRapport, texteFiltre, montrees: () => montrees};
 })();

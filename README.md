@@ -30,6 +30,8 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 | `js/projets.js` | Les projets : un par enquête, à ouvrir, créer, renommer ou supprimer (bouton 🗂 en haut) |
 | `js/formulaires.js` | Les formulaires : les questions de chaque projet, leurs réponses dans le formulaire, la bulle, la table et l'export |
 | `js/graphiques.js` | Les graphiques des éléments collectés, dans le panneau de la table attributaire (version 3.28) |
+| `js/rapport.js` | Le rapport de terrain : la carte, les graphiques, les tableaux et les photos dans un document PDF (version 3.29) |
+| `js/pdf.js` | Écrire un document PDF de plusieurs pages, sans bibliothèque (pour le rapport) |
 | `js/geologie.js` | La géologie : les grands ensembles géologiques et la ligne « Géologie » du mode Info |
 | `js/relief.js` | Le relief : la carte des altitudes, l'altitude en mode Info et le profil topographique des lignes |
 | `js/imports.js` | L'import de fichiers GeoJSON et CSV (bouton 📂) |
@@ -167,8 +169,9 @@ Sur le terrain, le réseau manque souvent. Le fond de carte **Plan** (OpenStreet
 
 ## L'export et les photos
 
-Le bouton « ⬇ Exporter » ouvre un panneau qui résume le projet ouvert (nombre de points, de lignes, de zones et de photos) et propose quatre fichiers :
+Le bouton « ⬇ Exporter » ouvre un panneau qui résume le projet ouvert (nombre de points, de lignes, de zones et de photos) et propose cinq fichiers :
 
+- **📄 Rapport de terrain (.pdf)**, prêt à imprimer ou à envoyer : la carte, les graphiques, les tableaux et les photos (voir « Le rapport de terrain »).
 - **🗂 GeoJSON + photos (.zip)**, le plus complet : le GeoJSON, un dossier `photos` avec chaque photo en vrai fichier JPEG, et un mode d'emploi `LISEZMOI.txt`. Chaque photo porte la position de son élément dans ses données EXIF, comme une photo d'appareil photo : la latitude et la longitude (pour une ligne ou une zone, son centre), l'altitude et la précision du GPS quand elles sont connues, et la date. C'est aussi la meilleure sauvegarde.
 - **🗺 GeoJSON seul (.geojson)** : le même GeoJSON, sans les photos.
 - **📊 Tableau CSV (.csv)**, pour Excel : une ligne par élément, avec les mêmes informations que le GeoJSON, plus `latitude` et `longitude` (pour une ligne ou une zone : son centre) et, en dernière colonne, `wkt` : la forme complète en texte WKT, que QGIS sait lire (« Ajouter une couche de texte délimité »). Le tableau suit la langue du téléphone : en français, des points-virgules entre les cases et une virgule dans les nombres, comme l'attend Excel en français ; dans une autre langue, des virgules et un point. Il se réimporte dans IGTMAPSIG avec le bouton 📂 (les lignes et les zones reviennent alors comme des points, à leur centre).
@@ -215,6 +218,20 @@ Sous chaque titre : le nombre de réponses, et le nombre d’éléments à qui l
 Les graphiques montrent les mêmes éléments que le tableau : la recherche et les deux listes servent aux deux. Toucher une barre dit son chiffre exact ; « 📋 Voir ces éléments » les montre dans le tableau, « 📊 Graphiques de ce groupe » refait tous les graphiques avec eux seulement, pour croiser deux questions. « Chiffres » donne le tableau des valeurs, avec le total et l’écart type (calculé sur tous les éléments, sans correction). « 🖼 Image » télécharge le graphique en PNG, avec le nom du projet et la date, pour un rapport ou un mémoire.
 
 Tout est calculé sur l’appareil : les graphiques marchent sans connexion, et rien de plus n’est envoyé en ligne.
+
+### Le rapport de terrain (version 3.29)
+
+« ⬇ Exporter » puis « 📄 Rapport de terrain (.pdf) », ou le bouton en bas des graphiques, fait un document PDF au format A4, prêt à imprimer ou à envoyer :
+
+- **Le résumé** : le nombre d’éléments, de régions, de jours de collecte et de photos, les longueurs, les surfaces et la précision moyenne du GPS. On peut y ajouter son nom, une présentation et une conclusion.
+- **La carte** : une forme et une couleur par catégorie (les 6 plus fréquentes), la légende, l’échelle, le nord, les coordonnées et la situation dans le pays. L’échelle est toujours un nombre rond (1/25 000, 1/100 000…), exact sur une page imprimée à 100 %. Jusqu’à 1/100 000, le fond est le Plan (OpenStreetMap), s’il est disponible : en ligne, ou déjà gardé sur l’appareil. Sinon, et pour une grande étendue, ce sont les limites, les cours d’eau, les villes et les villages.
+- **Les graphiques**, avec le nombre et le pourcentage. Les réponses écrites, presque toutes différentes, sont données en liste (les 25 premières).
+- **Les tableaux** : les éléments avec leurs coordonnées, leurs descriptions, puis les réponses aux questions, 6 par tableau. Une question à laquelle personne n’a répondu n’y prend pas de place.
+- **Les fiches** : une par élément, avec sa photo, sa position (degrés et UTM), sa description et ses réponses. Au choix : seulement les éléments avec une photo, tous, ou aucun.
+
+Chaque élément a un numéro, dans l’ordre de la collecte : le même sur la carte, dans les tableaux et sur sa fiche. Ouvert depuis des graphiques filtrés (une catégorie, une recherche, une barre touchée), le rapport peut ne garder que ces éléments.
+
+Le rapport se fait sur l’appareil, même sans connexion. Le titre, la présentation et la conclusion restent sur l’appareil, projet par projet ; ils sont effacés à la déconnexion. Le document utilise les polices Helvetica, présentes dans tous les lecteurs de PDF : une lettre qu’elles n’ont pas est remplacée par la plus proche (ɛ → e), celle d’une autre écriture par « ? », et un emoji est laissé de côté.
 
 ## Mon compte et la sauvegarde en ligne
 

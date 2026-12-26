@@ -1138,7 +1138,7 @@ const Compte = (() => {
   async function effacerAppareil() {
     const effacer = async () => {
       await brut.toutEffacer();
-      ['sync-compte', 'sync-empreintes', 'sync-photos', 'sync-touches', 'sync-curseur', 'sync-suppressions', 'sync-equipes', 'sync-pseudo', 'sync-format', 'sync-profil', 'sync-sans-profils', 'sync-notifs', 'sync-notif-vue', 'sync-cartes', 'projet-actif', 'sync-bases']
+      ['sync-compte', 'sync-empreintes', 'sync-photos', 'sync-touches', 'sync-curseur', 'sync-suppressions', 'sync-equipes', 'sync-pseudo', 'sync-format', 'sync-profil', 'sync-sans-profils', 'sync-notifs', 'sync-notif-vue', 'sync-cartes', 'projet-actif', 'sync-bases', 'rapport-textes']
         .forEach(k => ecrire(k, null));
       emp = {}; photos = {}; bases = {}; touches = new Set(); equipes = []; profil = null; notifs = []; cartes = [];
     };

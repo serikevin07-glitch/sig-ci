@@ -9,8 +9,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0E4D3A">
 <link rel="stylesheet" href="lib/leaflet-1.9.4/leaflet.css">
-<!-- ?v=3.28 et VERSION_PAGE : à changer à chaque version (comme VERSION_APP dans js/carte.js et APP dans sw.js). -->
-<link rel="stylesheet" href="css/style.css?v=3.28">
+<!-- ?v=3.29 et VERSION_PAGE : à changer à chaque version (comme VERSION_APP dans js/carte.js et APP dans sw.js). -->
+<link rel="stylesheet" href="css/style.css?v=3.29">
 <!-- La version de cette page (les fichiers js/ doivent avoir la même : voir js/carte.js), et le service worker (sw.js) :
      à chaque ouverture, on vérifie s'il existe une nouvelle version. -->
 <script>
@@ -18,7 +18,7 @@
 // scripts de la fin de page soient chargés, surtout au tout premier chargement. On la garde ici, dès le début ;
 // js/installer.js la reprend ensuite (bulle et bouton « 📲 Installer IGTMAPSIG »).
 addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__inviteInstallation = e; });
-var VERSION_PAGE = '3.28';
+var VERSION_PAGE = '3.29';
 // Version 3.22 : l'empreinte de chaque fichier de données (la même liste est dans sw.js). L'adresse d'une donnée la porte
 // (?e=…) : le téléphone sait s'il a déjà exactement cette donnée, et une mise à jour ne la retélécharge pas.
 var EMPREINTES = {"altitude.json": "8959e3bd0fb3a94f", "bassins.geojson": "76153d680866f465", "climat.json": "32a26746fed0c07a", "departements.geojson": "30a21b5553ec7927", "districts.geojson": "083b1785a51b708f", "eau.geojson": "f24124ed7c3b0f9b", "geologie.geojson": "97d8d0ba499cb57e", "lieux.json": "457effe83baa78ad", "pluie.png": "cabaa4f0e110a835", "population.json": "87342d37c6560b03", "regions.geojson": "843dc6b355001a47", "relief.png": "a8f7a8c91f6b2dc5"};
@@ -129,17 +129,42 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
   </div>
 </div>
 
-<!-- L'export du projet ouvert (bouton « ⬇ Exporter ») : le GeoJSON avec les photos en fichiers JPEG (ZIP), le GeoJSON seul,
-     un tableau CSV pour Excel ou un fichier KML pour Google Earth (export.js) -->
+<!-- L'export du projet ouvert (bouton « ⬇ Exporter ») : le rapport de terrain en PDF, le GeoJSON avec les photos en fichiers JPEG (ZIP),
+     le GeoJSON seul, un tableau CSV pour Excel ou un fichier KML pour Google Earth (export.js) -->
 <div id="panneau-export">
   <b>Exporter le projet <span id="ex-projet"></span></b>
   <p id="ex-resume"></p>
+  <!-- Version 3.29 : un document PDF prêt à imprimer : la carte, les graphiques, les tableaux et les photos (js/rapport.js) -->
+  <button id="ex-rapport" type="button" class="ex-choix"><b>📄 Rapport de terrain (.pdf)</b><small>Prêt à imprimer ou à envoyer : la carte, les graphiques, les tableaux et les photos.</small></button>
   <button id="ex-zip" type="button" class="ex-choix"><b>🗂 GeoJSON + photos (.zip)</b><small id="ex-zip-note"></small></button>
   <button id="ex-geojson" type="button" class="ex-choix"><b>🗺 GeoJSON seul (.geojson)</b><small>Un seul fichier, plus léger, sans les photos.</small></button>
   <button id="ex-csv" type="button" class="ex-choix"><b>📊 Tableau CSV (.csv)</b><small>Pour Excel : une ligne par élément, avec ses coordonnées et ses mesures.</small></button>
   <button id="ex-kml" type="button" class="ex-choix"><b>🌍 Google Earth (.kml)</b><small>Tes points, lignes et zones dans Google Earth, avec leurs informations.</small></button>
   <p id="ex-message"></p>
   <div class="row"><button id="ex-fermer" type="button">Fermer</button></div>
+</div>
+<!-- Version 3.29 : le rapport de terrain, un document PDF (js/rapport.js). S'ouvre par « ⬇ Exporter », ou en bas des graphiques. -->
+<div id="panneau-rapport">
+  <b>📄 Rapport de terrain</b>
+  <p id="rt-resume"></p>
+  <label class="case" id="rt-zone-filtre"><input type="checkbox" id="rt-filtre"> <span id="rt-filtre-texte"></span></label>
+  <label for="rt-titre">Titre</label>
+  <input id="rt-titre" maxlength="120">
+  <label for="rt-auteur">Réalisé par</label>
+  <input id="rt-auteur" maxlength="80" placeholder="Ton nom (facultatif)">
+  <label for="rt-presentation">Présentation (facultatif)</label>
+  <textarea id="rt-presentation" rows="3" maxlength="4000" placeholder="Pourquoi cette sortie ? Où, avec qui, avec quelle méthode ?"></textarea>
+  <label for="rt-conclusion">Conclusion (facultatif)</label>
+  <textarea id="rt-conclusion" rows="3" maxlength="4000" placeholder="Que montrent ces données ?"></textarea>
+  <label class="case"><input type="checkbox" id="rt-carte" checked> <span>La carte des éléments</span></label>
+  <label class="case"><input type="checkbox" id="rt-graphiques" checked> <span>Les graphiques</span></label>
+  <label class="case"><input type="checkbox" id="rt-tableaux" checked> <span>Les tableaux</span></label>
+  <label for="rt-fiches">Une fiche par élément</label>
+  <select id="rt-fiches"><option value="photos"></option><option value="toutes"></option><option value="aucune">Aucune fiche</option></select>
+  <p id="rt-message" role="status"></p>
+  <div class="row"><button id="rt-fermer" type="button">Fermer</button><button id="rt-pdf" type="button">📄 Créer le PDF</button></div>
+  <button id="rt-partager" type="button">📤 Partager le PDF</button>
+  <small id="rt-note">Le rapport se fait sur ton appareil, même sans connexion. Relis-le avant de l'envoyer : il contient les positions, les photos et les réponses.</small>
 </div>
 <!-- ☁ Mon compte (bouton dans « Mes projets ») : la sauvegarde en ligne des projets, des éléments et des photos (js/compte.js) -->
 <div id="panneau-compte">
@@ -351,6 +376,7 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
     <div class="gr-unite" role="group" aria-label="Les barres montrent"><button id="gr-nombre" type="button">Nombre</button><button id="gr-pourcent" type="button">Pourcentage</button></div>
     <div id="gr-liste"></div>
     <small id="gr-aide"></small>
+    <button id="gr-rapport" type="button">📄 Rapport de terrain (PDF)</button>
   </div>
   <div id="ta-conteneur"><table id="ta-table"><thead><tr id="ta-tete"></tr></thead><tbody id="ta-corps"></tbody></table></div>
   <p id="ta-vide"></p>
@@ -619,38 +645,40 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 <script src="lib/leaflet-1.9.4/leaflet.js"></script>
 <script src="lib/leaflet.heat-0.2.0/leaflet-heat.js"></script>
 <!-- La clé Esri d’IGTMAPSIG (fond Satellite) : avant carte.js, qui s'en sert. -->
-<script src="js/cle-esri.js?v=3.28"></script>
-<script src="js/carte.js?v=3.28"></script>
-<script src="js/installer.js?v=3.28"></script>
-<script src="js/mesures.js?v=3.28"></script>
-<script src="js/db.js?v=3.28"></script>
-<script src="js/app.js?v=3.28"></script>
-<script src="js/regions.js?v=3.28"></script>
-<script src="js/analyses.js?v=3.28"></script>
-<script src="js/themes.js?v=3.28"></script>
-<script src="js/climat.js?v=3.28"></script>
-<script src="js/relief.js?v=3.28"></script>
-<script src="js/geologie.js?v=3.28"></script>
-<script src="js/imports.js?v=3.28"></script>
-<script src="js/cartes.js?v=3.28"></script>
-<script src="js/miseenpage.js?v=3.28"></script>
-<script src="js/table.js?v=3.28"></script>
-<script src="js/recherche.js?v=3.28"></script>
-<script src="js/projets.js?v=3.28"></script>
-<script src="js/formulaires.js?v=3.28"></script>
-<script src="js/graphiques.js?v=3.28"></script>
-<script src="js/dessin.js?v=3.28"></script>
-<script src="js/parcours.js?v=3.28"></script>
-<script src="js/horsligne.js?v=3.28"></script>
-<script src="js/export.js?v=3.28"></script>
-<script src="js/compte.js?v=3.28"></script>
-<script src="js/site.js?v=3.28"></script>
-<script src="js/admin.js?v=3.28"></script>
-<script src="js/pro.js?v=3.28"></script>
-<script src="js/revision.js?v=3.28"></script>
-<script src="js/semiologie.js?v=3.28"></script>
-<script src="js/comparaison.js?v=3.28"></script>
-<script src="js/noel.js?v=3.28"></script>
+<script src="js/cle-esri.js?v=3.29"></script>
+<script src="js/carte.js?v=3.29"></script>
+<script src="js/installer.js?v=3.29"></script>
+<script src="js/mesures.js?v=3.29"></script>
+<script src="js/db.js?v=3.29"></script>
+<script src="js/app.js?v=3.29"></script>
+<script src="js/regions.js?v=3.29"></script>
+<script src="js/analyses.js?v=3.29"></script>
+<script src="js/themes.js?v=3.29"></script>
+<script src="js/climat.js?v=3.29"></script>
+<script src="js/relief.js?v=3.29"></script>
+<script src="js/geologie.js?v=3.29"></script>
+<script src="js/imports.js?v=3.29"></script>
+<script src="js/cartes.js?v=3.29"></script>
+<script src="js/miseenpage.js?v=3.29"></script>
+<script src="js/table.js?v=3.29"></script>
+<script src="js/recherche.js?v=3.29"></script>
+<script src="js/projets.js?v=3.29"></script>
+<script src="js/formulaires.js?v=3.29"></script>
+<script src="js/pdf.js?v=3.29"></script>
+<script src="js/graphiques.js?v=3.29"></script>
+<script src="js/dessin.js?v=3.29"></script>
+<script src="js/parcours.js?v=3.29"></script>
+<script src="js/horsligne.js?v=3.29"></script>
+<script src="js/export.js?v=3.29"></script>
+<script src="js/rapport.js?v=3.29"></script>
+<script src="js/compte.js?v=3.29"></script>
+<script src="js/site.js?v=3.29"></script>
+<script src="js/admin.js?v=3.29"></script>
+<script src="js/pro.js?v=3.29"></script>
+<script src="js/revision.js?v=3.29"></script>
+<script src="js/semiologie.js?v=3.29"></script>
+<script src="js/comparaison.js?v=3.29"></script>
+<script src="js/noel.js?v=3.29"></script>
 <!-- Les fichiers js/ sont-ils de la même version que cette page ? Sinon (connexion lente juste après une mise à jour),
      la page se recharge : voir miseAJourIncomplete dans js/carte.js. -->
 <script>

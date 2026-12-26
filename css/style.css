@@ -775,3 +775,23 @@ body.pro #panneau-pro{display:block}
 body.table #panneau-table.en-graphiques{display:block;overflow-y:auto}
 #panneau-table.en-graphiques #gr-conteneur{overflow:visible}
 }
+
+/* ---------- Version 3.29 : le rapport de terrain en PDF (js/rapport.js) ---------- */
+#panneau-rapport{display:none;position:absolute;z-index:2000;left:12px;right:12px;bottom:12px;box-sizing:border-box;max-height:85vh;overflow-y:auto;background:#fff;padding:16px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+body.rapport #panneau-rapport{display:block}
+@media (min-width:700px){#panneau-rapport{left:auto;right:64px;width:460px}}
+#rt-resume{margin:6px 0 10px;font-size:13px;line-height:1.4;color:#555}
+#panneau-rapport label{display:block;margin-top:4px;font-size:14px;color:#444}
+#panneau-rapport input:not([type=checkbox]),#panneau-rapport textarea,#rt-fiches{width:100%;box-sizing:border-box;margin:4px 0 8px;padding:10px;font:inherit;font-size:16px;border:1px solid #ccc;border-radius:8px;background:#fff;color:#1f2a26}
+#panneau-rapport textarea{display:block;resize:vertical}
+#panneau-rapport label.case{display:flex;align-items:flex-start;gap:8px;margin:9px 0;font-size:15px;color:#222}
+#panneau-rapport label.case input{flex:none;width:18px;height:18px;margin:1px 0 0}
+#rt-zone-filtre{padding:9px 10px;border-radius:8px;background:#E3F1EA}
+#rt-message{margin:8px 0;font-size:14px;line-height:1.4;color:#0E4D3A;overflow-wrap:anywhere}
+#rt-message:empty{display:none}
+#rt-fermer{background:#eee}
+#rt-pdf{background:#0E4D3A;color:#fff}
+#rt-partager{display:block;width:100%;margin-top:10px;padding:12px;font-size:16px;border:none;border-radius:8px;background:#188038;color:#fff}
+#panneau-rapport button:disabled{opacity:.6}
+#rt-note{display:block;margin-top:10px;font-size:12px;line-height:1.4;color:#777}
+#gr-rapport{display:block;width:100%;box-sizing:border-box;margin:4px 0 10px;padding:11px;font-size:15px;border:1px solid #0E4D3A;border-radius:8px;background:#fff;color:#0E4D3A;cursor:pointer}
