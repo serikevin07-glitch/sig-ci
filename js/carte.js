@@ -1,8 +1,8 @@
 // IGTMAPSIG : la carte, ses fonds de carte et le menu des couches.
 
 // Numéro de version, affiché en bas à droite de la carte.
-// À augmenter à chaque mise à jour, avec VERSION_PAGE (index.html) et APP (sw.js) : 3.28, 3.29...
-const VERSION_APP = '3.29';
+// À augmenter à chaque mise à jour, avec VERSION_PAGE (index.html) et APP (sw.js) : 3.30, 3.31...
+const VERSION_APP = '3.31';
 
 // La page (index.html) et les fichiers js/ doivent être de la même version. Juste après une mise à jour, avec une
 // connexion lente, un téléphone pouvait montrer l'ancienne page gardée sans connexion avec les nouveaux fichiers :
@@ -43,7 +43,7 @@ L.Popup.mergeOptions({
   maxWidth: Math.max(200, Math.min(300, window.innerWidth - 120)),
   // sous le nom du projet ouvert et, depuis la 3.27, sous la loupe 🔍 (sauf sur un écran très bas, comme un téléphone couché)
   autoPanPaddingTopLeft: L.point(10, window.innerHeight < 560 ? 100 : 128),
-  autoPanPaddingBottomRight: L.point(60, 100)
+  autoPanPaddingBottomRight: L.point(window.innerHeight <= 470 ? 104 : 60, 100) // sur un téléphone couché, deux colonnes de boutons (version 3.31)
 });
 
 // Le fond Satellite (version 3.10) : les photos d'Esri (World Imagery), avec la clé d’IGTMAPSIG (js/cle-esri.js),

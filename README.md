@@ -31,6 +31,8 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 | `js/formulaires.js` | Les formulaires : les questions de chaque projet, leurs réponses dans le formulaire, la bulle, la table et l'export |
 | `js/graphiques.js` | Les graphiques des éléments collectés, dans le panneau de la table attributaire (version 3.28) |
 | `js/rapport.js` | Le rapport de terrain : la carte, les graphiques, les tableaux et les photos dans un document PDF (version 3.29) |
+| `js/tuto.js` | Le tuto : quinze petites vidéos et leurs étapes écrites, pour apprendre à se servir de l'application (version 3.31) |
+| `tuto/` | Les vidéos du tuto (12 Mo en tout) et la photo d'Awa. Une vidéo n'est téléchargée que si on la demande |
 | `js/pdf.js` | Écrire un document PDF de plusieurs pages, sans bibliothèque (pour le rapport) |
 | `js/geologie.js` | La géologie : les grands ensembles géologiques et la ligne « Géologie » du mode Info |
 | `js/relief.js` | Le relief : la carte des altitudes, l'altitude en mode Info et le profil topographique des lignes |
@@ -382,6 +384,24 @@ Le bouton 🛰 ouvre la comparaison : deux images satellite de la même zone, à
 - **Il faut internet** : ces images ne sont jamais gardées sur l'appareil. Le service d'EOX est un service de démonstration : il peut être lent ou changer sans prévenir.
 - De loin, Esri montre des images moins nettes (par exemple 15 m par pixel, de 1999) : il faut zoomer sur un quartier pour voir les photos nettes, et le panneau le rappelle. La date écrite sous chaque année est toujours celle de l'image qu'on voit à ce zoom.
 - Le choix de la source (Esri ou Sentinel-2) est gardé sur l'appareil pour la fois suivante. Quand le panneau est ouvert, les mentions des sources passent au-dessus de lui (téléphone) ou à sa gauche (ordinateur), pour rester lisibles.
+
+## Le tuto en vidéos (version 3.31)
+
+Quinze petites vidéos (de 8 à 23 secondes) montrent comment se servir de l'application, une fonction à la fois. On ouvre le tuto :
+
+- sur la page d'entrée, avec « 🎬 Voir comment ça marche » : même sans compte ;
+- sur la carte, avec le bouton 🎬, sous 🛰 ;
+- dans les panneaux (projets, tableau, rapport, carte thématique, comparaison, révision…), avec le petit 🎬 à côté du titre : il ouvre directement la vidéo de ce panneau.
+
+Ce qu'il faut savoir :
+
+- **Peu d'internet** : une vidéo (environ 1 Mo) n'est téléchargée que si on touche « Regarder », et une seule fois. Elle est gardée sur l'appareil dans une copie à part (`sig-ci-tuto`) et marche ensuite sans connexion. Une mise à jour de l'application ne l'efface pas. « Tout garder » les télécharge toutes (12,4 Mo), « Effacer » rend la place.
+- **Les étapes écrites** sont sous chaque vidéo : elles marchent sans connexion et sans le son.
+- Une vidéo coupée, ou remplacée par la page d'un wifi, n'est jamais gardée : on vérifie qu'elle est entière et que c'est bien une vidéo.
+- **Pour changer une vidéo** : mettre le nouveau fichier dans `tuto/` (MP4, H.264 et AAC), puis écrire dans `js/tuto.js` sa durée, son poids et le début de son empreinte SHA-256. Ne jamais y montrer de vraies données : dans ces vidéos, le compte, les points et les noms sont inventés.
+- Crédits : cartes © les contributeurs d'OpenStreetMap et © OpenTopoMap (CC-BY-SA) ; images satellite EOxCloudless 2016 et 2025, EOX IT Services GmbH (données Copernicus Sentinel modifiées, CC BY-NC-SA 4.0 : pas d'usage commercial) ; voix de synthèse [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (licence Apache 2.0), corpus SIWIS (CC BY 4.0) ; dessins et musique faits pour IGTMAPSIG.
+
+Depuis cette version, sur un téléphone couché, les boutons de droite se rangent en deux colonnes : avant, les derniers passaient sous « Exporter » ou sous l'écran.
 
 ## La clé Esri (version 3.10)
 

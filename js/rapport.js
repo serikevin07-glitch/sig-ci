@@ -40,7 +40,8 @@ const Rapport = (() => {
   }
   const jour = el => (String(el.date || '').match(/\d{1,2}\/\d{1,2}\/\d{4}/) || [''])[0];
   const heure = el => { const m = String(el.date || '').match(/ (\d{1,2}):(\d{2})/); return m ? Number(m[1]) + ' h ' + m[2] : ''; };
-  const deDep = nom => (/^[aeiouyéèêâîô]/i.test(nom) ? 'd\'' : 'de ') + nom;
+  // « d'Abidjan » et « d'Oumé », mais « de Yamoussoukro » et « de Ouaninou » : devant ces sons-là, pas d'apostrophe (version 3.30)
+  const deDep = nom => (/^(?!ou[aeéi])[aeiouéèêâîô]/i.test(nom) ? 'd\'' : 'de ') + nom;
   const regionEcrite = nom => nom.startsWith('District') ? nom : 'région ' + nom;
 
   // ---------- Le résumé ----------

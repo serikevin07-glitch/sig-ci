@@ -2,7 +2,7 @@
 // Il garde une copie de l'application pour qu'elle s'ouvre sans connexion.
 // Une page ne mélange jamais deux versions : tous ses fichiers sont de la version de la page, qu'elle vienne
 // d'internet ou de la copie gardée sur le téléphone (depuis la version 2.7.1).
-const APP = '3.29';             // la version de l'application : la même que VERSION_APP (js/carte.js) et VERSION_PAGE (index.html)
+const APP = '3.31';             // la version de l'application : la même que VERSION_APP (js/carte.js) et VERSION_PAGE (index.html)
 const VERSION = 'sig-ci-' + APP; // le nom de la copie gardée sur le téléphone
 const FICHIERS = [
   './',
@@ -41,6 +41,7 @@ const FICHIERS = [
   './js/revision.js',
   './js/semiologie.js',
   './js/comparaison.js',
+  './js/tuto.js',
   './js/noel.js',
   './js/noel-decor.js',
   './js/supabase.js',
@@ -57,6 +58,7 @@ const FICHIERS = [
   './donnees/geologie.geojson',
   './donnees/lieux.json',
   './manifest.json',
+  './tuto/awa.jpg',
   './icon-192.png',
   './icon-512.png',
   './icon-maskable-512.png',
@@ -87,6 +89,7 @@ const EMPREINTES = {
   "./donnees/population.json": "87342d37c6560b03",
   "./donnees/regions.geojson": "843dc6b355001a47",
   "./donnees/relief.png": "a8f7a8c91f6b2dc5",
+  "./tuto/awa.jpg": "a0f479ee0817cb56",
   "./icon-192.png": "0e0e6d257f157470",
   "./icon-512.png": "0fb951f97be61e06",
   "./icon-maskable-512.png": "023d94c8064c4f34",
@@ -113,6 +116,9 @@ const TUILES = 'sig-ci-plan';
 const MAX_TUILES = 2000;                       // environ 40 à 60 Mo
 const DUREE_DEFAUT = 7 * 24 * 3600;            // en secondes, si le serveur ne donne pas de durée
 const TUILE_PLAN = /^https:\/\/tile\.openstreetmap\.org\/(\d+)\/(\d+)\/(\d+)\.png$/;
+// Version 3.31 : les vidéos du tuto (dossier tuto/, js/tuto.js). C'est la page qui garde celles qu'on a regardées, dans une copie à
+// part : elles ne sont ni téléchargées d'avance, ni effacées par une mise à jour, et ne passent pas par ici.
+const TUTO = 'sig-ci-tuto';
 
 // 1. Installation : on met une copie des fichiers de côté.
 //    D'abord, ce qui n'a pas changé est repris de la copie d'avant, sans rien télécharger (version 3.22) : les fichiers
@@ -167,11 +173,11 @@ async function telecharger(c, f, cache) {
   await garder(c, f, rep);
 }
 
-// 2. Activation : on efface les copies des anciennes versions (le fond de carte gardé reste).
+// 2. Activation : on efface les copies des anciennes versions (le fond de carte gardé et les vidéos du tuto restent).
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(noms => Promise.all(noms.filter(n => n !== VERSION && n !== TUILES).map(n => caches.delete(n))))
+      .then(noms => Promise.all(noms.filter(n => n !== VERSION && n !== TUILES && n !== TUTO).map(n => caches.delete(n))))
       .then(() => self.clients.claim())
   );
 });
@@ -189,6 +195,7 @@ self.addEventListener('fetch', e => {
   if (tuile) { e.respondWith(tuilePlan(e, Number(tuile[1]), Number(tuile[2]), Number(tuile[3]))); return; }
   // Le reste ne passe pas par ici et n'est pas gardé : les autres fonds de carte (Relief, Satellite), Supabase...
   if (!memeSite) return;
+  if (/^tuto\/\d+\.mp4$/.test(url.pathname.slice(BASE.length))) return; // les vidéos du tuto : gardées par la page (js/tuto.js)
   // Version 3.25 : à Noël, l'icône de l'application porte un bonnet (Chrome propose alors de la changer, puis de la remettre)
   if (url.pathname === BASE + 'manifest.json' && noel(new Date())) { e.respondWith(manifesteDeNoel()); return; }
   if (req.mode === 'navigate' && /\/(index\.html)?$/.test(url.pathname)) e.respondWith(page(e));
