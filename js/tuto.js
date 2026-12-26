@@ -89,8 +89,8 @@ const Tuto = (() => {
     ['#rv-partie-carte > b', 14], ['#rv-partie-semio > b', 14], ['#panneau-horsligne > b', 15]];
 
   const adresse = p => 'tuto/' + String(p.n).padStart(2, '0') + '.mp4?h=' + p.h;
-  const poids = o => (o < 1e6 ? nombreFr(o / 1e3, 0) + ' Ko' : nombreFr(o / 1e6, 1) + ' Mo');
-  const duree = s => (s < 60 ? s + ' s' : Math.floor(s / 60) + ' min' + (s % 60 ? ' ' + String(s % 60).padStart(2, '0') : ''));
+  const poids = o => (o < 1e6 ? nombreFr(o / 1e3, 0) + '\u00a0Ko' : nombreFr(o / 1e6, 1) + '\u00a0Mo'); // \u00a0 : le nombre et son unité restent ensemble
+  const duree = s => (s < 60 ? s + '\u00a0s' : Math.floor(s / 60) + '\u00a0min' + (s % 60 ? '\u00a0' + String(s % 60).padStart(2, '0') : ''));
   const typo = t => t.replace(/« /g, '«\u00a0').replace(/ ([»:;?!])/g, '\u00a0$1'); // un guillemet ou un « : » ne passe pas seul à la ligne
   const total = liste => liste.reduce((n, p) => n + p.o, 0);
   const lire = (cle, defaut) => { try { return JSON.parse(localStorage.getItem(cle)) || defaut; } catch (e) { return defaut; } };
@@ -150,7 +150,7 @@ const Tuto = (() => {
     d.innerHTML = '<div class="tu-tete"><button id="tu-retour" type="button" aria-label="Toutes les vidéos">‹</button><b id="tu-titre"></b>' +
       '<button id="tu-fermer" type="button" aria-label="Fermer le tuto">✕</button></div>' +
       '<div id="tu-accueil"><div class="tu-presentation"><img src="tuto/awa.jpg?e=a0f479ee0817cb56" alt="" width="84" height="84">' +
-      '<p>Awa te montre l\'application, une fonction à la fois. Chaque vidéo se télécharge <b>une seule fois</b> (environ 1 Mo), puis elle marche sans connexion.</p></div>' +
+      '<p>Awa te montre l\'application, une fonction à la fois. Chaque vidéo se télécharge <b>une seule fois</b> (environ 1\u00a0Mo), puis elle marche sans connexion.</p></div>' +
       '<button id="tu-tout" type="button">▶ Tout regarder à la suite</button><ul id="tu-liste"></ul>' +
       '<p id="tu-etat" role="status"></p><div class="row"><button id="tu-effacer" type="button">🗑 Effacer</button><button id="tu-garder" type="button"></button></div>' +
       '<small id="tu-sources">Awa, les points et les noms sont inventés. Cartes : © les contributeurs d\'OpenStreetMap, © OpenTopoMap (CC-BY-SA). Images satellite : EOxCloudless 2016 et 2025, ' +
@@ -333,18 +333,22 @@ const Tuto = (() => {
     if (titre.id === 'ta-nom') titre.after(b); else titre.append(b); // le titre du tableau change (« Graphiques ») : le bouton reste à côté
   });
 
-  const OCCUPEE = ['compte', 'projets', 'questions', 'table', 'recherche', 'thematique', 'miseenpage', 'export', 'rapport', 'horsligne', 'admin', 'pro', 'revision', 'comparaison', 'dessin', 'parcours', 'deplacer', 'analyse', 'bulle', 'couches'];
-  // Une seule fois sur cet appareil, quand la carte est ouverte et que rien d'autre ne s'affiche : dire que le tuto existe
-  if (!lire('tuto-annonce', 0)) {
+  const OCCUPEE = ['compte', 'projets', 'questions', 'table', 'recherche', 'thematique', 'miseenpage', 'export', 'rapport', 'fiche', 'horsligne', 'admin', 'pro', 'revision', 'comparaison', 'dessin', 'parcours', 'deplacer', 'analyse', 'bulle', 'couches'];
+  // Un message montré une seule fois sur cet appareil, quand la carte est ouverte et que rien d'autre ne s'affiche
+  function direUneFois(cle, texte) {
+    if (lire(cle, 0)) return;
     const attente = setInterval(() => {
-      if (lire('tuto-annonce', 0)) return clearInterval(attente);
+      if (lire(cle, 0)) return clearInterval(attente);
       const c = document.body.classList;
       if (document.hidden || (d && d.open) || c.contains('verrou') || $('annonce').classList.contains('visible') || $('form').style.display === 'block' || OCCUPEE.some(x => c.contains(x))) return;
       clearInterval(attente);
-      ecrire('tuto-annonce', 1);
-      annoncer('🎬 Nouveau : de petites vidéos t\'apprennent à te servir d’IGTMAPSIG. Touche 🎬, à droite de la carte.');
+      ecrire(cle, 1);
+      annoncer(texte);
     }, 8000);
   }
+  // Une nouveauté à la fois : la fiche d'une région (version 3.32) n'est annoncée qu'à ceux qui connaissent déjà le tuto
+  if (lire('tuto-annonce', 0)) direUneFois('fiche-annonce', '📄 Nouveau : la fiche d\'une région, en PDF, pour tes exposés. Touche 🖨, à droite de la carte.');
+  else direUneFois('tuto-annonce', '🎬 Nouveau : de petites vidéos t\'apprennent à te servir d’IGTMAPSIG. Touche 🎬, à droite de la carte.');
 
   return {ouvrir, fermer: () => d && d.open && fermer(), PARTIES, adresse,
     etat: () => ({ouvert: Boolean(d && d.open), etat: d && d.dataset.etat, partie: courante && courante.n, gardees: [...gardees].sort((a, b) => a - b), suite, film: Boolean(film)})};

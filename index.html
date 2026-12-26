@@ -9,8 +9,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0E4D3A">
 <link rel="stylesheet" href="lib/leaflet-1.9.4/leaflet.css">
-<!-- ?v=3.31 et VERSION_PAGE : à changer à chaque version (comme VERSION_APP dans js/carte.js et APP dans sw.js). -->
-<link rel="stylesheet" href="css/style.css?v=3.31">
+<!-- ?v=3.32 et VERSION_PAGE : à changer à chaque version (comme VERSION_APP dans js/carte.js et APP dans sw.js). -->
+<link rel="stylesheet" href="css/style.css?v=3.32">
 <!-- La version de cette page (les fichiers js/ doivent avoir la même : voir js/carte.js), et le service worker (sw.js) :
      à chaque ouverture, on vérifie s'il existe une nouvelle version. -->
 <script>
@@ -18,10 +18,10 @@
 // scripts de la fin de page soient chargés, surtout au tout premier chargement. On la garde ici, dès le début ;
 // js/installer.js la reprend ensuite (bulle et bouton « 📲 Installer IGTMAPSIG »).
 addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__inviteInstallation = e; });
-var VERSION_PAGE = '3.31';
+var VERSION_PAGE = '3.32';
 // Version 3.22 : l'empreinte de chaque fichier de données (la même liste est dans sw.js). L'adresse d'une donnée la porte
 // (?e=…) : le téléphone sait s'il a déjà exactement cette donnée, et une mise à jour ne la retélécharge pas.
-var EMPREINTES = {"altitude.json": "8959e3bd0fb3a94f", "bassins.geojson": "76153d680866f465", "climat.json": "32a26746fed0c07a", "departements.geojson": "30a21b5553ec7927", "districts.geojson": "083b1785a51b708f", "eau.geojson": "f24124ed7c3b0f9b", "geologie.geojson": "97d8d0ba499cb57e", "lieux.json": "457effe83baa78ad", "pluie.png": "cabaa4f0e110a835", "population.json": "87342d37c6560b03", "regions.geojson": "843dc6b355001a47", "relief.png": "a8f7a8c91f6b2dc5"};
+var EMPREINTES = {"altitude.json": "8959e3bd0fb3a94f", "bassins.geojson": "76153d680866f465", "climat.json": "32a26746fed0c07a", "departements.geojson": "30a21b5553ec7927", "districts.geojson": "083b1785a51b708f", "eau.geojson": "f24124ed7c3b0f9b", "geologie.geojson": "97d8d0ba499cb57e", "lieux.json": "457effe83baa78ad", "pluie.png": "cabaa4f0e110a835", "population.json": "87342d37c6560b03", "regions.geojson": "37fd5ea7198f4da6", "relief.png": "a8f7a8c91f6b2dc5"};
 function adresseDonnee(nom) { return 'donnees/' + nom + (EMPREINTES[nom] ? '?e=' + EMPREINTES[nom] : ''); }
 // Les données attendent que tout le code de la page soit chargé (« DOMContentLoaded ») : avec une connexion lente,
 // elles ne retardent plus la page d'entrée.
@@ -165,6 +165,25 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
   <div class="row"><button id="rt-fermer" type="button">Fermer</button><button id="rt-pdf" type="button">📄 Créer le PDF</button></div>
   <button id="rt-partager" type="button">📤 Partager le PDF</button>
   <small id="rt-note">Le rapport se fait sur ton appareil, même sans connexion. Relis-le avant de l'envoyer : il contient les positions, les photos et les réponses.</small>
+</div>
+<!-- Version 3.32 : la fiche d'une région ou d'un département, un document PDF (js/fiche.js). S'ouvre par la bulle du mode Info,
+     par la recherche 🔍 et par « 🖨 Mise en page et export ». -->
+<div id="panneau-fiche">
+  <b>📄 Fiche d'une région</b>
+  <p id="fi-explication">Une feuille recto verso pour un exposé : la carte, la population, le climat, le relief, l'eau et la géologie.</p>
+  <label for="fi-region">Région</label>
+  <select id="fi-region"></select>
+  <label for="fi-departement">Toute la région, ou un département</label>
+  <select id="fi-departement"></select>
+  <p id="fi-resume" role="status"></p>
+  <label for="fi-auteur">Ton nom (écrit en haut)</label>
+  <input id="fi-auteur" maxlength="80" placeholder="Facultatif">
+  <label for="fi-notes">Ton texte (facultatif)</label>
+  <textarea id="fi-notes" rows="3" maxlength="4000" placeholder="Histoire, économie, culture, tourisme… : ce que la fiche ne dit pas."></textarea>
+  <p id="fi-message" role="status"></p>
+  <div class="row"><button id="fi-fermer" type="button">Fermer</button><button id="fi-pdf" type="button">📄 Créer le PDF</button></div>
+  <button id="fi-partager" type="button">📤 Partager le PDF</button>
+  <small id="fi-note">La fiche se fait sur ton appareil, même sans connexion. Les sources sont écrites en bas : cite-les dans ton exposé.</small>
 </div>
 <!-- ☁ Mon compte (bouton dans « Mes projets ») : la sauvegarde en ligne des projets, des éléments et des photos (js/compte.js) -->
 <div id="panneau-compte">
@@ -315,7 +334,7 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 <div id="panneau-thematique">
   <b>Carte thématique</b>
   <label for="th-niveau">Découpage</label>
-  <select id="th-niveau"><option value="regions">Les 33 régions</option><option value="departements">Les 108 départements</option></select>
+  <select id="th-niveau"><option value="regions">Les 33 régions</option><option value="departements">Les 108 départements (limites de 2018)</option></select>
   <label for="th-donnee">Donnée</label>
   <select id="th-donnee"></select>
   <label for="th-mode">Représentation</label>
@@ -339,6 +358,8 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 <!-- La mise en page (bouton 🖨) : la carte sur une page A4, avec titre, légende, échelle, flèche du nord et sources, en image ou en PDF -->
 <div id="panneau-miseenpage">
   <b>Mise en page et export</b>
+  <!-- Version 3.32 : la fiche d'une région ou d'un département, un document PDF (js/fiche.js) -->
+  <button id="mp-fiche" type="button" class="ex-choix"><b>📄 Fiche d'une région (.pdf)</b><small>Pour un exposé : la carte, la population, le climat, le relief, l'eau et la géologie d'une région ou d'un département.</small></button>
   <div id="mp-info"></div>
   <label for="mp-titre">Titre de la carte</label>
   <input id="mp-titre" maxlength="120">
@@ -647,41 +668,42 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 <script src="lib/leaflet-1.9.4/leaflet.js"></script>
 <script src="lib/leaflet.heat-0.2.0/leaflet-heat.js"></script>
 <!-- La clé Esri d’IGTMAPSIG (fond Satellite) : avant carte.js, qui s'en sert. -->
-<script src="js/cle-esri.js?v=3.31"></script>
-<script src="js/carte.js?v=3.31"></script>
-<script src="js/installer.js?v=3.31"></script>
-<script src="js/mesures.js?v=3.31"></script>
-<script src="js/db.js?v=3.31"></script>
-<script src="js/app.js?v=3.31"></script>
-<script src="js/regions.js?v=3.31"></script>
-<script src="js/analyses.js?v=3.31"></script>
-<script src="js/themes.js?v=3.31"></script>
-<script src="js/climat.js?v=3.31"></script>
-<script src="js/relief.js?v=3.31"></script>
-<script src="js/geologie.js?v=3.31"></script>
-<script src="js/imports.js?v=3.31"></script>
-<script src="js/cartes.js?v=3.31"></script>
-<script src="js/miseenpage.js?v=3.31"></script>
-<script src="js/table.js?v=3.31"></script>
-<script src="js/recherche.js?v=3.31"></script>
-<script src="js/projets.js?v=3.31"></script>
-<script src="js/formulaires.js?v=3.31"></script>
-<script src="js/pdf.js?v=3.31"></script>
-<script src="js/graphiques.js?v=3.31"></script>
-<script src="js/dessin.js?v=3.31"></script>
-<script src="js/parcours.js?v=3.31"></script>
-<script src="js/horsligne.js?v=3.31"></script>
-<script src="js/export.js?v=3.31"></script>
-<script src="js/rapport.js?v=3.31"></script>
-<script src="js/compte.js?v=3.31"></script>
-<script src="js/site.js?v=3.31"></script>
-<script src="js/admin.js?v=3.31"></script>
-<script src="js/pro.js?v=3.31"></script>
-<script src="js/revision.js?v=3.31"></script>
-<script src="js/semiologie.js?v=3.31"></script>
-<script src="js/comparaison.js?v=3.31"></script>
-<script src="js/tuto.js?v=3.31"></script>
-<script src="js/noel.js?v=3.31"></script>
+<script src="js/cle-esri.js?v=3.32"></script>
+<script src="js/carte.js?v=3.32"></script>
+<script src="js/installer.js?v=3.32"></script>
+<script src="js/mesures.js?v=3.32"></script>
+<script src="js/db.js?v=3.32"></script>
+<script src="js/app.js?v=3.32"></script>
+<script src="js/regions.js?v=3.32"></script>
+<script src="js/analyses.js?v=3.32"></script>
+<script src="js/themes.js?v=3.32"></script>
+<script src="js/climat.js?v=3.32"></script>
+<script src="js/relief.js?v=3.32"></script>
+<script src="js/geologie.js?v=3.32"></script>
+<script src="js/imports.js?v=3.32"></script>
+<script src="js/cartes.js?v=3.32"></script>
+<script src="js/miseenpage.js?v=3.32"></script>
+<script src="js/table.js?v=3.32"></script>
+<script src="js/recherche.js?v=3.32"></script>
+<script src="js/projets.js?v=3.32"></script>
+<script src="js/formulaires.js?v=3.32"></script>
+<script src="js/pdf.js?v=3.32"></script>
+<script src="js/graphiques.js?v=3.32"></script>
+<script src="js/dessin.js?v=3.32"></script>
+<script src="js/parcours.js?v=3.32"></script>
+<script src="js/horsligne.js?v=3.32"></script>
+<script src="js/export.js?v=3.32"></script>
+<script src="js/rapport.js?v=3.32"></script>
+<script src="js/fiche.js?v=3.32"></script>
+<script src="js/compte.js?v=3.32"></script>
+<script src="js/site.js?v=3.32"></script>
+<script src="js/admin.js?v=3.32"></script>
+<script src="js/pro.js?v=3.32"></script>
+<script src="js/revision.js?v=3.32"></script>
+<script src="js/semiologie.js?v=3.32"></script>
+<script src="js/comparaison.js?v=3.32"></script>
+<script src="js/tuto.js?v=3.32"></script>
+<script src="js/noel.js?v=3.32"></script>
 <!-- Les fichiers js/ sont-ils de la même version que cette page ? Sinon (connexion lente juste après une mise à jour),
      la page se recharge : voir miseAJourIncomplete dans js/carte.js. -->
 <script>

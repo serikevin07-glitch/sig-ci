@@ -7,7 +7,7 @@
 const Admin = (() => {
   const $ = id => document.getElementById(id);
   const I = () => Compte.interne;
-  const AUTRES = ['compte', 'table', 'thematique', 'miseenpage', 'recherche', 'projets', 'questions', 'export', 'horsligne', 'pro'];
+  const AUTRES = ['compte', 'table', 'thematique', 'miseenpage', 'recherche', 'projets', 'questions', 'export', 'fiche', 'horsligne', 'pro'];
   let comptes = [], journal = [], onglet = 'demandes', facteur = null, ficheId = null;
   let listes = {institutions: [], departements: [], promotions: [], groupes: []}, affectations = []; // version 3.15
 

@@ -109,7 +109,7 @@ const Semiologie = (() => {
 
   // ---------- Les 8 sujets ----------
   const SUJETS = [
-    {titre: 'Les 14 districts de Côte d\'Ivoire', texte: 'Montrer à quel district appartient chaque partie du pays.',
+    {titre: 'Les 14 districts de Côte d\'Ivoire', texte: 'Montrer à quel district appartenait chaque partie du pays (découpage de 2011 ; 12 des 14 districts ont été supprimés en janvier 2026).',
       type: 'nominale', raisonType: 'les districts sont des catégories différentes, sans aucun ordre entre elles.',
       implantation: 'zone', raisonImplantation: 'chaque district est une surface.',
       variables: ['couleur', 'grain'], regle: 'Une donnée nominale en implantation zonale → la couleur (des teintes différentes) : chaque district se distingue, aucun ne paraît plus important. Le grain (des trames différentes) est aussi possible, mais avec 14 districts la couleur est bien plus lisible.',

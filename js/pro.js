@@ -4,7 +4,7 @@
 // sur la carte : il ne touche jamais aux projets de cet appareil.
 const Pro = (() => {
   const I = () => Compte.interne;
-  const AUTRES = ['compte', 'table', 'thematique', 'miseenpage', 'recherche', 'projets', 'questions', 'export', 'horsligne', 'admin'];
+  const AUTRES = ['compte', 'table', 'thematique', 'miseenpage', 'recherche', 'projets', 'questions', 'export', 'fiche', 'horsligne', 'admin'];
   let etudiants = [], affectations = [], listes = null, projetsAffectes = [], choix = null, projets = [], apercu = null;
 
   const dire = t => { $('pro-message').textContent = t || ''; };

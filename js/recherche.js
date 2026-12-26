@@ -36,7 +36,7 @@ function lieuxAdministratifs() {
   regions.forEach(f => liste.push({nom: f.properties.nom, type: estAutonome(f.properties) ? 'District autonome' : 'Région', importance: 1, f}));
   departements.forEach(f => liste.push({nom: f.properties.nom, type: 'Département', importance: 1, f}));
   coucheDistricts.eachLayer(c => {
-    if (!c.feature.properties.nom.startsWith('District autonome')) liste.push({nom: c.feature.properties.nom, type: 'District', importance: 1, f: c.feature});
+    if (!c.feature.properties.nom.startsWith('District autonome')) liste.push({nom: c.feature.properties.nom, type: 'Ancien district', importance: 1, f: c.feature});
   });
   liste.forEach(l => { l.cle = normaliser(l.nom); l.pop = 0; });
   return liste;
@@ -111,8 +111,8 @@ function chercherLieux(texte) {
 function ouSeTrouve(l) {
   if (l.f) {
     const p = l.f.properties;
-    if (l.type === 'Département') return p.region.startsWith('District autonome') ? p.region : 'Région ' + p.region + ', district ' + p.district;
-    if (l.type === 'Région') return 'District ' + p.district;
+    if (l.type === 'Département') return p.region.startsWith('District autonome') ? p.region : 'Région ' + p.region;
+    if (l.type === 'Région') return 'Ancien district ' + p.district;
     return '';
   }
   const d = departementA(l.lat, l.lng);
@@ -177,6 +177,7 @@ function htmlLieu(l) {
     if (p.surface_km2) html += '<br>Surface : ' + nombreFr(p.surface_km2, 0) + ' km²';
     if (pop) html += '<br>Population : ' + nombreFr(pop[1], 0) + ' hab. en 2021';
     html += '<br><small>Limites : CNTIG et OCHA' + (pop ? ' · population : INS (RGPH 2021)' : '') + '</small>';
+    if (l.type !== 'Ancien district') html += '<br><button class="bouton-bulle" onclick="Fiche.ouvrir(\'' + (l.type === 'Département' ? 'departements' : 'regions') + '\', this.dataset.nom)" data-nom="' + esc(p.nom) + '">📄 Fiche (PDF)</button>'; // version 3.32, dans fiche.js
   } else {
     html += (l.coordonnees ? '' : '<br>' + l.lat.toFixed(4) + ', ' + l.lng.toFixed(4)) + '<br>' + esc(texteUTM(l.lat, l.lng)) +
       '<br><small>Source : ' + (l.coordonnees ? 'coordonnées écrites dans la recherche' : 'GeoNames (position parfois approchée)') + '</small>' +

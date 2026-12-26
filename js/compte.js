@@ -30,7 +30,7 @@ const Compte = (() => {
   const LOT = 50;          // éléments envoyés par demande
   const PAGE = 1000;       // lignes reçues par demande (le maximum du serveur)
   const MARGE = 60000;     // on relit toujours la dernière minute, au cas où deux appareils écrivent en même temps
-  const AUTRES_PANNEAUX = ['table', 'thematique', 'miseenpage', 'recherche', 'projets', 'questions', 'export', 'horsligne', 'admin', 'pro'];
+  const AUTRES_PANNEAUX = ['table', 'thematique', 'miseenpage', 'recherche', 'projets', 'questions', 'export', 'fiche', 'horsligne', 'admin', 'pro'];
 
   const brut = {...DB}; // les fonctions d'origine de db.js ; celles de DB (plus bas) préviennent aussi la synchronisation
   let client = null, chargement = null, utilisateur = null, recuperation = false;
@@ -1138,7 +1138,7 @@ const Compte = (() => {
   async function effacerAppareil() {
     const effacer = async () => {
       await brut.toutEffacer();
-      ['sync-compte', 'sync-empreintes', 'sync-photos', 'sync-touches', 'sync-curseur', 'sync-suppressions', 'sync-equipes', 'sync-pseudo', 'sync-format', 'sync-profil', 'sync-sans-profils', 'sync-notifs', 'sync-notif-vue', 'sync-cartes', 'projet-actif', 'sync-bases', 'rapport-textes']
+      ['sync-compte', 'sync-empreintes', 'sync-photos', 'sync-touches', 'sync-curseur', 'sync-suppressions', 'sync-equipes', 'sync-pseudo', 'sync-format', 'sync-profil', 'sync-sans-profils', 'sync-notifs', 'sync-notif-vue', 'sync-cartes', 'projet-actif', 'sync-bases', 'rapport-textes', 'fiche-textes']
         .forEach(k => ecrire(k, null));
       emp = {}; photos = {}; bases = {}; touches = new Set(); equipes = []; profil = null; notifs = []; cartes = [];
     };

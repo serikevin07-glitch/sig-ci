@@ -23,7 +23,7 @@ const coucheDensite = L.geoJSON(null, {...optionsLimites, attribution: SOURCE_PO
 const surbrillance = L.geoJSON(null, {...optionsLimites, style: f => f.properties.region
   ? {color: '#1a73e8', weight: 2, dashArray: '6 4', fill: false}
   : {color: '#1a73e8', weight: 3, fillColor: '#1a73e8', fillOpacity: 0.1}}).addTo(map);
-controleCouches.addOverlay(coucheDistricts, 'Districts');
+controleCouches.addOverlay(coucheDistricts, 'Districts (jusqu\'en 2026)');
 controleCouches.addOverlay(coucheRegions, 'Régions');
 controleCouches.addOverlay(coucheDepartements, 'Départements');
 controleCouches.addOverlay(coucheComptage, 'Points par région');
@@ -31,6 +31,11 @@ controleCouches.addOverlay(coucheDensite, 'Densité de population');
 
 let regions = [];      // les 33 régions (31 régions et 2 districts autonomes), au format GeoJSON
 let departements = []; // les 108 départements
+// Les limites de l'application datent de 2018. Depuis (versions 3.32 et après) :
+// - trois départements ont été créés en septembre 2020 (il y en a 111) : ils sont comptés avec celui dont ils viennent ;
+// - les 12 districts de l'intérieur ont été supprimés par le décret 2026-05/2 du 7 janvier 2026 ; restent Abidjan et Yamoussoukro ;
+// - Toumodi est le chef-lieu du Bélier (son préfet y est depuis 2017), et non Yamoussoukro.
+const DEPARTEMENTS_2020 = {'Bouaflé': 'Bonon', 'Zuénoula': 'Gohitafla', 'Daoukro': 'Ouellé'};
 let population = null; // {pays, regions, departements} : [population 2014, population 2021]
 
 // ---------- Dans quelle région et quel département se trouve un lieu ? ----------
@@ -109,8 +114,8 @@ function ouvrirInfo(latlng) { // appelée par dessin.js
       alt !== null ? 'altitude : SRTM' : '', geo ? 'géologie : BGS' : '', c ? 'climat : TerraClimate v1.1' : ''].filter(Boolean).join(' · ');
     html = '<b>' + esc(p.nom) + '</b>' +
       (d ? '<br>Département : ' + esc(d.properties.nom) + ' (' + nombreFr(d.properties.surface_km2, 0) + ' km²' +
-        (popD ? ', ' + nombreFr(popD[1], 0) + ' hab.' : '') + ')' : '') +
-      (estAutonome(p) ? '' : '<br>District : ' + esc(p.district)) +
+        (popD ? ', ' + nombreFr(popD[1], 0) + ' hab.' : '') + (DEPARTEMENTS_2020[d.properties.nom] ? ', avec ' + DEPARTEMENTS_2020[d.properties.nom] + ', créé en 2020' : '') + ')' : '') +
+      (estAutonome(p) ? '' : '<br>District (supprimé en 2026) : ' + esc(p.district)) +
       '<br>Chef-lieu : ' + esc(p.chef_lieu) +
       '<br>Surface : ' + nombreFr(p.surface_km2, 0) + ' km²' +
       (popR ? '<br>Population : ' + nombreFr(popR[1], 0) + ' hab. en 2021 (' + nombreFr(popR[0], 0) + ' en 2014, ' + texteEvolution(popR) + ')' +
@@ -121,7 +126,8 @@ function ouvrirInfo(latlng) { // appelée par dessin.js
       (c ? '<br>Climat (1991-2020) : ' + texteClimat(c) : '') +
       '<br>Collecté dans la région : ' + pluriel(n.point, 'point') + ', ' + pluriel(n.ligne, 'ligne') + ', ' + pluriel(n.zone, 'zone') + ici +
       (sources ? '<br><small>Sources : ' + sources + '</small>' : '') +
-      (c ? '<br><button class="bouton-bulle" onclick="montrerDiagramme(' + latlng.lat + ', ' + latlng.lng + ')">📊 Diagramme ombrothermique</button>' : '');
+      (c ? '<br><button class="bouton-bulle" onclick="montrerDiagramme(' + latlng.lat + ', ' + latlng.lng + ')">📊 Diagramme ombrothermique</button>' : '') +
+      '<br><button class="bouton-bulle" onclick="Fiche.ouvrir(\'regions\', this.dataset.nom)" data-nom="' + esc(p.nom) + '">📄 Fiche ' + (estAutonome(p) ? 'du district' : 'de la région') + ' (PDF)</button>'; // version 3.32, dans fiche.js
     surbrillance.addData(r);
     if (d) surbrillance.addData(d);
   }

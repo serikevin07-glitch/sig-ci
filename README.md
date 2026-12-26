@@ -31,6 +31,7 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 | `js/formulaires.js` | Les formulaires : les questions de chaque projet, leurs réponses dans le formulaire, la bulle, la table et l'export |
 | `js/graphiques.js` | Les graphiques des éléments collectés, dans le panneau de la table attributaire (version 3.28) |
 | `js/rapport.js` | Le rapport de terrain : la carte, les graphiques, les tableaux et les photos dans un document PDF (version 3.29) |
+| `js/fiche.js` | La fiche d'une région ou d'un département, un document PDF pour un exposé (version 3.32) |
 | `js/tuto.js` | Le tuto : quinze petites vidéos et leurs étapes écrites, pour apprendre à se servir de l'application (version 3.31) |
 | `tuto/` | Les vidéos du tuto (12 Mo en tout) et la photo d'Awa. Une vidéo n'est téléchargée que si on la demande |
 | `js/pdf.js` | Écrire un document PDF de plusieurs pages, sans bibliothèque (pour le rapport) |
@@ -64,6 +65,7 @@ Application SIG (système d'information géographique) pour la Côte d'Ivoire : 
 - Fonds de carte : © OpenStreetMap, OpenTopoMap. Satellite : World Imagery d'Esri, avec la clé d’IGTMAPSIG (Powered by Esri ; Source : Esri, Vantor, Earthstar Geographics, and the GIS User Community). Sans clé valable : EOxCloudless 2025 d'EOX (voir « Comparer deux dates »).
 - Bibliothèques : [Leaflet](https://leafletjs.com) et son extension [Leaflet.heat](https://github.com/Leaflet/Leaflet.heat) pour la carte de chaleur (licences libres BSD et MIT).
 - Limites des districts, régions et départements : CNTIG et OCHA, publiées sur [HDX](https://data.humdata.org/dataset/cod-ab-civ) (limites de 2018), licence CC BY-IGO. Les contours sont simplifiés à 250 m près. Les surfaces affichées sont calculées sur les contours d'origine. Quelques noms de départements ont été corrigés (accents, traits d'union), par exemple Odienné, Tengréla ou San-Pédro.
+- Contours des pays voisins, sur les cartes de la fiche d'une région : [Natural Earth](https://www.naturalearthdata.com), domaine public, très simplifiés.
 - Population : recensements de l'INS (RGPH 2014 et 2021), d'après [citypopulation.de](https://www.citypopulation.de/de/ivorycoast/sub/admin). La population des départements est la somme de leurs sous-préfectures, d'après les limites de 2018 : la sous-préfecture de Gnanmangui est comptée avec Soubré.
 - Bassins versants : [HydroBASINS](https://www.hydrosheds.org/products/hydrobasins) (HydroSHEDS, B. Lehner et G. Grill, 2013), niveau 8, simplifiés à 500 m près. Chaque bassin regroupe les sous-bassins qui ont la même sortie vers la mer. La Mé, que HydroBASINS relie à la Comoé par la lagune Ébrié, est comptée à part.
 - Climat : [TerraClimate v1.1](https://www.climatologylab.org/terraclimate.html) (J. T. Abatzoglou, K. C. Hegewisch, C. Yin et D. A. Kalashnikov, 2026, *Scientific Data*, University of California Merced), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr). Données modifiées pour IGTMAPSIG : les moyennes de 1991 à 2020 sont calculées à partir des 30 années de données mensuelles (pluie, températures maximales et minimales), en gardant une valeur sur trois de la grille d'origine (une valeur tous les 11 km environ). La température d'un mois est la moyenne de sa maximale et de sa minimale. Le mode Info donne la moyenne d'un carré d'environ 22 km ; la carte de la pluie est légèrement lissée. Ce sont des estimations calculées sur une grille, pas les mesures d'une station météo.
@@ -235,6 +237,28 @@ Chaque élément a un numéro, dans l’ordre de la collecte : le même sur la c
 
 Le rapport se fait sur l’appareil, même sans connexion. Le titre, la présentation et la conclusion restent sur l’appareil, projet par projet ; ils sont effacés à la déconnexion. Le document utilise les polices Helvetica, présentes dans tous les lecteurs de PDF : une lettre qu’elles n’ont pas est remplacée par la plus proche (ɛ → e), celle d’une autre écriture par « ? », et un emoji est laissé de côté.
 
+## La fiche d'une région (version 3.32)
+
+Le bouton « 📄 Fiche d'une région (.pdf) », en haut de « 🖨 Mise en page et export », fait une feuille A4 recto verso pour un exposé, sur une région, un district autonome ou un département. On l'ouvre aussi depuis la bulle du mode Info et depuis la recherche 🔍. Elle se fait sur l'appareil, sans connexion (`js/fiche.js`) :
+
+- **page 1** : la population, la densité, la surface et leur rang ; la situation (les régions et les pays voisins, la mer) ; une carte à une échelle ronde, avec les départements, les villes, les cours d'eau et les pays voisins ;
+- **page 2** : la population de chaque département (2014 et 2021) ; le diagramme ombrothermique moyen de la zone ; la carte du relief et la part de chaque tranche d'altitude ; les bassins versants, les cours d'eau, les lacs, la géologie ; les sources.
+
+L'élève peut ajouter son nom et son propre texte (histoire, économie, culture…). Ce texte reste sur son appareil et il est effacé à la déconnexion.
+
+Comment les chiffres sont calculés :
+
+- le relief, les bassins et la géologie : sur la grille des altitudes, avec les cases d'environ 1 km dont le centre est dans la zone ;
+- le climat : la moyenne des carrés de 0,2° dont le centre est dans la zone. Un mois est sec quand P est inférieur ou égal à 2T ;
+- les cours d'eau : la longueur dans la zone, ou à moins de 1,3 km de sa limite (un fleuve sert souvent de limite) ;
+- les voisins : les zones qui ont au moins 3 km de limite en commun. Les pays voisins et la mer sont dans une liste, calculée avec Natural Earth (domaine public).
+
+**Trois faits mis à jour avec cette version.** Les limites des cartes datent de 2018. Depuis :
+
+- trois départements ont été créés en septembre 2020 : Bonon (pris sur Bouaflé), Gohitafla (sur Zuénoula) et Ouellé (sur Daoukro). Il y a donc 111 départements ; ces trois-là sont encore comptés avec ceux dont ils viennent ;
+- les 12 districts de l'intérieur ont été supprimés par le décret n° 2026-05/2 du 7 janvier 2026. Seuls Abidjan et Yamoussoukro restent des districts autonomes ;
+- le chef-lieu de la région du Bélier est Toumodi (corrigé dans `donnees/regions.geojson`, où il y avait Yamoussoukro).
+
 ## Mon compte et la sauvegarde en ligne
 
 Dans 🗂 (Mes projets), le bouton « ☁ Mon compte » ouvre le panneau du compte (depuis la version 3.3).
@@ -359,7 +383,7 @@ Sur Chrome et Edge (Android, Windows), quand le navigateur signale qu’IGTMAPSI
 
 Le bouton 🎓 ouvre un quiz sur la carte de la Côte d'Ivoire, qui marche aussi sans connexion.
 
-- La carte s'affiche sans fond, sans noms et sans tes éléments. Cinq thèmes : les 33 régions (31 régions et 2 districts autonomes), les 14 districts, les 108 départements, les 32 chefs-lieux de région, et 20 fleuves, rivières, lacs et lagunes.
+- La carte s'affiche sans fond, sans noms et sans tes éléments. Cinq thèmes : les 33 régions (31 régions et 2 districts autonomes), les 14 districts (jusqu'en 2026), les 108 départements, les 33 chefs-lieux de région, et 20 fleuves, rivières, lacs et lagunes.
 - Deux genres de questions : **« Touche sur la carte »** (une ville compte à moins de 25 km) et **« Choix du nom »** parmi 4 (pour les villes, aussi « Quel est le chef-lieu de la région … ? »).
 - Après chaque réponse, la bonne est en vert avec son nom, l'erreur en rouge. À la fin : le score, la liste des erreurs et « Revoir mes erreurs ». Le meilleur score de chaque thème reste sur l'appareil.
 - Fermer le quiz rend la carte comme avant. Sources : limites CNTIG / OCHA, cours d'eau © contributeurs OpenStreetMap, villes GeoNames (CC BY 4.0).

@@ -293,6 +293,10 @@ const Rapport = (() => {
     if (vus.region) ligne(trait('#6e6e6e', 1), 'Limite de région');
     if (vus.departement) ligne(trait('#b9b9b9', 0.8), 'Limite de département');
     if (vus.eau) ligne(trait(BLEU, 1.5), 'Cours d\'eau, plan d\'eau');
+    dessinerEchelle(v, x, l, bas);
+  }
+  // L'échelle (une barre et des chiffres) et la flèche du nord, en bas d'une colonne de largeur l
+  function dessinerEchelle(v, x, l, bas) {
     const metres = LONGUEURS_RONDES.filter(m => m / v.metresParPoint <= l - 34).pop() || LONGUEURS_RONDES[0], lg = metres / v.metresParPoint;
     doc.rect(x, bas - 20, lg / 2, 4, {fond: ENCRE});
     doc.rect(x, bas - 20, lg, 4, {trait: ENCRE, ep: 0.6});
@@ -629,5 +633,10 @@ const Rapport = (() => {
   ['btn-table', 'btn-thematique', 'btn-miseenpage', 'btn-recherche', 'btn-projet', 'btn-horsligne', 'export'].forEach(id => $(id).addEventListener('click', fermer));
   // Un panneau plein écran qui s'ouvre (le compte, l'administration, l'espace professionnel, la révision) ferme celui-ci.
   new MutationObserver(() => { if (['compte', 'admin', 'pro', 'revision', 'verrou'].some(c => document.body.classList.contains(c))) fermer(); }).observe(document.body, {attributes: true, attributeFilter: ['class']});
-  return {creer, ouvrir};
+
+  // Pour la fiche d'une région (fiche.js, version 3.32) : les mêmes outils, sur son document. sur(d, h) : écrire dans d,
+  // à partir de la hauteur h ; renvoie ce qu'il y avait avant, à remettre ensuite (un rapport est peut-être en train de se faire).
+  const outils = {MG, LU, HAUT, BAS, LC, VERT, ENCRE, GRIS, TRAIT, PALE, BLEU, MOIS, NOMMES, latDe, deDep, place, section, paragraphe, couperPolygone, couperLigne, alleger, enChemin,
+    dessinerCadre, dessinerEchelle, sur(d, h) { const avant = [doc, y]; doc = d; y = h; return avant; }, get y() { return y; }, set y(v) { y = v; }};
+  return {creer, ouvrir, outils};
 })();

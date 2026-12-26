@@ -16,7 +16,7 @@ const Revision = (() => {
     'Duékoué': [6.742, -7.3492], 'Ferkessédougou': [9.5928, -5.1945], 'Gagnoa': [6.1319, -5.9506], 'Guiglo': [6.5437, -7.4935],
     'Katiola': [8.1373, -5.101], 'Korhogo': [9.458, -5.6296], 'Man': [7.4125, -7.5538], 'Mankono': [8.0586, -6.1897],
     'Minignan': [9.9974, -7.8359], 'Odienné': [9.5051, -7.5643], 'San-Pédro': [4.7485, -6.6363], 'Sassandra': [4.9538, -6.0853],
-    'Soubré': [5.7838, -6.5939], 'Séguéla': [7.9611, -6.6731], 'Touba': [8.2833, -7.6833], 'Yamoussoukro': [6.8205, -5.2767]};
+    'Soubré': [5.7838, -6.5939], 'Séguéla': [7.9611, -6.6731], 'Touba': [8.2833, -7.6833], 'Toumodi': [6.558, -5.0177], 'Yamoussoukro': [6.8205, -5.2767]};
   // Les cours d'eau et plans d'eau du quiz : le nom affiché, puis leurs noms dans donnees/eau.geojson.
   const EAUX = [['Cavally', ['Cavally']], ['Sassandra', ['Sassandra']], ['Bandama', ['Bandama', 'Bandama blanc']], ['Comoé', ['Comoé']],
     ['N\'Zi', ['N\'zi']], ['Marahoué (Bandama rouge)', ['La Marahoué', 'Bandama Rouge']], ['Bagoé', ['Bagoé']], ['Agnéby', ['Agnéby']],
@@ -25,7 +25,7 @@ const Revision = (() => {
     ['Lagune Ébrié', ['Lagune Ébrié']], ['Lagune Aby', ['Lagune Aby']]];
   const THEMES = [
     {cle: 'regions', titre: 'Les régions', genre: 'région', question: 'Comment s\'appelle la région (ou le district autonome) en orange ?'},
-    {cle: 'districts', titre: 'Les districts', genre: 'district', question: 'Comment s\'appelle le district en orange ?'},
+    {cle: 'districts', titre: 'Les districts (jusqu\'en 2026)', genre: 'district', question: 'Comment s\'appelle le district en orange ?'},
     {cle: 'departements', titre: 'Les départements', genre: 'département', question: 'Comment s\'appelle le département en orange ?'},
     {cle: 'villes', titre: 'Les chefs-lieux de région'},
     {cle: 'eaux', titre: 'Fleuves, rivières, lacs et lagunes'}

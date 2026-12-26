@@ -2,7 +2,7 @@
 // Il garde une copie de l'application pour qu'elle s'ouvre sans connexion.
 // Une page ne mélange jamais deux versions : tous ses fichiers sont de la version de la page, qu'elle vienne
 // d'internet ou de la copie gardée sur le téléphone (depuis la version 2.7.1).
-const APP = '3.31';             // la version de l'application : la même que VERSION_APP (js/carte.js) et VERSION_PAGE (index.html)
+const APP = '3.32';             // la version de l'application : la même que VERSION_APP (js/carte.js) et VERSION_PAGE (index.html)
 const VERSION = 'sig-ci-' + APP; // le nom de la copie gardée sur le téléphone
 const FICHIERS = [
   './',
@@ -34,6 +34,7 @@ const FICHIERS = [
   './js/installer.js',
   './js/export.js',
   './js/rapport.js',
+  './js/fiche.js',
   './js/compte.js',
   './js/site.js',
   './js/admin.js',
@@ -87,7 +88,7 @@ const EMPREINTES = {
   "./donnees/lieux.json": "457effe83baa78ad",
   "./donnees/pluie.png": "cabaa4f0e110a835",
   "./donnees/population.json": "87342d37c6560b03",
-  "./donnees/regions.geojson": "843dc6b355001a47",
+  "./donnees/regions.geojson": "37fd5ea7198f4da6",
   "./donnees/relief.png": "a8f7a8c91f6b2dc5",
   "./tuto/awa.jpg": "a0f479ee0817cb56",
   "./icon-192.png": "0e0e6d257f157470",
