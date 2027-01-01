@@ -2,7 +2,7 @@
 // Il garde une copie de l'application pour qu'elle s'ouvre sans connexion.
 // Une page ne mélange jamais deux versions : tous ses fichiers sont de la version de la page, qu'elle vienne
 // d'internet ou de la copie gardée sur le téléphone (depuis la version 2.7.1).
-const APP = '3.33';             // la version de l'application : la même que VERSION_APP (js/carte.js) et VERSION_PAGE (index.html)
+const APP = '3.34';             // la version de l'application : la même que VERSION_APP (js/carte.js) et VERSION_PAGE (index.html)
 const VERSION = 'sig-ci-' + APP; // le nom de la copie gardée sur le téléphone
 const FICHIERS = [
   './',
@@ -197,6 +197,9 @@ self.addEventListener('fetch', e => {
   if (tuile) { e.respondWith(tuilePlan(e, Number(tuile[1]), Number(tuile[2]), Number(tuile[3]))); return; }
   // Le reste ne passe pas par ici et n'est pas gardé : les autres fonds de carte (Relief, Satellite), Supabase...
   if (!memeSite) return;
+  // Version 3.34 : le site officiel est à la racine de la même adresse. Ce n'est pas l'application : sans cette ligne, lire sa page
+  // depuis l'application la rangerait à la place de la page gardée pour le hors-ligne.
+  if (!url.pathname.startsWith(BASE)) return;
   if (/^tuto\/\d+\.mp4$/.test(url.pathname.slice(BASE.length))) return; // les vidéos du tuto : gardées par la page (js/tuto.js)
   // Version 3.25 : à Noël, l'icône de l'application porte un bonnet (Chrome propose alors de la changer, puis de la remettre)
   if (url.pathname === BASE + 'manifest.json' && noel(new Date())) { e.respondWith(manifesteDeNoel()); return; }

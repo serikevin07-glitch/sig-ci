@@ -114,7 +114,7 @@ const Noel = (() => {
         if (!logos.length) bonnet(true, 'img[src^="img/logo.svg"]');
         const hero = $n('accueil');
         if (!sitePrive.hidden && hero && !hero.querySelector('.noel-guirlande')) { retirer(); accueil(hero); }
-        else if (!acces.hidden && !acces.querySelector('.noel-guirlande')) { retirer(); pageAcces(); }
+        else if (!acces.hidden && !acces.classList.contains('ouvre') && !acces.querySelector('.noel-guirlande')) { retirer(); pageAcces(); } // « ouvre » : la carte d'accès n'est pas encore là
       }).catch(() => {});
     }
     const b = document.createElement('button');

@@ -729,6 +729,27 @@ body.pro #panneau-pro{display:block}
 /* Version 3.19 : l'onglet « Site officiel » de l'administration, son chiffre rouge et l'aperçu du site */
 .ad-pastille:not(:empty){display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:#d93025;color:#fff;font-size:12px;font-weight:bold;line-height:18px;text-align:center}
 .si-etat{font-size:14px;margin:6px 0}
+/* Version 3.34 : le site public ou privé */
+.si-visibilite{margin:8px 0;padding:8px 12px 10px;border:1px solid #d6e6dc;border-radius:10px;background:#f6faf8}
+.si-visibilite.si-public{background:#FFF1E2;border-color:#F3C99A}
+.si-visibilite .si-etat{font-weight:bold;margin:2px 0 6px}
+.si-visibilite .cp-explication{margin:4px 0 6px}
+.si-resultat{margin:4px 0;font-size:14px;color:#0E4D3A}
+.si-resultat:empty{display:none}
+.si-resultat.si-rate{color:#b3261e}
+.si-visibilite .si-groupe{font-size:14px}
+.si-visibilite ul{margin:4px 0;padding-left:20px;font-size:14px;line-height:1.45}
+.si-visibilite .si-actions{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+#panneau-admin .si-lien{display:inline-block;padding:8px 12px;margin:2px;border:1px solid #ccc;border-radius:8px;background:#fff;color:#202124;font-size:14px;text-decoration:none}
+.si-ouverture{margin-top:10px;padding-top:8px;border-top:1px solid #d6e6dc;font-size:14px}
+.si-visibilite .si-corrections{list-style:none;padding:0}
+.si-corrections li{margin:4px 0;padding:6px 8px;border:1px solid #f0d58a;border-radius:8px;background:#fff8e1}
+.si-coche{display:flex;align-items:flex-start;gap:10px;padding:7px 0;font-size:14px;line-height:1.4;cursor:pointer}
+#panneau-admin .si-coche input{flex:none;width:20px;height:20px;margin:0;padding:0}
+#panneau-admin #si-phrase{text-transform:uppercase}
+#panneau-admin .si-ouvrir{background:#0E4D3A;border-color:#0E4D3A;color:#fff;font-weight:bold}
+#panneau-admin .si-ouvrir:disabled{background:#eceff1;border-color:#cfd8dc;color:#78909c;cursor:default}
+.si-conseil{margin:0 0 6px;padding:8px;border-radius:8px;background:#fff8e1;font-size:14px;line-height:1.4}
 .si-voir{margin:4px 0 8px}
 .si-onglets{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0;padding-top:8px;border-top:1px solid #eee}
 #panneau-admin .si-onglets button.actif{background:#E3F1EA;border-color:#0E4D3A;color:#0E4D3A;font-weight:bold}

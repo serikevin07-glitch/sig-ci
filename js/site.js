@@ -1,5 +1,5 @@
 // L'onglet « Site officiel » de l'administration (version 3.19) : les textes, les fonctionnalités, les versions, les accès,
-// les coordonnées et les messages du site officiel d'IGTMAPSIG, qui reste privé.
+// les coordonnées et les messages du site officiel d'IGTMAPSIG. Version 3.34 : rendre le site public, ou le remettre en privé.
 // La base vérifie tout elle-même (rôle administrateur ET double authentification) : cet onglet montre et envoie, rien de plus.
 // Tout le texte vient de la base (écrit par des gens) : il est toujours mis en texte, jamais en HTML.
 // Les photos sont réduites (1600 pixels au plus) et réenregistrées avant l'envoi : leur position GPS cachée disparaît.
@@ -13,11 +13,16 @@ const SiteAdmin = (() => {
   const SOUS = [['textes', '📝 Textes'], ['fonctionnalites', '🧩 Fonctionnalités'], ['versions', '📦 Versions'], ['acces', '🔑 Accès'],
     ['contact', '☎️ Coordonnées'], ['messages', '✉️ Messages']];
   const PHOTO_MAX = 1600;
+  const ADRESSE = 'https://serikevin07-glitch.github.io/', PHRASE = 'RENDRE LE SITE PUBLIC'; // la phrase est vérifiée par la base
+  const AVANT = [['artci', 'La démarche ARTCI est faite (les données personnelles des comptes).'], ['images', 'Les images du site sont à moi, ou j\'ai un accord écrit.'],
+    ['chef', 'Le Chef de département est au courant.'], ['relu', 'J\'ai relu tout le site comme un visiteur.']];
   let donnees = null, erreur = '', sous = 'textes', edition = null, photo = null, O = null, zoneActuelle = null;
+  let ouverture = null, resultat = '', consigne = null; // version 3.34 : le panneau ouvert, ce qui vient d'être fait, et « noindex » (null : on ne sait pas)
 
   // ---------- Lire la base ----------
   async function charger(client) {
     const lire = q => q.then(r => { if (r.error) throw r.error; return r.data; });
+    resultat = '';
     try {
       const [sections, fonctionnalites, versions, acces, contact, messages, pub] = await Promise.all([
         lire(client.from('site_sections').select('*').order('ordre')),
@@ -31,6 +36,7 @@ const SiteAdmin = (() => {
       donnees = {sections: sections || [], fonctionnalites: fonctionnalites || [], versions: versions || [], acces: acces || [],
         contact: (contact || [])[0] || null, messages: messages || [], public: pub === true};
       erreur = '';
+      lireConsigne();
     } catch (e) {
       donnees = null;
       erreur = /PGRST20[25]|does not exist|Could not find/i.test((e.code || '') + ' ' + (e.message || ''))
@@ -43,6 +49,8 @@ const SiteAdmin = (() => {
   function enClair(error) {
     const t = (error.code || '') + ' ' + (error.message || '');
     if (/42501|row-level security|permission denied/i.test(t)) return 'Refusé par la base : reconnecte-toi à l\'administration avec la double authentification.';
+    if (/22023/.test(t)) return error.message; // la phrase du site public : le message de la base, déjà en français
+    if (/Failed to fetch|NetworkError|Load failed|network/i.test(t)) return 'La base n\'a pas répondu : vérifie ta connexion, puis réessaie.';
     if (/23505/.test(t)) return /site_acces/.test(t) ? 'Cette adresse a déjà un accès : change sa date de fin ou supprime-le d\'abord.'
       : /site_versions/.test(t) ? 'Ce numéro de version existe déjà pour cette plateforme.' : 'Cette valeur existe déjà.';
     if (/23514/.test(t) && /espace « site »/.test(error.message || '')) return error.message; // le message de la base, déjà en français
@@ -73,13 +81,14 @@ const SiteAdmin = (() => {
       if (erreur) zone.appendChild(bouton('🔄 Réessayer', () => { O.dire('Chargement…'); recharger().then(() => O.dire('')); }));
       return;
     }
-    zone.appendChild(el('p', donnees.public ? '🌍 Le site est public : tout le monde voit les textes validés.'
-      : '🔒 Le site est privé : seules les personnes autorisées verront les textes validés.', 'si-etat'));
+    zone.appendChild(visibilite());
+    montrerConsigne();
     const voir = el('div', null, 'si-voir');
     voir.appendChild(bouton('👁 Voir comme un visiteur', () => apercu(false)));
     voir.appendChild(bouton('📝 Voir tout, brouillons compris', () => apercu(true)));
     zone.appendChild(voir);
     const barre = el('div', null, 'si-onglets');
+    barre.id = 'si-onglets';
     for (const [id, nom] of SOUS) {
       const b = bouton(nom + (id === 'messages' && nonLus() ? ' (' + nonLus() + ')' : ''), () => { sous = id; edition = null; photo = null; dessiner(zone, O); });
       b.dataset.sous = id;
@@ -93,10 +102,165 @@ const SiteAdmin = (() => {
       contact: dessinerContact, messages: dessinerMessages})[sous](corps);
   }
 
+  // ---------- Public ou privé (version 3.34) ----------
+  // La base garde ce réglage, et ne le change que pour l'administrateur, avec la double authentification et la phrase exacte.
+  // Ici, on montre ce que les visiteurs verront, ce qu'il faut corriger avant, et l'état que la base vient de donner.
+  const quiVerra = () => donnees.public ? 'Tout le monde le verra.' : 'Les personnes autorisées le verront.';
+  const compter = (n, un, plusieurs) => n + ' ' + (n > 1 ? plusieurs || un + 's' : un);
+  const fr = t => t.replace(/« /g, '«\u00a0').replace(/ ([»:;!?])/g, '\u00a0$1'); // ces espaces-là ne se coupent pas en fin de ligne
+  const elFr = (tag, texte, classe) => O.el(tag, texte == null ? texte : fr(texte), classe);
+  function visibilite() {
+    const {bouton} = O, el = elFr, pub = donnees.public;
+    const d = el('div', null, 'si-visibilite' + (pub ? ' si-public' : ''));
+    d.id = 'si-visibilite';
+    d.appendChild(el('p', pub ? '🌍 Le site est public : tout le monde voit les textes validés.'
+      : '🔒 Le site est privé : seules les personnes autorisées verront les textes validés.', 'si-etat'));
+    const r = el('p', resultat, 'si-resultat' + (/^⚠/.test(resultat) ? ' si-rate' : ''));
+    r.setAttribute('role', 'status');
+    const g = el('small', '', 'cp-explication');
+    g.id = 'si-google';
+    d.append(r, g);
+    if (pub) aCorriger(d, 'À corriger : les visiteurs le lisent');
+    const actions = el('div', null, 'si-actions');
+    if (!pub && !ouverture) actions.appendChild(bouton('🌍 Rendre le site public…', () => { ouverture = {coches: new Set(), phrase: ''}; resultat = ''; redessiner('si-visibilite'); }));
+    const lien = el('a', '↗ Ouvrir le site', 'si-lien');
+    lien.href = ADRESSE; lien.target = '_blank'; lien.rel = 'noopener';
+    actions.appendChild(lien);
+    if (pub) {
+      actions.appendChild(bouton('📋 Copier l\'adresse', async () => {
+        try { await navigator.clipboard.writeText(ADRESSE); r.textContent = '✓ Adresse copiée : tu peux la coller où tu veux.'; } catch (e) { prompt('L\'adresse du site :', ADRESSE); }
+      }));
+      actions.appendChild(bouton('🔒 Remettre le site en privé', e => confirm('Remettre le site en privé ? Les visiteurs ne verront plus rien, tout de suite.') && changer(false, e.target)));
+    }
+    d.appendChild(actions);
+    if (!pub && ouverture) d.appendChild(panneauOuverture());
+    return d;
+  }
+  function redessiner(id) { dessiner(zoneActuelle, O); montrer(id); }
+  // Amener une partie en haut du panneau, sans faire bouger la carte derrière
+  function montrer(id) {
+    const e = document.getElementById(id), p = e && e.closest('#panneau-admin');
+    if (p) p.scrollTop += e.getBoundingClientRect().top - p.getBoundingClientRect().top - 12;
+  }
+  function panneauOuverture() {
+    const {bouton} = O, el = elFr;
+    const d = el('div', null, 'si-ouverture');
+    const liste = (titre, lignes) => { d.appendChild(el('p', titre, 'si-groupe')); const ul = el('ul'); for (const l of lignes) ul.appendChild(el('li', l)); d.appendChild(ul); };
+    d.appendChild(el('p', 'Rien n\'est encore ouvert : le site devient public seulement quand tu appuies sur le bouton vert, tout en bas.', 'si-info'));
+    const textes = donnees.sections.filter(s => s.etat === 'valide'), images = textes.filter(s => s.image).length, brouillons = donnees.sections.length - textes.length;
+    const fichiers = donnees.versions.filter(v => v.etat === 'validee' && v.fichier);
+    liste('👀 Tout le monde verra', [compter(textes.length, 'texte validé', 'textes validés') + ', ' + compter(donnees.fonctionnalites.filter(x => x.valide).length, 'fonctionnalité') + ', ' + compter(images, 'image'),
+      fichiers.length ? compter(fichiers.length, 'fichier') + ' à télécharger : ' + fichiers.map(v => (PLATEFORMES[v.plateforme] || v.plateforme) + ' ' + v.numero).join(', ') : 'aucun fichier à télécharger']);
+    liste('🔒 Personne ne verra', ['ton numéro et ton e-mail de l\'onglet « Coordonnées »', 'les messages reçus et la liste des accès' + (brouillons ? ', et ' + compter(brouillons, 'texte en brouillon', 'textes en brouillon') : ''),
+      'les comptes, les projets et les relevés de l\'application']);
+    aCorriger(d, 'À corriger avant');
+    d.appendChild(el('p', '☑ Coche ce qui est fait', 'si-groupe'));
+    for (const [cle, texte] of AVANT) {
+      const l = el('label', null, 'si-coche'), c = el('input');
+      c.type = 'checkbox'; c.id = 'si-coche-' + cle; c.checked = ouverture.coches.has(cle);
+      c.onchange = () => { if (c.checked) ouverture.coches.add(cle); else ouverture.coches.delete(cle); maj(); };
+      l.append(c, el('span', texte));
+      d.appendChild(l);
+      if (cle === 'relu') d.appendChild(bouton('👁 Voir comme un visiteur', () => apercu(false), 'ad-petit'));
+    }
+    const l = el('label', 'Écris ici : ' + PHRASE, 'si-champ'), phrase = el('input');
+    phrase.id = 'si-phrase'; phrase.value = ouverture.phrase; phrase.maxLength = 40; phrase.autocomplete = 'off'; phrase.spellcheck = false;
+    phrase.setAttribute('autocapitalize', 'characters');
+    phrase.oninput = () => { ouverture.phrase = phrase.value; maj(); };
+    l.appendChild(phrase);
+    d.appendChild(l);
+    // La phrase compte, pas la façon de la taper ou de la dicter (minuscules, espace ou point en trop) : la base reçoit la phrase exacte
+    const juste = () => ouverture.phrase.trim().replace(/\s+/g, ' ').replace(/ ?[.!]$/, '').toUpperCase() === PHRASE;
+    const ouvrir = bouton('🌍 Rendre le site public', e => changer(true, e.target), 'si-ouvrir');
+    ouvrir.id = 'si-ouvrir';
+    const manque = el('small', '', 'cp-explication');
+    manque.id = 'si-manque';
+    function maj() {
+      const n = AVANT.length - ouverture.coches.size, m = [n ? compter(n, 'case') + ' à cocher' : '', juste() ? '' : 'la phrase'].filter(Boolean);
+      ouvrir.disabled = m.length > 0;
+      const reste = corrections().length;
+      manque.textContent = fr(m.length ? 'Il manque : ' + m.join(' et ') + '.' : (reste ? 'Il reste ' + compter(reste, 'point') + ' à revoir, plus haut. ' : 'Tout est prêt. ')
+        + 'Tu pourras remettre le site en privé à tout moment, d\'un seul bouton.');
+    }
+    maj();
+    d.append(ouvrir, bouton('Annuler', () => { ouverture = null; redessiner('si-visibilite'); }, 'cp-lien'), manque);
+    return d;
+  }
+  async function changer(rendrePublic, b) {
+    b.disabled = true;
+    const r = document.querySelector('#si-visibilite .si-resultat');
+    if (r) r.textContent = rendrePublic ? '⏳ Ouverture du site…' : '⏳ Fermeture du site…';
+    const {error} = await O.client().rpc('site_changer_visibilite', rendrePublic ? {rendre_public: true, confirmation: PHRASE} : {rendre_public: false});
+    // Ce qui s'affiche ensuite est toujours ce que la base vient de répondre, jamais ce qu'on espérait
+    await recharger();
+    const fait = donnees && donnees.public === rendrePublic;
+    resultat = !donnees ? '' : fait ? (rendrePublic ? '✓ C\'est fait : tout le monde peut lire le site.' : '✓ C\'est fait : les visiteurs ne voient plus rien.')
+      : '⚠ Rien n\'a changé. ' + (error ? enClair(error) : 'Réessaie.');
+    if (fait) ouverture = null;
+    if (zoneActuelle && zoneActuelle.isConnected) redessiner('si-visibilite');
+  }
+  // Ce qui serait faux pour un visiteur : le formulaire et les coordonnées ne sont que pour les personnes autorisées
+  function corrections() {
+    const r = [], valides = donnees.sections.filter(s => s.etat === 'valide'), prive = /site[^.\n]{0,25}privé/i;
+    for (const s of valides) {
+      const t = [s.titre, s.sous_titre, s.contenu].filter(Boolean).join('\n'), nom = '« ' + (SECTIONS[s.cle] || s.cle) + ' »', corriger = () => corrigerTexte(s);
+      if (s.cle === 'contact' ? /formulaire/i.test(t) : /formulaire[^.\n]{0,60}contact|contact[^.\n]{0,60}formulaire/i.test(t)) r.push([nom + ' parle du formulaire de contact : un visiteur ne l\'a pas.', corriger]);
+      else if (s.cle === 'contact' && !/[^@\s]+@[^@\s]+\.[^@\s]+/.test(t)) r.push([nom + ' ne donne aucune adresse e-mail.', corriger]);
+      if (prive.test(t)) r.push([nom + ' dit que le site est privé.', corriger]);
+      if (/\+?\d(?:[ .()-]?\d){7,}/.test(t)) r.push([nom + ' contient un numéro : tout le monde le verra. Si tu le veux, laisse-le.', corriger]);
+    }
+    if (!valides.some(s => s.cle === 'contact')) r.push(['« Contact » n\'est pas validé : un visiteur ne saura pas comment t\'écrire.', () => corrigerTexte(donnees.sections.find(s => s.cle === 'contact'))]);
+    for (const f of donnees.fonctionnalites) if (f.valide && prive.test(f.nom + ' ' + (f.description || ''))) r.push(['La fonctionnalité « ' + f.nom + ' » dit que le site est privé.', () => corrigerFonctionnalite(f)]);
+    return r;
+  }
+  function aCorriger(d, titre) {
+    const {bouton} = O, el = elFr, liste = corrections();
+    if (!liste.length) return;
+    d.appendChild(el('p', '⚠ ' + titre, 'si-groupe'));
+    const ul = el('ul', null, 'si-corrections');
+    for (const [texte, corriger] of liste) { const li = el('li', texte + ' '); li.appendChild(bouton('✏ Corriger', corriger, 'ad-petit')); ul.appendChild(li); }
+    d.appendChild(ul);
+  }
+  function corrigerTexte(s) {
+    if (!s) return;
+    sous = 'textes'; photo = null;
+    edition = {cle: s.cle, propose: proposer(s), retour: true};
+    redessiner('si-edition');
+  }
+  // Une correction toute prête, quand la phrase d'aujourd'hui est reconnue. Rien n'est enregistré sans l'administrateur.
+  function proposer(s) {
+    const adresse = (donnees.contact || {}).email, t = s.contenu || '';
+    const n = s.cle === 'contact' && adresse ? t.replace(/Les messages du formulaire arrivent dans l[’']administration du site\./, () => 'Écrivez à ' + adresse + '.')
+      : s.cle === 'telechargement' ? t.replace(/, avec le formulaire de la partie « Contact »/, ', par e-mail (voir la partie « Contact »)') : t;
+    return n === t ? null : n;
+  }
+  function corrigerFonctionnalite(f) {
+    const nom = f.nom.replace(/\s*privé/i, '').trim();
+    if (!nom || nom === f.nom) { sous = 'fonctionnalites'; return redessiner('si-onglets'); }
+    if (confirm('Remplacer « ' + f.nom + ' » par « ' + nom + ' », dans « Disponibles » ?'))
+      agir(O.client().from('site_fonctionnalites').update({nom, etat: 'disponible'}).eq('id', f.id), '✓ Modifiée.');
+  }
+  // Les moteurs de recherche : la page du site porte-t-elle encore la consigne « noindex » ? On la lit sur le site lui-même
+  // (il est à la même adresse que l'application). La consigne s'enlève par une publication sur GitHub, pas par la base.
+  async function lireConsigne() {
+    try {
+      const t = await fetch('/', {cache: 'no-store'}).then(r => (r.ok ? r.text() : ''));
+      consigne = /id="acces"/.test(t) ? /<meta name="robots" content="[^"]*noindex/i.test(t) : null;
+    } catch (e) { consigne = null; }
+    montrerConsigne();
+  }
+  function montrerConsigne() {
+    const e = document.getElementById('si-google');
+    if (!e || !donnees) return;
+    e.textContent = fr(consigne === null ? '' : donnees.public ? (consigne ? '🔎 Google ne le montre pas encore : il reste une petite publication à faire sur GitHub.' : '🔎 Google a le droit de le montrer (cela peut prendre quelques semaines).')
+      : consigne ? '' : '⚠ Le site est privé, mais sa page n\'écarte plus Google (la consigne « noindex » manque).');
+    e.hidden = !e.textContent;
+  }
+
   // ---------- Les textes des sections ----------
   function dessinerTextes(z) {
     const {el, bouton} = O;
-    z.appendChild(el('small', 'Un texte en brouillon reste dans l\'administration. Validé, il devient visible pour les personnes autorisées.', 'cp-explication'));
+    z.appendChild(el('small', 'Un texte en brouillon reste dans l\'administration. Validé, il devient visible pour ' + (donnees.public ? 'tout le monde' : 'les personnes autorisées') + '.', 'cp-explication'));
     const ul = el('ul', null, 'si-liste');
     for (const s of donnees.sections) {
       const li = el('li');
@@ -123,9 +287,10 @@ const SiteAdmin = (() => {
     const {el, bouton} = O;
     const f = el('li', null, 'si-formulaire');
     f.id = 'si-edition';
+    if (edition.propose) f.appendChild(el('p', '✏ La correction est déjà écrite dans le texte, plus bas : relis-la, puis touche « 💾 Enregistrer ».', 'si-conseil'));
     const [lt, titre] = champ('Titre', s.titre, 120);
     const [ls, sousTitre] = champ('Sous-titre (facultatif)', s.sous_titre, 200);
-    const [lc, contenu] = champ('Texte', s.contenu, 20000, true);
+    const [lc, contenu] = champ('Texte', edition.propose || s.contenu, 20000, true);
     titre.id = 'si-titre'; sousTitre.id = 'si-sous-titre'; contenu.id = 'si-contenu';
     f.append(lt, ls, lc, el('small', 'Une ligne vide sépare deux paragraphes. « ### » au début d\'une ligne fait un petit titre, « - » une ligne de liste.', 'cp-explication'));
     // La photo : choisie, réduite tout de suite, envoyée à l'enregistrement
@@ -157,7 +322,7 @@ const SiteAdmin = (() => {
     const actions = el('div', null, 'si-actions');
     const enregistrer = etat => async () => {
       if (!titre.value.trim()) return O.dire('Écris d\'abord un titre.');
-      if (etat === 'valide' && !confirm('Valider « ' + (SECTIONS[s.cle] || s.cle) + ' » ? Les personnes autorisées le verront.')) return;
+      if (etat === 'valide' && !confirm('Valider « ' + (SECTIONS[s.cle] || s.cle) + ' » ? ' + quiVerra())) return;
       const champs = {titre: titre.value.trim(), sous_titre: sousTitre.value.trim() || null, contenu: contenu.value.replace(/\r\n?/g, '\n'),
         credit_image: credit.value.trim() || null, etat};
       const ancienne = s.image;
@@ -170,12 +335,14 @@ const SiteAdmin = (() => {
         champs.image = chemin;
       } else if (photo && photo.retirer) champs.image = null;
       const ok = await agir(O.client().from('site_sections').update(champs).eq('cle', s.cle),
-        etat === 'valide' && s.etat !== 'valide' ? '✓ Texte validé : les personnes autorisées le verront.'
+        etat === 'valide' && s.etat !== 'valide' ? '✓ Texte validé. ' + quiVerra()
         : etat === 'brouillon' && s.etat === 'valide' ? '✓ Texte remis en brouillon : il n\'est plus visible.' : '✓ Texte enregistré.');
       if (!ok) return;
       if ('image' in champs && ancienne && ancienne !== champs.image) await O.client().storage.from('site').remove([ancienne]); // l'ancienne photo ne reste pas
+      const retour = edition && edition.retour; // venu de « À corriger » : on y revient
       edition = null; photo = null;
       dessiner(zoneActuelle, O);
+      if (retour) montrer('si-visibilite');
     };
     actions.appendChild(bouton('💾 Enregistrer', enregistrer(s.etat)));
     actions.appendChild(s.etat === 'valide' ? bouton('↩ Remettre en brouillon', enregistrer('brouillon')) : bouton('✅ Enregistrer et valider', enregistrer('valide')));
@@ -240,7 +407,7 @@ const SiteAdmin = (() => {
       const actions = el('span', null, 'ad-actions');
       if (v.fichier) actions.appendChild(bouton('⬇ Fichier', () => ouvrirFichier(v.fichier, true), 'ad-petit'));
       if (v.etat !== 'validee') actions.appendChild(bouton('✅ Valider', () => confirm('Valider ' + (PLATEFORMES[v.plateforme] || '') + ' ' + v.numero
-        + ' ? Son bouton de téléchargement apparaîtra pour les personnes autorisées.')
+        + ' ? Son bouton de téléchargement apparaîtra pour ' + (donnees.public ? 'tout le monde.' : 'les personnes autorisées.'))
         && agir(O.client().from('site_versions').update({etat: 'validee'}).eq('id', v.id), '✓ Version validée.'), 'ad-petit'));
       if (v.etat === 'validee') actions.appendChild(bouton('⛔ Retirer', () => confirm('Retirer cette version ? Son bouton disparaîtra.')
         && agir(O.client().from('site_versions').update({etat: 'retiree'}).eq('id', v.id), '✓ Version retirée.'), 'ad-petit'));
@@ -296,7 +463,8 @@ const SiteAdmin = (() => {
   // ---------- Les accès au site ----------
   function dessinerAcces(z) {
     const {el, bouton} = O;
-    z.appendChild(el('small', 'Seules ces adresses (et toi, avec la double authentification) verront le site privé, entre la date de début et la date de fin. '
+    z.appendChild(el('small', donnees.public ? 'Le site est public : tout le monde le lit. Ces adresses, une fois connectées, voient en plus tes coordonnées et le formulaire de contact.'
+      : 'Seules ces adresses (et toi, avec la double authentification) verront le site privé, entre la date de début et la date de fin. '
       + 'Connaître l\'adresse du site ne suffit pas.', 'cp-explication'));
     const ul = el('ul', null, 'si-liste');
     const maintenant = Date.now();
@@ -343,9 +511,9 @@ const SiteAdmin = (() => {
       const d = debutDeJour(debutC.value), fi = finDeJour(finC.value);
       if (!d || !fi) return O.dire('Choisis la date de début et la date de fin.');
       if (Date.parse(fi) <= Date.parse(d)) return O.dire('La date de fin doit venir après la date de début.');
-      if (!confirm('Donner l\'accès au site privé à ' + adresse + ', du ' + jour(d) + ' au ' + jour(fi) + ' ?')) return;
+      if (!confirm('Donner l\'accès au site à ' + adresse + ', du ' + jour(d) + ' au ' + jour(fi) + ' ?')) return;
       agir(O.client().from('site_acces').insert({email: adresse, nom: nom.value.trim() || null, debut: d, fin: fi}),
-        '✓ Accès donné à ' + adresse + '. La connexion au site arrivera avec le site lui-même.');
+        '✓ Accès donné à ' + adresse + '. Sur le site, cette personne écrit son adresse, puis touche « Recevoir un code par e-mail ».');
     }));
     z.appendChild(f);
   }
@@ -392,7 +560,7 @@ const SiteAdmin = (() => {
     z.appendChild(ul);
   }
 
-  // ---------- L'aperçu : le contenu du site, comme un visiteur autorisé le verra (ou tout, brouillons compris) ----------
+  // ---------- L'aperçu : le contenu du site, comme un visiteur le verra (ou tout, brouillons compris) ----------
   async function apercu(tout) {
     const {el, bouton} = O;
     let fond = document.getElementById('si-apercu');
@@ -406,16 +574,17 @@ const SiteAdmin = (() => {
     fond.textContent = '';
     fond.hidden = false;
     const tete = el('div', null, 'si-ap-tete');
-    tete.appendChild(el('b', tout ? '📝 Aperçu : tout, brouillons compris' : '👁 Aperçu : comme un visiteur autorisé'));
+    tete.appendChild(el('b', tout ? '📝 Aperçu : tout, brouillons compris' : '👁 Aperçu : comme un visiteur'));
     tete.appendChild(bouton(tout ? '👁 Comme un visiteur' : '📝 Tout voir', () => apercu(!tout)));
     tete.appendChild(bouton('✕ Fermer', () => { fond.hidden = true; fond.textContent = ''; }));
     fond.appendChild(tete);
-    fond.appendChild(el('small', 'Le contenu tel qu\'il est dans la base. La vraie mise en page du site arrivera avec le site lui-même.', 'si-ap-note'));
+    fond.appendChild(el('small', 'Le contenu tel qu\'il est dans la base' + (donnees.public ? '' : ' (le site est privé : aujourd\'hui, un visiteur sans accès ne voit rien)')
+      + '. Pour la vraie mise en page, ouvre le site, connecte-toi, et touche « 👁 Voir comme un visiteur ».', 'si-ap-note'));
     const page = el('article', null, 'si-ap-page');
     fond.appendChild(page);
     const garde = s => tout || s.etat === 'valide';
     const sections = donnees.sections.filter(s => garde(s) && s.cle !== 'pied');
-    if (!sections.length) page.appendChild(el('p', 'Aucun texte validé pour l\'instant : un visiteur autorisé ne verrait encore rien.', 'si-ap-vide'));
+    if (!sections.length) page.appendChild(el('p', 'Aucun texte validé pour l\'instant : un visiteur ne verrait encore rien.', 'si-ap-vide'));
     for (const s of sections) {
       const sec = el('section', null, 'si-ap-section');
       sec.dataset.cle = s.cle;
@@ -453,7 +622,8 @@ const SiteAdmin = (() => {
         }
         if (!v.length) sec.appendChild(el('p', 'Aucun fichier validé à télécharger pour l\'instant.', 'si-ap-vide'));
       }
-      if (s.cle === 'contact' && donnees.contact) {
+      if (s.cle === 'contact' && !tout) sec.appendChild(el('small', 'Ton e-mail, ton numéro et le formulaire ne s\'affichent que pour les personnes autorisées.', 'si-ap-note'));
+      if (s.cle === 'contact' && tout && donnees.contact) {
         const c = donnees.contact;
         const p = el('p', null, 'si-ap-contact');
         const a = el('a', '✉ ' + c.email);
@@ -466,7 +636,7 @@ const SiteAdmin = (() => {
           p.appendChild(t);
         }
         sec.appendChild(p);
-        sec.appendChild(el('small', 'Le formulaire de contact arrivera avec le site.', 'si-ap-note'));
+        sec.appendChild(el('small', 'Puis le formulaire de contact. Tout cela, seulement pour les personnes autorisées.', 'si-ap-note'));
       }
       page.appendChild(sec);
     }
@@ -548,6 +718,6 @@ const SiteAdmin = (() => {
   const finDeJour = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? new Date(+m[1], m[2] - 1, +m[3], 23, 59, 59).toISOString() : null; };
 
   return {charger, dessiner, nonLus, rendreTexte: t => rendreTexte(t), reduirePhoto,
-    etat: () => ({charge: !!donnees, erreur, sous, edition: edition && edition.cle, nonLus: nonLus(), public: !!(donnees && donnees.public),
+    etat: () => ({charge: !!donnees, erreur, sous, edition: edition && edition.cle, nonLus: nonLus(), public: !!(donnees && donnees.public), ouverture: !!ouverture, consigne,
       sections: donnees ? donnees.sections.length : 0})};
 })();

@@ -354,11 +354,22 @@ Les noms internes ne changent pas : l’adresse /sig-ci/, le dépôt sig-ci, la 
 
 L’administration a un nouvel onglet, « 🌐 Site ». Il tient le contenu du site officiel d’IGTMAPSIG, qui reste privé : les textes des sections (en brouillon ou validés), les fonctionnalités, les versions à télécharger, les accès au site, les coordonnées et les messages du formulaire. Comme tout l’espace d’administration, il demande la double authentification, et la base vérifie elle-même chaque lecture et chaque changement.
 
-- Un texte validé est visible pour les personnes autorisées ; un brouillon reste dans l’administration. « Voir comme un visiteur » montre ce qu’une personne autorisée verra.
+- Un texte validé est visible pour les personnes autorisées ; un brouillon reste dans l’administration. « Voir comme un visiteur » montre les textes validés.
 - Une photo ajoutée est réduite à 1 600 pixels au plus et réenregistrée : elle est plus légère, et sa position GPS cachée disparaît.
 - Une version à télécharger part avec son empreinte SHA-256 ; la base ne la valide que si son fichier est bien dans l’espace « site ».
 - Un chiffre rouge, sur l’onglet, compte les messages du site non lus.
 - Les titres et les boutons prennent le vert du logo.
+
+### Rendre le site public, ou le remettre en privé (version 3.34)
+
+En haut de l’onglet « 🌐 Site », un encadré dit si le site est privé ou public.
+
+- « 🌍 Rendre le site public… » ouvre un panneau, sans rien changer. Il montre ce que tout le monde verra et ce que personne ne verra, puis signale les phrases qui seraient fausses pour un visiteur : le formulaire de contact, par exemple, est réservé aux personnes autorisées. « ✏ Corriger » propose la correction quand il reconnaît la phrase ; rien n’est enregistré sans l’administrateur.
+- Le bouton vert ne s’allume qu’avec les quatre cases cochées et la phrase « RENDRE LE SITE PUBLIC ». Les cases sont un pense-bête : elles ne sont gardées nulle part.
+- « 🔒 Remettre le site en privé » marche d’un seul geste, tout de suite.
+- C’est la base qui décide (`site_changer_visibilite`, migration 005) : administrateur seulement, double authentification, phrase exacte, et une ligne dans le journal à chaque changement. L’écran montre toujours l’état que la base vient de donner, même si la réponse s’est perdue en route.
+- Public, le site ne montre jamais les coordonnées, les messages, les accès ni les brouillons : la base les refuse aux visiteurs.
+- L’application lit aussi la page du site pour dire si les moteurs de recherche en sont encore écartés (« noindex ») : cette consigne s’enlève par une publication sur GitHub. Pour cela, `sw.js` laisse passer tout ce qui n’est pas sous `/sig-ci/` : sans cette règle, la page du site aurait pris la place de la page de l’application dans la copie hors ligne.
 
 ### Installer l’application en un geste (version 3.20)
 
